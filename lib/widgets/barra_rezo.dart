@@ -2,24 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
+import '../models/rosario.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import 'etiqueta_boton.dart';
 
-/// Nombre de la sección del paso: "Oraciones iniciales", "Misterios Gozosos" u "Oraciones finales".
-String nombreSeccion(PasoRosario paso, TipoMisterio tipo) => switch (paso.seccion) {
-      SeccionRosario.iniciales => 'Oraciones iniciales',
-      SeccionRosario.misterio => 'Misterios ${tipo.nombre}',
-      SeccionRosario.finales => 'Oraciones finales',
+/// Nombre de la parte: "Oraciones iniciales", "Misterios Gozosos" o el que eligió el usuario.
+String nombreSeccion(PasoRosario paso, TipoMisterio tipo) => switch (paso.fuente) {
+      MisteriosDelDia() => 'Misterios ${tipo.nombre}',
+      GrupoMisterios(tipo: final grupo) => 'Misterios ${grupo.nombre}',
+      _ => paso.nombreParte,
     };
 
-/// Avance dentro de la sección: la oración en iniciales y finales, el misterio en los misterios.
+/// Avance dentro de la parte: la vuelta si se repite; si no, la oración.
 /// Los espacios son duros ("1 de 10" nunca se parte con letra grande).
-String avanceSeccion(PasoRosario paso) => switch (paso.seccion) {
-      SeccionRosario.misterio => '${paso.misterio! + 1}\u00A0de\u00A0$misteriosPorRosario',
-      SeccionRosario.iniciales ||
-      SeccionRosario.finales => '${paso.indiceEnSeccion + 1}\u00A0de\u00A0${paso.totalEnSeccion}',
-    };
+String avanceSeccion(PasoRosario paso) => paso.totalVueltas > 1
+    ? '${paso.vuelta + 1} de ${paso.totalVueltas}'
+    : '${paso.indiceEnSeccion + 1} de ${paso.totalEnSeccion}';
 
 /// Contexto del rezo, dicho una sola vez: inicio, sección con su avance y avance del rosario completo.
 class BarraRezo extends StatelessWidget {

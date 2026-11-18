@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
+import '../models/rosario.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
@@ -52,8 +53,15 @@ class RezoScreen extends StatelessWidget {
   }
 }
 
-/// Título del anuncio de un misterio: "2.º Misterio Luminoso".
-String tituloAnuncio(PasoRosario paso, TipoMisterio tipo) => '${paso.misterio! + 1}.º Misterio ${tipo.singular}';
+/// Título del anuncio: "2.º Misterio Luminoso" o "Meditación 2".
+String tituloAnuncio(PasoRosario paso, TipoMisterio tipo) {
+  final numero = paso.misterio! + 1;
+  return switch (paso.fuente) {
+    MisteriosDelDia() => '$numero.º Misterio ${tipo.singular}',
+    GrupoMisterios(tipo: final grupo) => '$numero.º Misterio ${grupo.singular}',
+    _ => 'Meditación $numero',
+  };
+}
 
 /// Título de la oración del paso; durante la decena lleva el número: "Ave María · 3 de 10" (espacios duros).
 String tituloOracion(PasoRosario paso) => paso.repeticion == null
@@ -92,7 +100,7 @@ class _Cuerpo extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.espacioL),
           Text(
-            'Medita en este misterio.',
+            paso.fuente is MeditacionesPropias ? 'Dedica un momento a meditar.' : 'Medita en este misterio.',
             textAlign: TextAlign.center,
             style: textos.bodyLarge?.copyWith(
               fontStyle: FontStyle.italic,
@@ -106,12 +114,12 @@ class _Cuerpo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (paso.seccion == SeccionRosario.misterio) ...[
+        if (paso.meditacion != null) ...[
           _RecordatorioMisterio(nombre: sesion.tituloMisterioActual, colores: colores),
           const SizedBox(height: AppTokens.espacioM),
         ],
         Text(tituloOracion(paso), style: titulo),
-        if (paso.repeticion != null) ...[
+        if (paso.repeticion != null && paso.oracion.count! <= 20) ...[
           const SizedBox(height: AppTokens.espacioM),
           RosaryBeadsWidget(current: paso.repeticion!, total: paso.oracion.count!),
         ],
