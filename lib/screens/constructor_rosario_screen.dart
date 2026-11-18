@@ -51,13 +51,14 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
 
   Future<void> _renombrar(Rosario r) async {
     final nombre = await pedirNombre(context, titulo: 'Nombre del rosario', inicial: r.nombre);
-    if (nombre != null) await _aplicar(r, r.copyWith(nombre: nombre));
+    if (nombre == null || !mounted) return;
+    await _aplicar(r, r.copyWith(nombre: nombre));
   }
 
   Future<void> _agregarParte(Rosario r) async {
     final biblioteca = context.read<BibliotecaService>();
     final nombre = await pedirNombre(context, titulo: 'Nueva parte', accion: 'Agregar');
-    if (nombre == null) return;
+    if (nombre == null || !mounted) return;
     final parte = ParteRosario(
       id: biblioteca.nuevoId(),
       nombre: nombre,
@@ -71,7 +72,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
   Future<void> _agregarOracion(Rosario r, ParteRosario parte) async {
     final biblioteca = context.read<BibliotecaService>();
     final oracion = await MisOracionesScreen.elegirOracion(context);
-    if (oracion == null) return;
+    if (oracion == null || !mounted) return;
     final elemento = ElementoParte(id: biblioteca.nuevoId(), oracionId: oracion.id);
     await _aplicar(r, reemplazarParte(r, agregarElemento(parte, elemento)));
   }
@@ -113,6 +114,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         ),
       ),
     );
+    if (!mounted) return;
     if (confirmado ?? false) await _aplicar(r, reemplazarParte(r, cambiarVeces(parte, elemento.id, veces)));
   }
 
@@ -122,6 +124,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', inicial: r.nombre, accion: 'Crear');
     if (nombre == null) return;
     final copia = await biblioteca.crearRosario(nombre, base: r);
+    if (!mounted) return;
     navegador.pushReplacement(MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: copia.id)));
   }
 
@@ -129,7 +132,21 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
   Widget build(BuildContext context) {
     final biblioteca = context.watch<BibliotecaService>();
     final rosario = biblioteca.rosarioPorId(widget.rosarioId);
-    if (rosario == null) return const Scaffold();
+    if (rosario == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.espacioL),
+            child: Text(
+              'Este rosario ya no existe.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+        ),
+      );
+    }
     final editable = !rosario.esProtegido;
     final oraciones = biblioteca.mapaOraciones;
     final motivo = motivoParaNoRezar(rosario, oraciones);

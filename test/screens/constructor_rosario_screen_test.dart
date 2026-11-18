@@ -202,4 +202,88 @@ void main() {
     expect(find.text('Ver'), findsOneWidget);
     expect(find.text('Editar'), findsNothing);
   });
+
+  Future<Rosario> conDosPartes() async {
+    final r = await biblioteca.crearRosario('De mi familia');
+    ParteRosario parte(String id, String nombre) => ParteRosario(
+          id: id,
+          nombre: nombre,
+          elementos: [ElementoParte(id: 'e-$id', oracionId: idDeApp('gloria'))],
+          misterios: const SinMisterios(),
+        );
+    final con = r.copyWith(partes: [parte('p1', 'Inicio'), parte('p2', 'Final')]);
+    await biblioteca.guardarRosario(con);
+    return con;
+  }
+
+  List<String> nombresGuardados(String id) => [for (final p in biblioteca.rosarioPorId(id)!.partes) p.nombre];
+
+  testWidgets('un rosario que no existe muestra un aviso y se puede regresar', (tester) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const ConstructorRosarioScreen(rosarioId: 'no-existe')),
+          ),
+          child: const Text('Abrir'),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+      sesion: sesion,
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Este rosario ya no existe.'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+  });
+
+  testWidgets('el título de la parte anuncia su posición', (tester) async {
+    final r = await conDosPartes();
+    final semantica = tester.ensureSemantics();
+    try {
+      await mostrar(tester, r.id);
+      expect(find.bySemanticsLabel(RegExp('Parte 1 de 2: Inicio')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Parte 2 de 2: Final')), findsOneWidget);
+    } finally {
+      semantica.dispose();
+    }
+  });
+
+  testWidgets('eliminar una parte se puede deshacer', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tester.tap(find.byTooltip('Abrir Inicio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar parte'));
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Final']);
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Inicio', 'Final']);
+  });
+
+  testWidgets('duplicar una parte pone la copia justo después', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tester.tap(find.byTooltip('Abrir Inicio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicar parte'));
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Inicio', 'Inicio', 'Final']);
+    final partes = biblioteca.rosarioPorId(r.id)!.partes;
+    expect(partes[1].id, isNot('p1'));
+    expect(partes[1].elementos.single.id, isNot('e-p1'));
+  });
+
+  testWidgets('mover una parte hacia abajo cambia el orden', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tester.tap(find.byTooltip('Abrir Inicio'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mover arriba'), findsNothing);
+    await tester.tap(find.text('Mover abajo'));
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
+  });
 }
