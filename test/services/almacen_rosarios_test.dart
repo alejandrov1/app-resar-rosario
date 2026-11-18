@@ -58,4 +58,37 @@ void main() {
     final json = jsonDecode(archivo('rosarios_usuario.json').readAsStringSync()) as Map<String, dynamic>;
     expect(json['version'], 1);
   });
+
+  test('un archivo dañado no pisa un respaldo bueno al volver a guardar', () async {
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion]));
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario]));
+    archivo('rosarios_usuario.json').writeAsStringSync('{dañado');
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario, rosario]));
+    archivo('rosarios_usuario.json').writeAsStringSync('{dañado otra vez');
+
+    final datos = await almacen.leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.oraciones.single.id, 'o1');
+    expect(datos.rosarios, isEmpty);
+  });
+
+  test('si no se puede apartar el archivo dañado, igual recupera el respaldo', () async {
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion]));
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario]));
+    archivo('rosarios_usuario.json').writeAsStringSync('{dañado');
+    Directory('${carpeta.path}/rosarios_usuario.danado').createSync();
+
+    final datos = await almacen.leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.oraciones.single.id, 'o1');
+  });
+
+  test('si falta el archivo principal, usa el respaldo', () async {
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion]));
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario]));
+    archivo('rosarios_usuario.json').deleteSync();
+
+    final datos = await almacen.leer();
+    expect(datos.oraciones.single.id, 'o1');
+  });
 }

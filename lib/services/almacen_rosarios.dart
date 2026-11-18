@@ -42,6 +42,18 @@ class AlmacenArchivo implements AlmacenRosarios {
     );
   }
 
+  /// Solo un archivo que se puede interpretar merece ser respaldo.
+  Future<bool> _esValido(File archivo) async {
+    if (!archivo.existsSync()) return false;
+    try {
+      _interpretar(await archivo.readAsString());
+      return true;
+    } catch (error) {
+      debugPrint('El archivo de rosarios está dañado, no se respalda: $error');
+      return false;
+    }
+  }
+
   @override
   Future<DatosUsuario> leer() async {
     final principal = _archivo('json');
@@ -52,7 +64,13 @@ class AlmacenArchivo implements AlmacenRosarios {
     } catch (error) {
       debugPrint('No se pudo leer el archivo de rosarios: $error');
     }
-    if (principal.existsSync()) await principal.copy(_archivo('danado').path);
+    if (principal.existsSync()) {
+      try {
+        await principal.copy(_archivo('danado').path);
+      } catch (error) {
+        debugPrint('No se pudo apartar el archivo dañado de rosarios: $error');
+      }
+    }
     try {
       final datos = _interpretar(await respaldo.readAsString());
       return DatosUsuario(oraciones: datos.oraciones, rosarios: datos.rosarios, recuperado: true);
@@ -75,7 +93,7 @@ class AlmacenArchivo implements AlmacenRosarios {
       flush: true,
     );
     final principal = _archivo('json');
-    if (principal.existsSync()) await principal.copy(_archivo('bak').path);
+    if (await _esValido(principal)) await principal.copy(_archivo('bak').path);
     await temporal.rename(principal.path);
   }
 }
