@@ -1,5 +1,6 @@
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
@@ -300,5 +301,63 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(biblioteca.rosarioPorId(r.id)!.partes.single.misterios.vueltas, 2);
+  });
+
+  testWidgets('arrastrar el asa de una parte la cambia de lugar', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tester.drag(find.byIcon(Icons.drag_handle).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
+  });
+
+  group('el motivo de no rezar', () {
+    const motivoVacio = 'Agrega al menos una oración para poder rezar.';
+
+    Future<Rosario> muyLargo() async {
+      final r = await biblioteca.crearRosario('Larguísimo');
+      final con = r.copyWith(partes: [
+        for (var i = 0; i < LimitesBiblioteca.partes; i++)
+          ParteRosario(
+            id: 'p$i',
+            nombre: 'Parte $i',
+            elementos: [ElementoParte(id: 'e$i', oracionId: idDeApp('gloria'), veces: LimitesBiblioteca.veces)],
+            misterios: const SinMisterios(),
+          ),
+      ]);
+      await biblioteca.guardarRosario(con);
+      return con;
+    }
+
+    testWidgets('tocar Rezar desactivado muestra el motivo en un tooltip', (tester) async {
+      final r = await biblioteca.crearRosario('Nuevo');
+      await mostrar(tester, r.id);
+      expect(find.text(motivoVacio), findsOneWidget); // el aviso de la lista
+      await tester.tap(find.widgetWithText(FilledButton, 'Rezar'));
+      await tester.pumpAndSettle();
+      expect(find.text(motivoVacio), findsNWidgets(2)); // aviso de la lista y tooltip
+    });
+
+    testWidgets('con el aviso fuera de la pantalla el tooltip aún lo dice', (tester) async {
+      final r = await muyLargo();
+      await mostrar(tester, r.id);
+      final motivo = find.textContaining('Este rosario es muy largo');
+      expect(motivo, findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(motivo, findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Rezar'));
+      await tester.pumpAndSettle();
+      expect(motivo, findsOneWidget);
+    });
+
+    testWidgets('si se puede rezar, Rezar no tiene tooltip', (tester) async {
+      final r = await conUnaParte();
+      await mostrar(tester, r.id);
+      expect(
+        find.ancestor(of: find.widgetWithText(FilledButton, 'Rezar'), matching: find.byType(Tooltip)),
+        findsNothing,
+      );
+    });
   });
 }

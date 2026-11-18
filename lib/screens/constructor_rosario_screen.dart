@@ -129,6 +129,17 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     navegador.pushReplacement(MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: copia.id)));
   }
 
+  /// Con [motivo], el botón está desactivado y al tocarlo un tooltip dice por qué (aunque el aviso de la lista
+  /// haya quedado fuera de la pantalla).
+  Widget _botonRezar(BuildContext context, Rosario rosario, String? motivo) {
+    final boton = FilledButton(
+      onPressed: motivo == null ? () => rezarRosario(context, rosario) : null,
+      child: const EtiquetaBoton('Rezar'),
+    );
+    if (motivo == null) return boton;
+    return Tooltip(message: motivo, triggerMode: TooltipTriggerMode.tap, child: boton);
+  }
+
   @override
   Widget build(BuildContext context) {
     final biblioteca = context.watch<BibliotecaService>();
@@ -188,12 +199,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
                 ),
                 const SizedBox(width: AppTokens.espacioS),
               ],
-              Expanded(
-                child: FilledButton(
-                  onPressed: motivo == null ? () => rezarRosario(context, rosario) : null,
-                  child: const EtiquetaBoton('Rezar'),
-                ),
-              ),
+              Expanded(child: _botonRezar(context, rosario, motivo)),
             ],
           ),
         ),
