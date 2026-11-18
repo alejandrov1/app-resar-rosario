@@ -3,6 +3,7 @@ import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notification_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
+import 'servicios_falsos.dart';
 
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
 final DateTime lunes = DateTime(2026, 11, 9, 8);
@@ -49,12 +51,14 @@ Future<Widget> appDePrueba({
   Map<String, Object> preferencias = const {},
   FakeNotificationsGateway? gateway,
   BibliotecaService? biblioteca,
+  ServiciosDispositivo? servicios,
 }) async {
   final d = await dependenciasDePrueba(preferencias: preferencias, gateway: gateway, biblioteca: biblioteca);
   return SantoRosarioApp(
     preferencias: d.preferencias,
     notificaciones: d.notificaciones,
     biblioteca: d.biblioteca,
+    servicios: servicios ?? serviciosDePrueba(),
     reloj: () => lunes,
   );
 }
@@ -66,6 +70,7 @@ Widget envolver(
   RosarioSession? sesion,
   NotificationService? notificaciones,
   BibliotecaService? biblioteca,
+  ServiciosDispositivo? servicios,
   ThemeData? tema,
 }) {
   return MultiProvider(
@@ -75,6 +80,7 @@ Widget envolver(
       ChangeNotifierProvider<BibliotecaService>.value(
         value: biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria()),
       ),
+      Provider<ServiciosDispositivo>.value(value: servicios ?? serviciosDePrueba()),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
     child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),

@@ -8,16 +8,20 @@ import 'screens/principal_screen.dart';
 import 'services/biblioteca_service.dart';
 import 'services/notification_service.dart';
 import 'services/preferences_service.dart';
+import 'services/servicios_dispositivo.dart';
 import 'theme/app_theme.dart';
 import 'theme/barras_sistema.dart';
 
 /// Raíz de la app: proveedores, temas, idioma y escalado de texto.
 class SantoRosarioApp extends StatelessWidget {
-  const SantoRosarioApp({super.key, required this.preferencias, required this.notificaciones, required this.biblioteca, this.reloj});
+  const SantoRosarioApp({super.key, required this.preferencias, required this.notificaciones, required this.biblioteca, this.servicios, this.reloj});
 
   final PreferencesService preferencias;
   final NotificationService notificaciones;
   final BibliotecaService biblioteca;
+
+  /// Lo que la app pide al teléfono (compartir, portapapeles); en pruebas, dobles.
+  final ServiciosDispositivo? servicios;
 
   /// Reloj para pruebas; en la app es `DateTime.now`.
   final DateTime Function()? reloj;
@@ -29,6 +33,7 @@ class SantoRosarioApp extends StatelessWidget {
         ChangeNotifierProvider<PreferencesService>.value(value: preferencias),
         ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
         ChangeNotifierProvider<BibliotecaService>.value(value: biblioteca),
+        Provider<ServiciosDispositivo>.value(value: servicios ?? ServiciosDispositivo.reales()),
         ChangeNotifierProvider<RosarioSession>(create: (_) => RosarioSession(reloj: reloj)),
       ],
       child: Consumer<PreferencesService>(
