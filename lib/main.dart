@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'services/almacen_rosarios.dart';
+import 'services/biblioteca_service.dart';
 import 'services/notification_service.dart';
 import 'services/notifications_gateway.dart';
 import 'services/preferences_service.dart';
@@ -25,5 +30,15 @@ Future<void> main() async {
   final notificaciones = NotificationService(gateway: FlutterNotificationsGateway());
   await notificaciones.initialize(); // nunca lanza: si algo falla queda "no disponible"
 
-  runApp(SantoRosarioApp(preferencias: preferencias, notificaciones: notificaciones));
+  Directory carpeta;
+  try {
+    carpeta = await getApplicationSupportDirectory();
+  } catch (error) {
+    debugPrint('No se encontró la carpeta de datos: $error');
+    carpeta = Directory.systemTemp;
+  }
+  final biblioteca = BibliotecaService(almacen: AlmacenArchivo(carpeta));
+  await biblioteca.cargar(); // nunca lanza: si algo falla, la app sigue con lo protegido
+
+  runApp(SantoRosarioApp(preferencias: preferencias, notificaciones: notificaciones, biblioteca: biblioteca));
 }

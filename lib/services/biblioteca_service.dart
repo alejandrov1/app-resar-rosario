@@ -1,0 +1,190 @@
+import 'package:flutter/foundation.dart';
+
+import '../data/plantillas_rosario.dart';
+import '../data/rosario_tradicional.dart';
+import '../models/oracion.dart';
+import '../models/rosario.dart';
+import 'almacen_rosarios.dart';
+
+/// Oraciones y rosarios del usuario, junto con lo protegido que trae la app.
+class BibliotecaService extends ChangeNotifier {
+  BibliotecaService({required this._almacen, String Function()? nuevoId, this._mostrarSinValidar = kDebugMode})
+      : _generarId = nuevoId;
+
+  final AlmacenRosarios _almacen;
+  final String Function()? _generarId;
+  final bool _mostrarSinValidar;
+
+  List<Oracion> _oraciones = const [];
+  List<Rosario> _rosarios = const [];
+  bool _datosRecuperados = false;
+  bool _errorAlGuardar = false;
+  int _contador = 0;
+  Future<void>? _escritura;
+
+  bool get datosRecuperados => _datosRecuperados;
+  bool get errorAlGuardar => _errorAlGuardar;
+  List<Oracion> get oracionesPropias => List.unmodifiable(_oraciones);
+  List<Rosario> get rosariosPropios => List.unmodifiable(_rosarios);
+
+  /// Oraciones de la app sin repetir: varias partes del rosario rezan la misma oración.
+  List<Oracion> get oracionesApp {
+    final vistas = <String>{};
+    return [
+      for (final o in [...oracionesDeLaApp.values, ...oracionesDePlantillas.values])
+        if (vistas.add('${o.titulo}\n${o.texto}')) o,
+    ];
+  }
+
+  Map<String, Oracion> get mapaOraciones => {
+        ...oracionesDeLaApp,
+        ...oracionesDePlantillas,
+        for (final o in _oraciones) o.id: o,
+      };
+
+  List<Rosario> get plantillas => [
+        for (final p in plantillasRosario)
+          if (p.textosValidados || _mostrarSinValidar) p.rosario,
+      ];
+
+  Rosario? rosarioPorId(String id) {
+    for (final r in [rosarioTradicional, ...plantillas, ..._rosarios]) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  List<Rosario> rosariosQueUsan(String oracionId) => [
+        for (final r in _rosarios)
+          if (r.partes.any((p) => p.elementos.any((e) => e.oracionId == oracionId))) r,
+      ];
+
+  String nuevoId() => _generarId?.call() ?? '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_contador++}';
+
+  /// Nunca lanza: si no se puede leer, la app sigue con lo protegido.
+  Future<void> cargar() async {
+    try {
+      final datos = await _almacen.leer();
+      _oraciones = datos.oraciones;
+      _rosarios = datos.rosarios;
+      _datosRecuperados = datos.recuperado;
+    } catch (error) {
+      debugPrint('No se pudo cargar la biblioteca: $error');
+      _datosRecuperados = true;
+    }
+    notifyListeners();
+  }
+
+  /// Las escrituras van en fila para que un guardado lento no pise a uno más nuevo.
+  Future<void> _persistir() {
+    notifyListeners();
+    final datos = DatosUsuario(oraciones: _oraciones, rosarios: _rosarios);
+    Future<void> escribir() async {
+      try {
+        await _almacen.guardar(datos);
+        _errorAlGuardar = false;
+      } catch (error) {
+        debugPrint('No se pudo guardar la biblioteca: $error');
+        _errorAlGuardar = true;
+      }
+      notifyListeners();
+    }
+
+    return _escritura = _escritura?.then((_) => escribir()) ?? escribir();
+  }
+
+  Future<Oracion> guardarOracion({
+    String? id,
+    required String titulo,
+    required String texto,
+    FormatoOracion? formato,
+  }) async {
+    final idFinal = id ?? nuevoId();
+    final anterior = _oraciones.where((o) => o.id == idFinal).firstOrNull;
+    final oracion = Oracion(
+      id: idFinal,
+      titulo: titulo.trim(),
+      texto: texto.trim(),
+      formato: formato ?? anterior?.formato ?? FormatoOracion.normal,
+    );
+    final existe = anterior != null;
+    _oraciones = existe ? [for (final o in _oraciones) o.id == oracion.id ? oracion : o] : [..._oraciones, oracion];
+    await _persistir();
+    return oracion;
+  }
+
+  Future<Oracion> crearMiVersion(Oracion base) {
+    const sufijo = ' (mi versión)';
+    final limite = LimitesBiblioteca.tituloOracion - sufijo.length;
+    final titulo = base.titulo.length > limite ? base.titulo.substring(0, limite) : base.titulo;
+    return guardarOracion(titulo: '$titulo$sufijo', texto: base.texto, formato: base.formato);
+  }
+
+  Future<void> eliminarOracion(String id) {
+    _oraciones = [
+      for (final o in _oraciones)
+        if (o.id != id) o,
+    ];
+    _rosarios = [
+      for (final r in _rosarios)
+        r.copyWith(partes: [
+          for (final p in r.partes)
+            p.copyWith(elementos: [
+              for (final e in p.elementos)
+                if (e.oracionId != id) e,
+            ]),
+        ]),
+    ];
+    return _persistir();
+  }
+
+  /// Copia las partes con identificadores nuevos.
+  List<ParteRosario> _copiarPartes(List<ParteRosario> partes) => [
+        for (final p in partes)
+          ParteRosario(
+            id: nuevoId(),
+            nombre: p.nombre,
+            misterios: p.misterios,
+            elementos: [
+              for (final e in p.elementos) ElementoParte(id: nuevoId(), oracionId: e.oracionId, veces: e.veces),
+            ],
+          ),
+      ];
+
+  Future<Rosario> crearRosario(String nombre, {Rosario? base}) async {
+    final rosario = Rosario(
+      id: nuevoId(),
+      nombre: nombre.trim(),
+      tipo: TipoRosario.propio,
+      partes: base == null ? const [] : _copiarPartes(base.partes),
+    );
+    _rosarios = [..._rosarios, rosario];
+    await _persistir();
+    return rosario;
+  }
+
+  Future<void> guardarRosario(Rosario rosario) {
+    if (rosario.esProtegido) throw StateError('Un rosario protegido no se puede modificar.');
+    final existe = _rosarios.any((r) => r.id == rosario.id);
+    _rosarios = existe ? [for (final r in _rosarios) r.id == rosario.id ? rosario : r] : [..._rosarios, rosario];
+    return _persistir();
+  }
+
+  Future<void> eliminarRosario(String id) {
+    if (rosarioPorId(id)?.esProtegido ?? false) throw StateError('Un rosario protegido no se puede eliminar.');
+    _rosarios = [
+      for (final r in _rosarios)
+        if (r.id != id) r,
+    ];
+    return _persistir();
+  }
+
+  Future<Rosario> duplicarRosario(String id) {
+    final base = rosarioPorId(id);
+    if (base == null) throw StateError('El rosario no existe.');
+    const sufijo = ' (copia)';
+    final limite = LimitesBiblioteca.nombre - sufijo.length;
+    final nombre = base.nombre.length > limite ? base.nombre.substring(0, limite) : base.nombre;
+    return crearRosario('$nombre$sufijo', base: base);
+  }
+}

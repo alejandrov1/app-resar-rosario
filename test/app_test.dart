@@ -21,7 +21,8 @@ void main() {
 
   testWidgets('el tamaño de texto se aplica una sola vez (E4)', (tester) async {
     final d = await dependenciasDePrueba(preferencias: {'pref_text_scale': 1.5});
-    await tester.pumpWidget(SantoRosarioApp(preferencias: d.preferencias, notificaciones: d.notificaciones, reloj: () => lunes));
+    await tester.pumpWidget(SantoRosarioApp(preferencias: d.preferencias, notificaciones: d.notificaciones,
+        biblioteca: d.biblioteca, reloj: () => lunes));
     await tester.pumpAndSettle();
 
     final contexto = tester.element(find.byType(InicioScreen));

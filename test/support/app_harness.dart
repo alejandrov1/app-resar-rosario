@@ -1,5 +1,6 @@
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notification_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
 
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
@@ -33,17 +35,28 @@ Future<NotificationService> notificacionesDePrueba(
 }
 
 /// Todo lo que necesita la app completa, con dobles.
-Future<({PreferencesService preferencias, NotificationService notificaciones, FakeNotificationsGateway gateway})>
-    dependenciasDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway}) async {
+Future<({PreferencesService preferencias, NotificationService notificaciones, FakeNotificationsGateway gateway, BibliotecaService biblioteca})>
+    dependenciasDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway, BibliotecaService? biblioteca}) async {
   final prefs = await preferenciasDePrueba(preferencias);
   final g = gateway ?? FakeNotificationsGateway();
-  return (preferencias: prefs, notificaciones: await notificacionesDePrueba(g), gateway: g);
+  final b = biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria());
+  await b.cargar();
+  return (preferencias: prefs, notificaciones: await notificacionesDePrueba(g), gateway: g, biblioteca: b);
 }
 
 /// La app completa, lista para `pumpWidget`.
-Future<Widget> appDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway}) async {
-  final d = await dependenciasDePrueba(preferencias: preferencias, gateway: gateway);
-  return SantoRosarioApp(preferencias: d.preferencias, notificaciones: d.notificaciones, reloj: () => lunes);
+Future<Widget> appDePrueba({
+  Map<String, Object> preferencias = const {},
+  FakeNotificationsGateway? gateway,
+  BibliotecaService? biblioteca,
+}) async {
+  final d = await dependenciasDePrueba(preferencias: preferencias, gateway: gateway, biblioteca: biblioteca);
+  return SantoRosarioApp(
+    preferencias: d.preferencias,
+    notificaciones: d.notificaciones,
+    biblioteca: d.biblioteca,
+    reloj: () => lunes,
+  );
 }
 
 /// Pone [hijo] dentro de una MaterialApp con los proveedores que usan las pantallas.
@@ -52,12 +65,16 @@ Widget envolver(
   required PreferencesService preferencias,
   RosarioSession? sesion,
   NotificationService? notificaciones,
+  BibliotecaService? biblioteca,
   ThemeData? tema,
 }) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<PreferencesService>.value(value: preferencias),
       ChangeNotifierProvider<RosarioSession>.value(value: sesion ?? RosarioSession(reloj: () => lunes)),
+      ChangeNotifierProvider<BibliotecaService>.value(
+        value: biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria()),
+      ),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
     child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),
