@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../screens/agendar_rosario_screen.dart';
 import '../screens/configuracion_screen.dart';
+import '../screens/mis_oraciones_screen.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
@@ -61,6 +62,12 @@ class AppDrawer extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppTokens.espacioS),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Mis oraciones'),
+              subtitle: const Text('Crear, copiar y compartir'),
+              onTap: () => abrirDesdeMenu(context, (_) => const MisOracionesScreen()),
+            ),
             ListTile(
               leading: const Icon(Icons.schedule),
               title: const Text('Agendar Rosario'),
