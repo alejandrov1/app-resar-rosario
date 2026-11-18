@@ -42,6 +42,7 @@ void main() {
     await tester.pumpWidget(await appDePrueba(biblioteca: BibliotecaService(almacen: almacen)));
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Mis rosarios'));
+    await tester.scrollUntilVisible(find.text('De mi familia'), 300);
     expect(find.text('De mi familia'), findsOneWidget);
     expect(find.text('1 parte, 1 paso'), findsOneWidget);
   });

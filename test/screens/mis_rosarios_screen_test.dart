@@ -80,7 +80,7 @@ void main() {
   testWidgets('duplicar y eliminar un rosario propio', (tester) async {
     await biblioteca.crearRosario('Mío');
     await mostrar(tester);
-    await tester.ensureVisible(find.text('Duplicar'));
+    await tester.scrollUntilVisible(find.text('Duplicar'), 300);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Duplicar'));
     await tester.pumpAndSettle();

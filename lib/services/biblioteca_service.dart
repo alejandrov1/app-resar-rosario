@@ -27,11 +27,21 @@ class BibliotecaService extends ChangeNotifier {
   List<Oracion> get oracionesPropias => List.unmodifiable(_oraciones);
   List<Rosario> get rosariosPropios => List.unmodifiable(_rosarios);
 
+  /// Oraciones de las plantillas que el usuario puede ver.
+  Iterable<Oracion> get _oracionesDePlantillasVisibles {
+    final ids = {
+      for (final r in plantillas)
+        for (final p in r.partes)
+          for (final e in p.elementos) e.oracionId,
+    };
+    return oracionesDePlantillas.values.where((o) => ids.contains(o.id));
+  }
+
   /// Oraciones de la app sin repetir: varias partes del rosario rezan la misma oración.
   List<Oracion> get oracionesApp {
     final vistas = <String>{};
     return [
-      for (final o in [...oracionesDeLaApp.values, ...oracionesDePlantillas.values])
+      for (final o in [...oracionesDeLaApp.values, ..._oracionesDePlantillasVisibles])
         if (vistas.add('${o.titulo}\n${o.texto}')) o,
     ];
   }
