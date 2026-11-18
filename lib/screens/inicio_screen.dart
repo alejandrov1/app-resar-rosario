@@ -8,8 +8,10 @@ import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/etiqueta_boton.dart';
 import '../widgets/misterios_del_dia_modal.dart';
 import '../widgets/rosary_image_widget.dart';
+import 'mis_rosarios_screen.dart';
 
 class InicioScreen extends StatefulWidget {
   const InicioScreen({super.key});
@@ -110,31 +112,42 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.all(AppTokens.espacioL),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          sesion.comenzar();
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colores.boton,
-                          foregroundColor: colores.sobreBoton,
-                        ),
-                        // La etiqueta no se parte: si no cabe con letra grande, se reduce.
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.favorite_rounded),
-                              SizedBox(width: AppTokens.espacioS),
-                              Text('Comenzar a Rezar', maxLines: 1),
-                            ],
+                    padding: const EdgeInsets.fromLTRB(AppTokens.espacioL, AppTokens.espacioS, AppTokens.espacioL, AppTokens.espacioS),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilledButton(
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            sesion.comenzar();
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colores.boton,
+                            foregroundColor: colores.sobreBoton,
+                          ),
+                          // La etiqueta no se parte: si no cabe con letra grande, se reduce.
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.favorite_rounded),
+                                SizedBox(width: AppTokens.espacioS),
+                                Text('Comenzar a Rezar', maxLines: 1),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(builder: (_) => const MisRosariosScreen()),
+                          ),
+                          style: TextButton.styleFrom(foregroundColor: secciones.tituloInicio),
+                          child: const EtiquetaBoton('Mis rosarios'),
+                        ),
+                      ],
                     ),
                   ),
                 ],

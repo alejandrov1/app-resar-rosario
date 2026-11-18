@@ -68,6 +68,14 @@ void main() {
     });
   }
 
+  testWidgets('inicio ofrece Mis rosarios', (tester) async {
+    await tester.pumpWidget(await appDePrueba());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mis rosarios'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rosario tradicional'), findsOneWidget);
+  });
+
   group('imagen y zona de desplazamiento del inicio', () {
     Future<double> altoDeLaImagen(WidgetTester tester, Size fisico, double escala) async {
       tester.view.physicalSize = fisico;
