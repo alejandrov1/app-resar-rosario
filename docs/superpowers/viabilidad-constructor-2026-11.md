@@ -57,3 +57,13 @@ Teléfono Infinix X6871, Android 15 (API 35), app de prueba en release.
 - El texto fotografiado parece venir de una pantalla y no de papel, porque la salida incluye "video/7273..." y "Buscar". La prueba con papel impreso sigue sin hacerse.
 
 Después de borrar la app de prueba se reinstaló la app real con `adb install -r` (sin desinstalar) y arrancó sin fallos.
+
+## Compilación en iOS (Tarea 2)
+
+Corridas del commit `f2e07ef` en GitHub Actions, con Flutter 3.47.9:
+
+- [Flujo iOS](https://github.com/alejandrov1/app-resar-rosario/actions/runs/44392973152): `flutter build ios --release --no-codesign` terminó bien y generó `Runner.app` de 73.9 MB.
+- [Flujo CI](https://github.com/alejandrov1/app-resar-rosario/actions/runs/44392967621): análisis, pruebas y AAB de Android terminaron bien.
+- iOS mínimo: 15.5.
+- ML Kit se integra con Swift Package Manager mediante `d-date/google-mlkit-swiftpm` 9.0.3, un paquete de terceros que declara `google_mlkit_text_recognition`. No hizo falta crear `ios/Podfile`.
+- **Sin comprobar:** la app no se ejecutó en un iPhone, así que la lectura real en iOS sigue sin probarse.
