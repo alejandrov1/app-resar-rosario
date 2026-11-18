@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
@@ -6,6 +8,25 @@ import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/almacen_en_memoria.dart';
+
+/// Almacén cuyo primer guardado espera a que se libere.
+class _AlmacenLento extends AlmacenEnMemoria {
+  final primero = Completer<void>();
+  final orden = <DatosUsuario>[];
+  var _llamadas = 0;
+
+  @override
+  Future<void> guardar(DatosUsuario datos) async {
+    if (_llamadas++ == 0) await primero.future;
+    orden.add(datos);
+    await super.guardar(datos);
+  }
+}
+
+class _AlmacenQueFallaAlLeer extends AlmacenEnMemoria {
+  @override
+  Future<DatosUsuario> leer() async => throw StateError('No se puede leer');
+}
 
 void main() {
   late AlmacenEnMemoria almacen;
@@ -109,5 +130,63 @@ void main() {
     final editada = await biblioteca.guardarOracion(id: copia.id, titulo: 'Otro título', texto: copia.texto);
     expect(editada.formato, FormatoOracion.letanias);
     expect(biblioteca.oracionesPropias.single.formato, FormatoOracion.letanias);
+  });
+
+  test('no se puede guardar una oración con el id de una de la app', () async {
+    expect(
+      () => biblioteca.guardarOracion(id: idDeApp('avemaria'), titulo: 'Otra', texto: 'Texto'),
+      throwsStateError,
+    );
+    expect(almacen.datos.oraciones, isEmpty);
+    expect(biblioteca.oracionesPropias, isEmpty);
+  });
+
+  test('no se puede eliminar una oración de la app y los rosarios conservan su elemento', () async {
+    final id = idDeApp('avemaria');
+    final r = await biblioteca.crearRosario('Mío');
+    await biblioteca.guardarRosario(r.copyWith(partes: [parteCon(id)]));
+    expect(() => biblioteca.eliminarOracion(id), throwsStateError);
+    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos, hasLength(1));
+  });
+
+  test('una oración guardada con id de la app no la sustituye', () async {
+    final id = idDeApp('avemaria');
+    final b = BibliotecaService(
+      almacen: AlmacenEnMemoria(
+        inicial: DatosUsuario(oraciones: [Oracion(id: id, titulo: 'Falsa', texto: 'Texto falso')]),
+      ),
+    );
+    await b.cargar();
+    expect(b.mapaOraciones[id]!.texto, oracionesDeLaApp[id]!.texto);
+  });
+
+  test('los guardados se hacen en orden y queda el más nuevo', () async {
+    final lento = _AlmacenLento();
+    final b = BibliotecaService(almacen: lento, nuevoId: () => 'x');
+    await b.cargar();
+    final uno = b.guardarOracion(id: 'a', titulo: 'Uno', texto: 'T');
+    final dos = b.guardarOracion(id: 'b', titulo: 'Dos', texto: 'T');
+    await Future<void>.delayed(Duration.zero);
+    expect(lento.orden, isEmpty);
+    lento.primero.complete();
+    await Future.wait([uno, dos]);
+    expect(lento.orden.map((d) => d.oraciones.length), [1, 2]);
+    expect(lento.datos.oraciones.map((o) => o.id), ['a', 'b']);
+  });
+
+  test('si no se puede leer, cargar no lanza y quedan las oraciones de la app', () async {
+    final b = BibliotecaService(almacen: _AlmacenQueFallaAlLeer());
+    await b.cargar();
+    expect(b.datosRecuperados, isTrue);
+    expect(b.mapaOraciones[idDeApp('avemaria')], isNotNull);
+  });
+
+  test('los títulos y nombres con sufijo no pasan del límite', () async {
+    final base = Oracion(id: 'base', titulo: 'a' * 80, texto: 'Texto', origen: OrigenOracion.app);
+    final copia = await biblioteca.crearMiVersion(base);
+    expect(copia.titulo.length, lessThanOrEqualTo(LimitesBiblioteca.tituloOracion));
+    final r = await biblioteca.crearRosario('b' * 60);
+    final d = await biblioteca.duplicarRosario(r.id);
+    expect(d.nombre.length, lessThanOrEqualTo(LimitesBiblioteca.nombre));
   });
 }

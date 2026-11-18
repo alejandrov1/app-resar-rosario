@@ -37,10 +37,13 @@ class BibliotecaService extends ChangeNotifier {
   }
 
   Map<String, Oracion> get mapaOraciones => {
+        for (final o in _oraciones) o.id: o,
+        // Lo protegido va al final: una oración guardada con un id de la app nunca la sustituye.
         ...oracionesDeLaApp,
         ...oracionesDePlantillas,
-        for (final o in _oraciones) o.id: o,
       };
+
+  bool _esProtegida(String id) => oracionesDeLaApp.containsKey(id) || oracionesDePlantillas.containsKey(id);
 
   List<Rosario> get plantillas => [
         for (final p in plantillasRosario)
@@ -100,6 +103,7 @@ class BibliotecaService extends ChangeNotifier {
     FormatoOracion? formato,
   }) async {
     final idFinal = id ?? nuevoId();
+    if (_esProtegida(idFinal)) throw StateError('Una oración de la app no se puede modificar.');
     final anterior = _oraciones.where((o) => o.id == idFinal).firstOrNull;
     final oracion = Oracion(
       id: idFinal,
@@ -121,6 +125,7 @@ class BibliotecaService extends ChangeNotifier {
   }
 
   Future<void> eliminarOracion(String id) {
+    if (_esProtegida(id)) throw StateError('Una oración de la app no se puede eliminar.');
     _oraciones = [
       for (final o in _oraciones)
         if (o.id != id) o,
