@@ -34,9 +34,18 @@ class OracionFormScreen extends StatefulWidget {
 
 class _OracionFormScreenState extends State<OracionFormScreen> {
   final _formulario = GlobalKey<FormState>();
-  late final TextEditingController _titulo = TextEditingController(text: widget.oracion?.titulo ?? widget.tituloInicial);
-  late final TextEditingController _texto = TextEditingController(text: widget.oracion?.texto ?? widget.textoInicial);
+  late final TextEditingController _titulo = TextEditingController(
+    text: widget.oracion?.titulo ?? _recortar(widget.tituloInicial, LimitesBiblioteca.tituloOracion),
+  );
+  late final TextEditingController _texto = TextEditingController(
+    text: widget.oracion?.texto ?? _recortar(widget.textoInicial, LimitesBiblioteca.textoOracion),
+  );
   bool _cerrando = false;
+
+  /// Hay un guardado en curso: un segundo toque en "Guardar" no debe repetirlo.
+  bool _guardando = false;
+
+  static String _recortar(String valor, int limite) => valor.length > limite ? valor.substring(0, limite) : valor;
 
   @override
   void initState() {
@@ -69,13 +78,19 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
   }
 
   Future<void> _guardar() async {
-    if (!_formulario.currentState!.validate()) return;
-    final navegador = Navigator.of(context);
-    final guardada = await context
-        .read<BibliotecaService>()
-        .guardarOracion(id: widget.oracion?.id, titulo: _titulo.text, texto: _texto.text);
-    _cerrando = true;
-    navegador.pop(guardada);
+    if (_guardando) return;
+    _guardando = true;
+    try {
+      if (!_formulario.currentState!.validate()) return;
+      final navegador = Navigator.of(context);
+      final guardada = await context
+          .read<BibliotecaService>()
+          .guardarOracion(id: widget.oracion?.id, titulo: _titulo.text, texto: _texto.text);
+      _cerrando = true;
+      navegador.pop(guardada);
+    } finally {
+      _guardando = false;
+    }
   }
 
   @override
