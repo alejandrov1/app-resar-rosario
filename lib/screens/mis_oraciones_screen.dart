@@ -9,6 +9,7 @@ import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
+import 'leer_oracion_screen.dart';
 import 'oracion_form_screen.dart';
 
 enum _Filtro { todas, app, mias }
@@ -63,12 +64,22 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
                 title: const Text('Pegar'),
                 onTap: () => Navigator.pop(hoja, 'pegar'),
               ),
+              ListTile(
+                leading: const Icon(Icons.document_scanner_outlined),
+                title: const Text('Con la cámara'),
+                onTap: () => Navigator.pop(hoja, 'camara'),
+              ),
             ],
           ),
         ),
       ),
     );
     if (opcion == null || !mounted) return;
+    if (opcion == 'camara') {
+      final leida = await LeerOracionScreen.abrir(context);
+      if (leida != null && widget.elegir) navegador.pop(leida);
+      return;
+    }
     final texto = opcion == 'pegar' ? (await servicios.compartir.pegar())?.trim() ?? '' : '';
     if (!mounted) return;
     final guardada = await OracionFormScreen.abrir(context, textoInicial: texto);

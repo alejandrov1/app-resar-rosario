@@ -191,6 +191,20 @@ final recorridos =<Recorrido>[
     await _tocarOracion(tester, 'ave maria', 'Ave María');
     await revisar('detalle de oración de la app');
   }),
+  Recorrido('leer con la cámara', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Mis oraciones');
+    await tocar(tester, find.text('Nueva'));
+    await tocar(tester, find.text('Con la cámara'));
+    await revisar('elegir foto');
+    await tocar(tester, find.text('Tomar foto'));
+    await revisar('revisar texto leído');
+    await tocar(tester, find.text('Agregar otra foto'));
+    await revisar('agregar otra foto');
+    await tocar(tester, find.text('Volver al texto'));
+    await tocar(tester, find.byTooltip('Cerrar'));
+    await revisar('descartar lectura');
+    await tocar(tester, find.text('Descartar'));
+  }),
   Recorrido('mis rosarios y constructor', (tester, revisar) async {
     await _abrirDesdeMenu(tester, 'Mis rosarios');
     await revisar('mis rosarios');
