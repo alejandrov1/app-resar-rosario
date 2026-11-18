@@ -103,4 +103,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('¿Descartar los cambios?'), findsOneWidget);
   });
+
+  testWidgets('un doble toque en Guardar no cierra la pantalla de abajo', (tester) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (host) => Scaffold(
+                body: TextButton(
+                  onPressed: () async => resultados.add(await EditorParteScreen.abrir(host, base)),
+                  child: const Text('Abrir'),
+                ),
+              ),
+            )),
+            child: const Text('Base'),
+          ),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+    ));
+    await tester.tap(find.text('Base'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Más'));
+    await tester.pump();
+    final guardar = find.widgetWithText(FilledButton, 'Guardar');
+    final alGuardar = tester.widget<FilledButton>(guardar).onPressed!;
+    alGuardar();
+    await tester.pump(const Duration(milliseconds: 50));
+    alGuardar();
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir'), findsOneWidget);
+    expect(resultados, hasLength(1));
+    expect(resultados.single!.misterios.vueltas, 2);
+  });
 }

@@ -67,6 +67,7 @@ class _EditorParteScreenState extends State<EditorParteScreen> {
       ];
 
   void _guardar() {
+    if (_cerrando) return;
     if (!_formulario.currentState!.validate()) return;
     final FuenteMisterios fuente = switch (_opcion) {
       _Opcion.ninguno => SinMisterios(vueltas: _vueltas),
