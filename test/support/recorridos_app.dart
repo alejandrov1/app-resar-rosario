@@ -37,7 +37,7 @@ Future<void> tocar(WidgetTester tester, Finder objetivo) async {
 Future<void> _abrirDesdeMenu(WidgetTester tester, String opcion) async {
   await tester.tap(find.byIcon(Icons.menu));
   await tester.pumpAndSettle();
-  await tocar(tester, find.text(opcion));
+  await tocar(tester, find.text(opcion).last);
 }
 
 Future<void> _soloAgendar(WidgetTester tester, Revisar revisar, String pantalla) async {
@@ -54,7 +54,17 @@ Future<void> _agendarConAviso(WidgetTester tester, Revisar revisar, String panta
   await revisar('$pantalla, con un recordatorio');
 }
 
-final recorridos = <Recorrido>[
+/// Busca una oración en la biblioteca y la toca.
+Future<void> _tocarOracion(WidgetTester tester, String busqueda, String titulo) async {
+  // Al tocar el filtro la lista pudo desplazarse y dejar la búsqueda arriba, sin construir.
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).first, busqueda);
+  await tester.pumpAndSettle();
+  await tocar(tester, find.text(titulo));
+}
+
+final recorridos =<Recorrido>[
   Recorrido('inicio, menú y misterios del día', (tester, revisar) async {
     await revisar('inicio');
     await tester.tap(find.byIcon(Icons.menu));
@@ -146,5 +156,89 @@ final recorridos = <Recorrido>[
     await tester.pumpAndSettle();
     await _abrirDesdeMenu(tester, 'Acerca de');
     await revisar('acerca de');
+  }),
+  Recorrido('mis oraciones', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Mis oraciones');
+    await revisar('mis oraciones');
+    await tocar(tester, find.text('Nueva'));
+    await revisar('opciones de oración nueva');
+    await tocar(tester, find.text('Escribir'));
+    await revisar('formulario de oración');
+    await tocar(tester, find.text('Guardar'));
+    await revisar('formulario de oración con errores');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Por la paz');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Señor, danos tu paz.');
+    await tester.pumpAndSettle();
+    await tocar(tester, find.byTooltip('Cerrar'));
+    await revisar('descartar oración');
+    await tocar(tester, find.text('Seguir editando'));
+    await tocar(tester, find.text('Guardar'));
+    await tocar(tester, find.text('Mías'));
+    await revisar('oraciones propias');
+    await tocar(tester, find.text('Por la paz'));
+    await revisar('detalle de oración propia');
+    // Con letra muy grande y poca altura los botones quedan más abajo de lo que la lista construye.
+    await tester.scrollUntilVisible(find.text('Eliminar'), 200, scrollable: find.byType(Scrollable).first);
+    await tocar(tester, find.text('Eliminar'));
+    await revisar('eliminar oración');
+    await tocar(tester, find.text('Cancelar'));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    // La lista se desplazó para tocar "Mías": el filtro y la búsqueda quedaron arriba, sin construir.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('De la app'));
+    await _tocarOracion(tester, 'ave maria', 'Ave María');
+    await revisar('detalle de oración de la app');
+  }),
+  Recorrido('mis rosarios y constructor', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Mis rosarios');
+    await revisar('mis rosarios');
+    await tocar(tester, find.text('Rosario tradicional'));
+    await revisar('tradicional de solo lectura');
+    // Con letra muy grande la primera parte ocupa más que la pantalla: la segunda aún no se construye.
+    await tester.scrollUntilVisible(
+      find.byTooltip('Abrir Misterios del día'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tocar(tester, find.byTooltip('Abrir Misterios del día'));
+    await revisar('parte abierta de solo lectura');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Crear rosario'));
+    await revisar('opciones de rosario nuevo');
+    await tocar(tester, find.text('Empezar en blanco'));
+    await revisar('nombre del rosario');
+    await tester.enterText(find.byType(TextField), 'De mi familia');
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Crear'));
+    await revisar('constructor vacío');
+    // Con letra muy grande el aviso de arriba ocupa la pantalla y el botón queda sin construir.
+    await tester.scrollUntilVisible(find.text('Agregar parte'), 200, scrollable: find.byType(Scrollable).first);
+    await tocar(tester, find.text('Agregar parte'));
+    await tester.enterText(find.byType(TextField), 'Inicio');
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Agregar'));
+    await revisar('parte vacía');
+    await tocar(tester, find.text('Agregar oración'));
+    await revisar('elegir oración');
+    await _tocarOracion(tester, 'ave maria', 'Ave María');
+    await revisar('parte con una oración');
+    await tocar(tester, find.byTooltip('Opciones de Ave María'));
+    await revisar('menú de la oración');
+    await tocar(tester, find.text('Cambiar veces'));
+    await revisar('cambiar veces');
+    await tocar(tester, find.text('Cancelar'));
+    await tocar(tester, find.text('Editar parte'));
+    await revisar('editar parte');
+    await tocar(tester, find.text('Mis meditaciones'));
+    await revisar('editar parte con meditaciones');
+    await tocar(tester, find.text('Un grupo fijo'));
+    await revisar('editar parte con grupo');
+    await tocar(tester, find.text('Guardar'));
+    await revisar('constructor con misterios');
+    await tocar(tester, find.text('Rezar'));
+    await revisar('rezo del rosario propio');
   }),
 ];

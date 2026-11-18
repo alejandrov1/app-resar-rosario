@@ -176,25 +176,23 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
             AppTokens.espacioM + margen,
             AppTokens.espacioS,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          // Una sola fila: con letra grande y poca altura, dos filas dejarían sin lugar a la lista.
+          child: Row(
             children: [
-              if (motivo != null) ...[
-                Text(
-                  motivo,
-                  textAlign: TextAlign.center,
-                  style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
-                ),
-                const SizedBox(height: AppTokens.espacioS),
-              ],
               if (!editable) ...[
-                OutlinedButton(onPressed: () => _crearMiVersion(rosario), child: const EtiquetaBoton('Crear mi versión')),
-                const SizedBox(height: AppTokens.espacioS),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _crearMiVersion(rosario),
+                    child: const EtiquetaBoton('Crear mi versión'),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.espacioS),
               ],
-              FilledButton(
-                onPressed: motivo == null ? () => rezarRosario(context, rosario) : null,
-                child: const EtiquetaBoton('Rezar'),
+              Expanded(
+                child: FilledButton(
+                  onPressed: motivo == null ? () => rezarRosario(context, rosario) : null,
+                  child: const EtiquetaBoton('Rezar'),
+                ),
               ),
             ],
           ),
@@ -202,6 +200,16 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
       ),
       body: ReorderableListView.builder(
         buildDefaultDragHandles: false,
+        header: motivo == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(bottom: AppTokens.espacioM),
+                child: Text(
+                  motivo,
+                  textAlign: TextAlign.center,
+                  style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
+                ),
+              ),
         padding: EdgeInsets.fromLTRB(
           AppTokens.espacioM + margen,
           AppTokens.espacioM,
