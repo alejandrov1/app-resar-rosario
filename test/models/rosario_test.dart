@@ -9,6 +9,16 @@ void main() {
     final copia = Oracion.fromJson(o.toJson());
     expect(copia.toJson(), o.toJson());
     expect(copia.esDeLaApp, isFalse);
+    expect(copia.id, 'a1');
+    expect(copia.titulo, 'Por mi familia');
+    expect(copia.texto, 'Señor, cuida a mi familia.');
+  });
+
+  test('una oración con formato de letanías conserva su formato', () {
+    const o = Oracion(id: 'a2', titulo: 'Letanías', texto: 'Señor, ten piedad.', formato: FormatoOracion.letanias);
+    final copia = Oracion.fromJson(o.toJson());
+    expect(copia.toJson(), o.toJson());
+    expect(copia.formato, FormatoOracion.letanias);
   });
 
   test('cada fuente de misterios conserva sus datos y sus vueltas', () {
@@ -23,6 +33,17 @@ void main() {
       expect(copia.toJson(), fuente.toJson());
       expect(copia.vueltas, vueltas);
     });
+  });
+
+  test('cada fuente de misterios recupera sus campos tipados', () {
+    final sin = FuenteMisterios.fromJson(const SinMisterios(vueltas: 3).toJson());
+    expect((sin as SinMisterios).vueltas, 3);
+
+    final grupo = FuenteMisterios.fromJson(const GrupoMisterios(TipoMisterio.luminosos).toJson());
+    expect((grupo as GrupoMisterios).tipo, TipoMisterio.luminosos);
+
+    final propias = FuenteMisterios.fromJson(const MeditacionesPropias(['Una', 'Dos']).toJson());
+    expect((propias as MeditacionesPropias).textos, ['Una', 'Dos']);
   });
 
   test('solo se anuncia algo cuando hay misterios o meditaciones', () {
@@ -40,7 +61,14 @@ void main() {
         misterios: GrupoMisterios(TipoMisterio.gozosos),
       ),
     ]);
-    expect(Rosario.fromJson(r.toJson()).toJson(), r.toJson());
+    final copia = Rosario.fromJson(r.toJson());
+    expect(copia.toJson(), r.toJson());
+    expect(copia.id, 'r1');
+    expect(copia.nombre, 'De mi familia');
+    expect(copia.tipo, TipoRosario.propio);
+    expect(copia.partes.first.nombre, 'Decenas');
+    expect(copia.partes.first.elementos.first.oracionId, 'app:avemaria');
+    expect(copia.partes.first.elementos.first.veces, 10);
   });
 
   test('el tradicional y las plantillas están protegidos', () {
@@ -49,5 +77,21 @@ void main() {
     expect(base.copyWith().esProtegido, isTrue);
     expect(const Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.plantilla, partes: []).esProtegido, isTrue);
     expect(const Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.propio, partes: []).esProtegido, isFalse);
+  });
+
+  test('las listas de partes y elementos no se pueden modificar', () {
+    final elementos = [const ElementoParte(id: 'e1', oracionId: 'app:avemaria')];
+    final partes = [
+      ParteRosario(id: 'p1', nombre: 'Decenas', elementos: elementos, misterios: const SinMisterios()),
+    ];
+    final r = Rosario(id: 'r1', nombre: 'Mío', tipo: TipoRosario.propio, partes: partes);
+    const extra = ElementoParte(id: 'e2', oracionId: 'app:padrenuestro');
+
+    expect(() => Rosario.fromJson(r.toJson()).partes.add(partes.first), throwsUnsupportedError);
+    expect(() => r.copyWith(partes: partes).partes.add(partes.first), throwsUnsupportedError);
+    expect(() => r.copyWith().partes.add(partes.first), throwsUnsupportedError);
+    expect(() => ParteRosario.fromJson(partes.first.toJson()).elementos.add(extra), throwsUnsupportedError);
+    expect(() => partes.first.copyWith(elementos: elementos).elementos.add(extra), throwsUnsupportedError);
+    expect(() => partes.first.copyWith().elementos.add(extra), throwsUnsupportedError);
   });
 }

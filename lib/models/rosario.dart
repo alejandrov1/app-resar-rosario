@@ -101,9 +101,9 @@ class ParteRosario {
   factory ParteRosario.fromJson(Map<String, dynamic> json) => ParteRosario(
         id: json['id'] as String,
         nombre: json['nombre'] as String,
-        elementos: [
+        elementos: List<ElementoParte>.unmodifiable([
           for (final e in json['elementos'] as List) ElementoParte.fromJson(e as Map<String, dynamic>),
-        ],
+        ]),
         misterios: FuenteMisterios.fromJson(json['misterios'] as Map<String, dynamic>),
       );
 
@@ -115,7 +115,7 @@ class ParteRosario {
   ParteRosario copyWith({String? nombre, List<ElementoParte>? elementos, FuenteMisterios? misterios}) => ParteRosario(
         id: id,
         nombre: nombre ?? this.nombre,
-        elementos: elementos ?? this.elementos,
+        elementos: List<ElementoParte>.unmodifiable(elementos ?? this.elementos),
         misterios: misterios ?? this.misterios,
       );
 
@@ -138,7 +138,9 @@ class Rosario {
         id: json['id'] as String,
         nombre: json['nombre'] as String,
         tipo: TipoRosario.values.byName(json['tipo'] as String),
-        partes: [for (final p in json['partes'] as List) ParteRosario.fromJson(p as Map<String, dynamic>)],
+        partes: List<ParteRosario>.unmodifiable([
+          for (final p in json['partes'] as List) ParteRosario.fromJson(p as Map<String, dynamic>),
+        ]),
       );
 
   final String id;
@@ -148,8 +150,12 @@ class Rosario {
 
   bool get esProtegido => tipo != TipoRosario.propio;
 
-  Rosario copyWith({String? nombre, List<ParteRosario>? partes}) =>
-      Rosario(id: id, nombre: nombre ?? this.nombre, tipo: tipo, partes: partes ?? this.partes);
+  Rosario copyWith({String? nombre, List<ParteRosario>? partes}) => Rosario(
+        id: id,
+        nombre: nombre ?? this.nombre,
+        tipo: tipo,
+        partes: List<ParteRosario>.unmodifiable(partes ?? this.partes),
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
