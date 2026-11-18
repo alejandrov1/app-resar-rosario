@@ -286,4 +286,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(nombresGuardados(r.id), ['Final', 'Inicio']);
   });
+
+  testWidgets('Editar parte guarda las vueltas', (tester) async {
+    final r = await conUnaParte();
+    await mostrar(tester, r.id);
+    await tester.tap(find.byTooltip('Abrir Inicio'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Editar parte'));
+    await tester.tap(find.text('Editar parte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Más'));
+    await tester.pump();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(biblioteca.rosarioPorId(r.id)!.partes.single.misterios.vueltas, 2);
+  });
 }

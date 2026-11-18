@@ -11,6 +11,7 @@ import '../widgets/camino_cuentas.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
 import '../widgets/selector_numero.dart';
+import 'editor_parte_screen.dart';
 import 'mis_oraciones_screen.dart';
 import 'oracion_form_screen.dart';
 
@@ -251,6 +252,10 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
               onDuplicar: () => _duplicarParte(rosario, parte),
               onEliminar: () => _aplicar(rosario, quitarParte(rosario, parte.id), aviso: 'Se eliminó "${parte.nombre}"'),
               onAgregarOracion: () => _agregarOracion(rosario, parte),
+              onEditar: () async {
+                final editada = await EditorParteScreen.abrir(context, parte);
+                if (editada != null && mounted) await _aplicar(rosario, reemplazarParte(rosario, editada));
+              },
               onCambiarVeces: (elemento, titulo) => _cambiarVeces(rosario, parte, elemento, titulo),
             ),
           );
@@ -276,6 +281,7 @@ class _TarjetaParte extends StatelessWidget {
     required this.onDuplicar,
     required this.onEliminar,
     required this.onAgregarOracion,
+    required this.onEditar,
     required this.onCambiarVeces,
   });
 
@@ -291,6 +297,7 @@ class _TarjetaParte extends StatelessWidget {
   final VoidCallback onDuplicar;
   final VoidCallback onEliminar;
   final VoidCallback onAgregarOracion;
+  final VoidCallback onEditar;
   final void Function(ElementoParte elemento, String titulo) onCambiarVeces;
 
   String get _resumen {
@@ -400,6 +407,7 @@ class _TarjetaParte extends StatelessWidget {
                         icon: const Icon(Icons.add),
                         label: const EtiquetaBoton('Agregar oración'),
                       ),
+                    TextButton(onPressed: onEditar, child: const EtiquetaBoton('Editar parte')),
                     if (indice > 0)
                       TextButton(onPressed: () => onMover(indice - 1), child: const EtiquetaBoton('Mover arriba')),
                     if (indice < total - 1)
