@@ -160,7 +160,7 @@ final recorridos =<Recorrido>[
   Recorrido('mis oraciones', (tester, revisar) async {
     await _abrirDesdeMenu(tester, 'Mis oraciones');
     await revisar('mis oraciones');
-    await tocar(tester, find.text('Nueva'));
+    await tocar(tester, find.text('Crear oración'));
     await revisar('opciones de oración nueva');
     await tocar(tester, find.text('Escribir'));
     await revisar('formulario de oración');
@@ -191,10 +191,10 @@ final recorridos =<Recorrido>[
     await _tocarOracion(tester, 'ave maria', 'Ave María');
     await revisar('detalle de oración de la app');
   }),
-  Recorrido('leer con la cámara', (tester, revisar) async {
+  Recorrido('leer desde una foto', (tester, revisar) async {
     await _abrirDesdeMenu(tester, 'Mis oraciones');
-    await tocar(tester, find.text('Nueva'));
-    await tocar(tester, find.text('Con la cámara'));
+    await tocar(tester, find.text('Crear oración'));
+    await tocar(tester, find.text('Desde una foto'));
     await revisar('elegir foto');
     await tocar(tester, find.text('Tomar foto'));
     await revisar('revisar texto leído');

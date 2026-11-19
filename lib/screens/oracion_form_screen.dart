@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/oracion.dart';
 import '../services/biblioteca_service.dart';
 import '../services/servicios_dispositivo.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
@@ -68,8 +69,9 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
   Future<void> _pegar() async {
     final mensajero = ScaffoldMessenger.of(context);
     final pegado = (await context.read<ServiciosDispositivo>().compartir.pegar())?.trim() ?? '';
+    if (!mounted) return;
     if (pegado.isEmpty) {
-      mensajero.showSnackBar(const SnackBar(content: Text('No hay texto para pegar')));
+      mensajero.showSnackBar(const SnackBar(content: Text('No hay texto para pegar. Copia una oración y vuelve a tocar Pegar.')));
       return;
     }
     final actual = _texto.text.trim();
@@ -86,6 +88,7 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
       final guardada = await context
           .read<BibliotecaService>()
           .guardarOracion(id: widget.oracion?.id, titulo: _titulo.text, texto: _texto.text);
+      if (!mounted) return;
       _cerrando = true;
       navegador.pop(guardada);
     } finally {
@@ -95,8 +98,6 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    final textos = Theme.of(context).textTheme;
     final oracion = widget.oracion;
     final enUso = oracion == null ? 0 : context.watch<BibliotecaService>().rosariosQueUsan(oracion.id).length;
 
@@ -143,7 +144,7 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
           child: Form(
             key: _formulario,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppTokens.espacioM),
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.margenFormulario, vertical: AppTokens.espacioM),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: AppTokens.anchoMaximo),
@@ -153,7 +154,7 @@ class _OracionFormScreenState extends State<OracionFormScreen> {
                       if (enUso > 0) ...[
                         Text(
                           enUso == 1 ? 'Se actualizará en 1 rosario.' : 'Se actualizará en $enUso rosarios.',
-                          style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
+                          style: AppTheme.resumen(context),
                         ),
                         const SizedBox(height: AppTokens.espacioM),
                       ],

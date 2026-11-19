@@ -6,6 +6,7 @@ import '../models/oracion.dart';
 import '../services/biblioteca_service.dart';
 import '../services/selector_imagen.dart';
 import '../services/servicios_dispositivo.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
@@ -164,6 +165,7 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
       if (!_formulario.currentState!.validate()) return;
       final navegador = Navigator.of(context);
       final guardada = await context.read<BibliotecaService>().guardarOracion(titulo: _titulo.text, texto: _texto.text);
+      if (!mounted) return;
       _cerrando = true;
       navegador.pop(guardada);
     } finally {
@@ -196,7 +198,7 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
             child: const FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text('Leer oración'),
+              child: Text('Desde una foto'),
             ),
           ),
           actions: [
@@ -247,20 +249,20 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
         Center(
           child: ExcludeSemantics(
             child: Container(
-              width: 96,
-              height: 96,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(color: esquema.primaryContainer, shape: BoxShape.circle),
-              child: Icon(Icons.document_scanner_outlined, size: 48, color: esquema.onPrimaryContainer),
+              child: Icon(Icons.photo_camera_outlined, size: 36, color: esquema.onPrimaryContainer),
             ),
           ),
         ),
         const SizedBox(height: AppTokens.espacioL),
-        Text('Usa buena luz y mantén la hoja derecha.', textAlign: TextAlign.center, style: textos.titleMedium),
+        Text('Usa buena luz y mantén la hoja derecha.', textAlign: TextAlign.center, style: AppTheme.tituloTarjeta(context)),
         const SizedBox(height: AppTokens.espacioS),
         Text(
           'El texto impreso se lee mejor que la letra a mano. Podrás corregirlo antes de guardar.',
           textAlign: TextAlign.center,
-          style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
+          style: AppTheme.resumen(context),
         ),
         if (_mensaje != null) ...[
           const SizedBox(height: AppTokens.espacioM),
@@ -308,7 +310,6 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
   }
 
   Widget _revisar(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
     return Form(
       key: _formulario,
       child: Column(
@@ -316,7 +317,7 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
         children: [
           Text(
             'Revisa el texto y corrige lo que haga falta.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
+            style: AppTheme.resumen(context),
           ),
           const SizedBox(height: AppTokens.espacioM),
           TextFormField(

@@ -93,7 +93,7 @@ void main() {
     await abrir(tester);
     await tester.tap(find.text('Pegar'));
     await tester.pumpAndSettle();
-    expect(find.text('No hay texto para pegar'), findsOneWidget);
+    expect(find.text('No hay texto para pegar. Copia una oración y vuelve a tocar Pegar.'), findsOneWidget);
   });
 
   testWidgets('avisa cuántos rosarios se actualizarán al editar', (tester) async {

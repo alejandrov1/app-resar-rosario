@@ -211,6 +211,11 @@ void main() {
     expect(find.text('Elegir de la galería'), findsOneWidget);
     expect(falso.descartadas, isEmpty);
   });
+
+  testWidgets('la pantalla se llama como la opción: Desde una foto', (tester) async {
+    await abrir(tester);
+    expect(find.text('Desde una foto'), findsOneWidget);
+  });
 }
 
 class _SelectorQueFallaAlRecuperar extends SelectorFalso {

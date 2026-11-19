@@ -16,6 +16,9 @@ import 'oracion_form_screen.dart';
 
 enum _Filtro { todas, app, mias }
 
+/// Las tres formas de crear una oración.
+enum _Origen { escribir, pegar, foto }
+
 /// Para buscar sin importar acentos ni mayúsculas.
 String _normalizar(String texto) {
   const conAcento = 'áéíóúüñ';
@@ -51,10 +54,23 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
   String _busqueda = '';
   _Filtro _filtro = _Filtro.todas;
 
+  /// Hay una oración nueva en camino: un segundo toque no abre otra hoja ni otro formulario.
+  bool _creando = false;
+
   Future<void> _nuevaOracion() async {
+    if (_creando) return;
+    _creando = true;
+    try {
+      await _flujoNueva();
+    } finally {
+      _creando = false;
+    }
+  }
+
+  Future<void> _flujoNueva() async {
     final servicios = context.read<ServiciosDispositivo>();
     final navegador = Navigator.of(context);
-    final opcion = await showModalBottomSheet<String>(
+    final origen = await showModalBottomSheet<_Origen>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
@@ -66,40 +82,41 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
                 title: const Text('Escribir'),
-                onTap: () => Navigator.pop(hoja, 'escribir'),
+                onTap: () => Navigator.pop(hoja, _Origen.escribir),
               ),
               ListTile(
                 leading: const Icon(Icons.content_paste),
                 title: const Text('Pegar'),
-                onTap: () => Navigator.pop(hoja, 'pegar'),
+                subtitle: const Text('Usa el texto que copiaste'),
+                onTap: () => Navigator.pop(hoja, _Origen.pegar),
               ),
               ListTile(
-                leading: const Icon(Icons.document_scanner_outlined),
-                title: const Text('Con la cámara'),
-                onTap: () => Navigator.pop(hoja, 'camara'),
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text('Desde una foto'),
+                subtitle: const Text('Toma una foto o elige una imagen'),
+                onTap: () => Navigator.pop(hoja, _Origen.foto),
               ),
             ],
           ),
         ),
       ),
     );
-    if (opcion == null || !mounted) return;
-    if (opcion == 'camara') {
-      final leida = await LeerOracionScreen.abrir(context);
-      if (leida != null && widget.elegir) navegador.pop(leida);
-      return;
+    if (origen == null || !mounted) return;
+    final Oracion? guardada;
+    if (origen == _Origen.foto) {
+      guardada = await LeerOracionScreen.abrir(context);
+    } else {
+      final texto = origen == _Origen.pegar ? (await servicios.compartir.pegar())?.trim() ?? '' : '';
+      if (!mounted) return;
+      guardada = await OracionFormScreen.abrir(context, textoInicial: texto);
     }
-    final texto = opcion == 'pegar' ? (await servicios.compartir.pegar())?.trim() ?? '' : '';
-    if (!mounted) return;
-    final guardada = await OracionFormScreen.abrir(context, textoInicial: texto);
-    if (guardada != null && widget.elegir) navegador.pop(guardada);
+    if (guardada == null || !mounted || !widget.elegir) return;
+    navegador.pop(guardada);
   }
 
   @override
   Widget build(BuildContext context) {
     final biblioteca = context.watch<BibliotecaService>();
-    final textos = Theme.of(context).textTheme;
-    final esquema = Theme.of(context).colorScheme;
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
     final consulta = _normalizar(_busqueda.trim());
     final oraciones = [
@@ -120,25 +137,32 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
       }
     }
 
+    List<Widget> tarjetas(List<Oracion> lista) => [
+          for (var i = 0; i < lista.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppTokens.entreTarjetas),
+            _TarjetaOracion(oracion: lista[i], onTap: () => alTocar(lista[i])),
+          ],
+        ];
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.jaculatoria ? 'Elegir jaculatoria' : widget.elegir ? 'Elegir oración' : 'Mis oraciones')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevaOracion,
         icon: const Icon(Icons.add),
-        label: const EtiquetaBoton('Nueva'),
+        label: const EtiquetaBoton('Crear oración'),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppTokens.espacioM + margen,
-          AppTokens.espacioS,
+          AppTokens.espacioM,
           AppTokens.espacioM + margen,
           MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           if (destacadas.isNotEmpty) ...[
             const TituloSeccion('Del Rosario tradicional'),
-            for (final o in destacadas) _TarjetaOracion(oracion: o, onTap: () => alTocar(o)),
-            const SizedBox(height: AppTokens.espacioM),
+            ...tarjetas(destacadas),
+            const SizedBox(height: AppTokens.entreTarjetas),
             const TituloSeccion('Todas las oraciones'),
           ],
           TextField(
@@ -160,20 +184,47 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
             selected: {_filtro},
             onSelectionChanged: (seleccion) => setState(() => _filtro = seleccion.first),
           ),
-          const SizedBox(height: AppTokens.espacioM),
+          const SizedBox(height: AppTokens.entreTarjetas),
           if (oraciones.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioXL),
               child: Text(
                 _filtro == _Filtro.mias && consulta.isEmpty
                     ? 'Todavía no tienes oraciones propias.'
-                    : 'No se encontraron oraciones.',
+                    : 'No se encontraron oraciones. Prueba con otra palabra o crea una oración nueva.',
                 textAlign: TextAlign.center,
-                style: textos.bodyLarge?.copyWith(color: esquema.onSurfaceVariant),
+                style: AppTheme.resumen(context),
               ),
             ),
-          for (final o in oraciones) _TarjetaOracion(oracion: o, onTap: () => alTocar(o)),
+          ...tarjetas(oraciones),
         ],
+      ),
+    );
+  }
+}
+
+/// Una oración de la lista, con el mismo estilo de tarjeta que el constructor.
+class _TarjetaOracion extends StatelessWidget {
+  const _TarjetaOracion({required this.oracion, required this.onTap});
+
+  final Oracion oracion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppTokens.dentroDeTarjeta, vertical: AppTokens.espacioXS),
+        leading: Icon(
+          oracion.esDeLaApp ? Icons.lock_outline : Icons.person_outline,
+          color: esquema.primary,
+          semanticLabel: oracion.esDeLaApp ? 'Oración de la app' : 'Oración propia',
+        ),
+        title: Text(oracion.titulo, style: AppTheme.tituloTarjeta(context)),
+        subtitle: Text(oracion.texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.resumen(context)),
+        onTap: onTap,
       ),
     );
   }
@@ -192,40 +243,54 @@ class OracionDetalleScreen extends StatefulWidget {
 class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
   late String _id = widget.oracionId;
 
+  /// Hay una copia o un borrado en curso: un segundo toque no lo repite.
+  bool _ocupado = false;
+
+  Future<void> _unaVez(Future<void> Function() accion) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      await accion();
+    } finally {
+      _ocupado = false;
+    }
+  }
+
   Future<void> _copiar(Oracion o) async {
     final mensajero = ScaffoldMessenger.of(context);
     await context.read<ServiciosDispositivo>().compartir.copiar(titulo: o.titulo, texto: o.texto);
+    if (!mounted) return;
     mensajero.showSnackBar(const SnackBar(content: Text('Oración copiada')));
   }
 
-  Future<void> _crearMiVersion(Oracion o) async {
-    final copia = await context.read<BibliotecaService>().crearMiVersion(o);
-    if (mounted) setState(() => _id = copia.id);
-  }
+  Future<void> _crearMiVersion(Oracion o) => _unaVez(() async {
+        final copia = await context.read<BibliotecaService>().crearMiVersion(o);
+        if (mounted) setState(() => _id = copia.id);
+      });
 
-  Future<void> _eliminar(Oracion o) async {
-    final biblioteca = context.read<BibliotecaService>();
-    final navegador = Navigator.of(context);
-    final enUso = biblioteca.rosariosQueUsan(o.id).map((r) => r.nombre).toList();
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        scrollable: true,
-        title: const Text('Eliminar oración'),
-        content: Text(enUso.isEmpty
-            ? '¿Quieres eliminar "${o.titulo}"?'
-            : 'También se quitará de estos rosarios: ${enUso.join(', ')}.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
-        ],
-      ),
-    );
-    if (confirmado ?? false) {
-      await biblioteca.eliminarOracion(o.id);
-      navegador.pop();
-    }
-  }
+  Future<void> _eliminar(Oracion o) => _unaVez(() async {
+        final biblioteca = context.read<BibliotecaService>();
+        final navegador = Navigator.of(context);
+        final enUso = biblioteca.rosariosQueUsan(o.id).map((r) => r.nombre).toList();
+        final confirmado = await showDialog<bool>(
+          context: context,
+          builder: (dialogo) => AlertDialog(
+            scrollable: true,
+            title: const Text('Eliminar oración'),
+            content: Text(enUso.isEmpty
+                ? '¿Quieres eliminar "${o.titulo}"?'
+                : 'También se quitará de estos rosarios: ${enUso.join(', ')}.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
+            ],
+          ),
+        );
+        if (!mounted || !(confirmado ?? false)) return;
+        await biblioteca.eliminarOracion(o.id);
+        if (!mounted) return;
+        navegador.pop();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +313,7 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
             LetaniasWidget(texto: oracion.texto, colores: context.secciones.iniciales)
           else
             Text(oracion.texto, style: AppTheme.oracion(context)),
-          const SizedBox(height: AppTokens.espacioL),
+          const SizedBox(height: AppTokens.entreTarjetas),
           Wrap(
             spacing: AppTokens.espacioS,
             runSpacing: AppTokens.espacioS,
@@ -285,32 +350,6 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Una oración de la lista.
-class _TarjetaOracion extends StatelessWidget {
-  const _TarjetaOracion({required this.oracion, required this.onTap});
-
-  final Oracion oracion;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final esquema = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTokens.espacioS),
-      child: ListTile(
-        leading: Icon(
-          oracion.esDeLaApp ? Icons.lock_outline : Icons.person_outline,
-          color: esquema.primary,
-          semanticLabel: oracion.esDeLaApp ? 'Oración de la app' : 'Oración propia',
-        ),
-        title: Text(oracion.titulo, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(oracion.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
-        onTap: onTap,
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
+import 'package:app_resar_rosario/screens/leer_oracion_screen.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:flutter/material.dart';
@@ -103,12 +104,56 @@ void main() {
     expect(biblioteca.oracionesPropias, isEmpty);
   });
 
-  testWidgets('Nueva ofrece escribir y pegar', (tester) async {
+  testWidgets('Crear oración ofrece escribir, pegar y desde una foto', (tester) async {
     await mostrar(tester);
-    await tester.tap(find.text('Nueva'));
+    await tester.tap(find.text('Crear oración'));
     await tester.pumpAndSettle();
     expect(find.text('Escribir'), findsOneWidget);
     expect(find.text('Pegar'), findsOneWidget);
+    expect(find.text('Desde una foto'), findsOneWidget);
+    expect(find.text('Toma una foto o elige una imagen'), findsOneWidget);
+    expect(find.text('Con la cámara'), findsNothing);
+  });
+
+  testWidgets('Desde una foto abre la lectura de la oración', (tester) async {
+    await mostrar(tester);
+    await tester.tap(find.text('Crear oración'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Desde una foto'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LeerOracionScreen), findsOneWidget);
+  });
+
+  testWidgets('un doble toque en Crear oración abre una sola hoja', (tester) async {
+    await mostrar(tester);
+    final boton = tester.widget<FloatingActionButton>(find.byType(FloatingActionButton));
+    boton.onPressed!();
+    boton.onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.text('Escribir'), findsOneWidget);
+  });
+
+  testWidgets('en el detalle, un doble toque en Eliminar abre un solo aviso', (tester) async {
+    await biblioteca.guardarOracion(titulo: 'Por la paz', texto: 'Texto');
+    await mostrar(tester);
+    await tester.tap(find.text('Mías'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por la paz'));
+    await tester.pumpAndSettle();
+    final eliminar = tester.widget<ButtonStyleButton>(
+      find.ancestor(of: find.text('Eliminar'), matching: find.byWidgetPredicate((w) => w is TextButton)),
+    );
+    eliminar.onPressed!();
+    eliminar.onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('una búsqueda sin resultados dice qué hacer', (tester) async {
+    await mostrar(tester);
+    await tester.enterText(find.byType(TextField), 'zzzzqq');
+    await tester.pumpAndSettle();
+    expect(find.text('No se encontraron oraciones. Prueba con otra palabra o crea una oración nueva.'), findsOneWidget);
   });
 
   testWidgets('al elegir una jaculatoria arriba están las tres del Rosario tradicional', (tester) async {
