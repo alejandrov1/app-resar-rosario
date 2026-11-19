@@ -1,0 +1,216 @@
+import 'package:app_resar_rosario/data/rosario_tradicional.dart';
+import 'package:app_resar_rosario/models/prayer_models.dart';
+import 'package:app_resar_rosario/models/rosario.dart';
+import 'package:app_resar_rosario/screens/editor_bloque_screen.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/almacen_en_memoria.dart';
+import '../support/app_harness.dart';
+import '../support/recorridos_app.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late List<BloqueMisterios?> resultados;
+  late BibliotecaService biblioteca;
+
+  setUp(() {
+    resultados = [];
+    biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
+  });
+
+  Future<void> abrir(WidgetTester tester, [BloqueMisterios? bloque]) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => resultados.add(await EditorBloqueScreen.abrir(context, bloque ?? BloqueMisterios(id: 'b'))),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> guardar(WidgetTester tester) => tocar(tester, find.text('Guardar'));
+
+  IconButton boton(WidgetTester tester, String tooltip) =>
+      tester.widget<IconButton>(find.ancestor(of: find.byTooltip(tooltip), matching: find.byType(IconButton)));
+
+  testWidgets('sin cambios se cierra sin preguntar y no devuelve nada', (tester) async {
+    await abrir(tester);
+    expect(find.text('Editar misterios'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Descartar los cambios?'), findsNothing);
+    expect(resultados, [null]);
+  });
+
+  testWidgets('Los del día anuncia los misterios que tocan y conserva el id', (tester) async {
+    await abrir(tester);
+    await tocar(tester, find.text('Los del día'));
+    await guardar(tester);
+    expect(resultados.single!.anuncio, isA<AnuncioDelDia>());
+    expect(resultados.single!.id, 'b');
+  });
+
+  testWidgets('Un grupo fijo deja elegir el grupo', (tester) async {
+    await abrir(tester);
+    expect(find.text('Dolorosos'), findsNothing);
+    await tocar(tester, find.text('Un grupo fijo'));
+    expect(find.text('¿Qué misterios?'), findsOneWidget);
+    await tocar(tester, find.text('Dolorosos'));
+    await guardar(tester);
+    expect((resultados.single!.anuncio as AnuncioGrupo).tipo, TipoMisterio.dolorosos);
+  });
+
+  testWidgets('Mis meditaciones pide un texto para cada uno de los 5 misterios', (tester) async {
+    await abrir(tester);
+    await tocar(tester, find.text('Mis meditaciones'));
+    expect(find.byType(TextFormField), findsNWidgets(5));
+    expect(find.text('Misterio 1 de 5'), findsOneWidget);
+    await guardar(tester);
+    expect(find.text('Escribe qué se medita en este misterio'), findsNWidgets(5));
+    expect(resultados, isEmpty);
+    for (var i = 0; i < 5; i++) {
+      await tester.enterText(find.byType(TextFormField).at(i), 'Meditación ${i + 1}');
+    }
+    await guardar(tester);
+    expect(
+      (resultados.single!.anuncio as AnuncioMeditaciones).textos,
+      ['Meditación 1', 'Meditación 2', 'Meditación 3', 'Meditación 4', 'Meditación 5'],
+    );
+  });
+
+  testWidgets('las meditaciones guardadas se pueden corregir', (tester) async {
+    await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'])));
+    expect(find.text('Tres'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(2), 'Por mi familia');
+    await guardar(tester);
+    expect((resultados.single!.anuncio as AnuncioMeditaciones).textos[2], 'Por mi familia');
+  });
+
+  testWidgets('las Ave Marías van de 1 a 99 y valen para los 5 misterios', (tester) async {
+    await abrir(tester, BloqueMisterios(id: 'b', avesMarias: 1));
+    expect(boton(tester, 'Menos').onPressed, isNull);
+    await tocar(tester, find.byTooltip('Más'));
+    await guardar(tester);
+    expect(resultados.single!.avesMarias, 2);
+  });
+
+  testWidgets('no se pasa de 99 Ave Marías', (tester) async {
+    await abrir(tester, BloqueMisterios(id: 'b', avesMarias: 99));
+    expect(boton(tester, 'Más').onPressed, isNull);
+    expect(boton(tester, 'Menos').onPressed, isNotNull);
+  });
+
+  testWidgets('al agregar una jaculatoria arriba están las del Rosario tradicional', (tester) async {
+    await abrir(tester);
+    expect(find.textContaining('Sin jaculatorias'), findsOneWidget);
+    await tocar(tester, find.text('Agregar jaculatoria'));
+    expect(find.text('Elegir jaculatoria'), findsOneWidget);
+    expect(find.text('Del Rosario tradicional'), findsOneWidget);
+    for (final id in jaculatoriasTradicionales) {
+      expect(find.text(oracionesDeLaApp[id]!.titulo), findsWidgets);
+    }
+    await tocar(tester, find.text('Oh, Jesús mío').first);
+    expect(find.text('Oh, Jesús mío'), findsOneWidget);
+    await guardar(tester);
+    expect(resultados.single!.jaculatorias, [idDeApp('oh_jesus')]);
+  });
+
+  testWidgets('una oración propia también puede ser jaculatoria', (tester) async {
+    final propia = await biblioteca.guardarOracion(titulo: 'Jesús, en ti confío', texto: 'Jesús, en ti confío.');
+    await abrir(tester);
+    await tocar(tester, find.text('Agregar jaculatoria'));
+    await tester.enterText(find.byType(TextField).first, 'confio');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Jesús, en ti confío'), 200, scrollable: find.byType(Scrollable).first);
+    await tocar(tester, find.text('Jesús, en ti confío'));
+    await guardar(tester);
+    expect(resultados.single!.jaculatorias, [propia.id]);
+  });
+
+  testWidgets('las jaculatorias se mueven y se quitan con el menú', (tester) async {
+    await abrir(tester, BloqueMisterios(id: 'b', jaculatorias: [idDeApp('maria_madre'), idDeApp('oh_jesus')]));
+    await tocar(tester, find.byTooltip('Opciones de Oh, Jesús mío'));
+    expect(find.text('Mover abajo'), findsNothing);
+    await tocar(tester, find.text('Mover arriba'));
+    await tocar(tester, find.byTooltip('Opciones de María, Madre de gracia'));
+    await tocar(tester, find.text('Quitar'));
+    await guardar(tester);
+    expect(resultados.single!.jaculatorias, [idDeApp('oh_jesus')]);
+  });
+
+  testWidgets('con 50 jaculatorias ya no se agregan más y se explica', (tester) async {
+    await abrir(tester, BloqueMisterios(id: 'b', jaculatorias: List.filled(50, idDeApp('oh_jesus'))));
+    expect(find.text('Agregar jaculatoria'), findsNothing);
+    expect(find.text('Llegaste al máximo de 50 jaculatorias.'), findsOneWidget);
+  });
+
+  testWidgets('cerrar con cambios pregunta antes de descartar', (tester) async {
+    await abrir(tester);
+    await tocar(tester, find.byTooltip('Más'));
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Descartar los cambios?'), findsOneWidget);
+    await tocar(tester, find.text('Descartar'));
+    expect(resultados, [null]);
+  });
+
+  testWidgets('un bloque nuevo se titula Agregar misterios', (tester) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => EditorBloqueScreen.abrir(context, BloqueMisterios(id: 'b'), nuevo: true),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+    ));
+    await tocar(tester, find.text('Abrir'));
+    expect(find.text('Agregar misterios'), findsOneWidget);
+  });
+
+  testWidgets('un doble toque en Guardar no cierra la pantalla de abajo', (tester) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (host) => Scaffold(
+                body: TextButton(
+                  onPressed: () async => resultados.add(await EditorBloqueScreen.abrir(host, BloqueMisterios(id: 'b'))),
+                  child: const Text('Abrir'),
+                ),
+              ),
+            )),
+            child: const Text('Base'),
+          ),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+    ));
+    await tocar(tester, find.text('Base'));
+    await tocar(tester, find.text('Abrir'));
+    await tocar(tester, find.byTooltip('Más'));
+    final alGuardar = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar')).onPressed!;
+    alGuardar();
+    await tester.pump(const Duration(milliseconds: 50));
+    alGuardar();
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir'), findsOneWidget);
+    expect(resultados, hasLength(1));
+    expect(resultados.single!.avesMarias, 11);
+  });
+}

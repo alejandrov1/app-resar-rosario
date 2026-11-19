@@ -1,3 +1,5 @@
+import 'package:app_resar_rosario/data/rosario_tradicional.dart';
+import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
@@ -107,5 +109,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Escribir'), findsOneWidget);
     expect(find.text('Pegar'), findsOneWidget);
+  });
+
+  testWidgets('al elegir una jaculatoria arriba están las tres del Rosario tradicional', (tester) async {
+    Oracion? elegida;
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () async => elegida = await MisOracionesScreen.elegirJaculatoria(context),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+      servicios: serviciosDePrueba(compartir: compartir),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Elegir jaculatoria'), findsOneWidget);
+    final arriba = tester.getTopLeft(find.text('Del Rosario tradicional')).dy;
+    expect(tester.getTopLeft(find.text('Todas las oraciones')).dy, greaterThan(arriba));
+    expect(tester.getTopLeft(find.text('Sagrado Corazón').first).dy, lessThan(tester.getTopLeft(find.text('Todas las oraciones')).dy));
+    await tester.tap(find.text('Sagrado Corazón').first);
+    await tester.pumpAndSettle();
+    expect(elegida?.id, idDeApp('sagrado_corazon'));
+  });
+
+  testWidgets('elegir una oración común no muestra la sección del tradicional', (tester) async {
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(onPressed: () => MisOracionesScreen.elegirOracion(context), child: const Text('Abrir')),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+      servicios: serviciosDePrueba(compartir: compartir),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Elegir oración'), findsOneWidget);
+    expect(find.text('Del Rosario tradicional'), findsNothing);
   });
 }

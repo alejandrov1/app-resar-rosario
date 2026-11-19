@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/rosario_tradicional.dart';
 import '../models/oracion.dart';
 import '../services/biblioteca_service.dart';
 import '../services/servicios_dispositivo.dart';
@@ -9,6 +10,7 @@ import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
+import '../widgets/titulo_seccion.dart';
 import 'leer_oracion_screen.dart';
 import 'oracion_form_screen.dart';
 
@@ -27,12 +29,19 @@ String _normalizar(String texto) {
 
 /// La biblioteca de oraciones. Con [elegir], tocar una oración la devuelve.
 class MisOracionesScreen extends StatefulWidget {
-  const MisOracionesScreen({super.key, this.elegir = false});
+  const MisOracionesScreen({super.key, this.elegir = false, this.jaculatoria = false});
 
   final bool elegir;
 
+  /// Al elegir una jaculatoria, arriba se ofrecen las del Rosario tradicional.
+  final bool jaculatoria;
+
   static Future<Oracion?> elegirOracion(BuildContext context) => Navigator.of(context)
       .push<Oracion>(MaterialPageRoute(builder: (_) => const MisOracionesScreen(elegir: true)));
+
+  /// Para un bloque de misterios: arriba las tres jaculatorias del Rosario tradicional y debajo toda la biblioteca.
+  static Future<Oracion?> elegirJaculatoria(BuildContext context) => Navigator.of(context)
+      .push<Oracion>(MaterialPageRoute(builder: (_) => const MisOracionesScreen(elegir: true, jaculatoria: true)));
 
   @override
   State<MisOracionesScreen> createState() => _MisOracionesScreenState();
@@ -97,9 +106,22 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
       if (_filtro != _Filtro.app) ...biblioteca.oracionesPropias,
       if (_filtro != _Filtro.mias) ...biblioteca.oracionesApp,
     ].where((o) => consulta.isEmpty || _normalizar('${o.titulo} ${o.texto}').contains(consulta)).toList();
+    final destacadas = [
+      if (widget.jaculatoria)
+        for (final id in jaculatoriasTradicionales)
+          ?biblioteca.mapaOraciones[id],
+    ];
+
+    void alTocar(Oracion o) {
+      if (widget.elegir) {
+        Navigator.pop(context, o);
+      } else {
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => OracionDetalleScreen(oracionId: o.id)));
+      }
+    }
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.elegir ? 'Elegir oración' : 'Mis oraciones')),
+      appBar: AppBar(title: Text(widget.jaculatoria ? 'Elegir jaculatoria' : widget.elegir ? 'Elegir oración' : 'Mis oraciones')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevaOracion,
         icon: const Icon(Icons.add),
@@ -113,6 +135,12 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
           MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          if (destacadas.isNotEmpty) ...[
+            const TituloSeccion('Del Rosario tradicional'),
+            for (final o in destacadas) _TarjetaOracion(oracion: o, onTap: () => alTocar(o)),
+            const SizedBox(height: AppTokens.espacioM),
+            const TituloSeccion('Todas las oraciones'),
+          ],
           TextField(
             onChanged: (valor) => setState(() => _busqueda = valor),
             decoration: const InputDecoration(
@@ -144,26 +172,7 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
                 style: textos.bodyLarge?.copyWith(color: esquema.onSurfaceVariant),
               ),
             ),
-          for (final o in oraciones)
-            Card(
-              margin: const EdgeInsets.only(bottom: AppTokens.espacioS),
-              child: ListTile(
-                leading: Icon(
-                  o.esDeLaApp ? Icons.lock_outline : Icons.person_outline,
-                  color: esquema.primary,
-                  semanticLabel: o.esDeLaApp ? 'Oración de la app' : 'Oración propia',
-                ),
-                title: Text(o.titulo, style: textos.titleMedium),
-                subtitle: Text(o.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
-                onTap: () {
-                  if (widget.elegir) {
-                    Navigator.pop(context, o);
-                  } else {
-                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => OracionDetalleScreen(oracionId: o.id)));
-                  }
-                },
-              ),
-            ),
+          for (final o in oraciones) _TarjetaOracion(oracion: o, onTap: () => alTocar(o)),
         ],
       ),
     );
@@ -276,6 +285,32 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Una oración de la lista.
+class _TarjetaOracion extends StatelessWidget {
+  const _TarjetaOracion({required this.oracion, required this.onTap});
+
+  final Oracion oracion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTokens.espacioS),
+      child: ListTile(
+        leading: Icon(
+          oracion.esDeLaApp ? Icons.lock_outline : Icons.person_outline,
+          color: esquema.primary,
+          semanticLabel: oracion.esDeLaApp ? 'Oración de la app' : 'Oración propia',
+        ),
+        title: Text(oracion.titulo, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(oracion.texto, maxLines: 2, overflow: TextOverflow.ellipsis),
+        onTap: onTap,
       ),
     );
   }
