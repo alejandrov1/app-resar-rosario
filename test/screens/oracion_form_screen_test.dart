@@ -100,7 +100,7 @@ void main() {
     final o = await biblioteca.guardarOracion(titulo: 'Uno', texto: 'Texto');
     final r = await biblioteca.crearRosario('Mío');
     await biblioteca.guardarRosario(r.copyWith(partes: [
-      ParteRosario(id: 'p', nombre: 'P', elementos: [ElementoParte(id: 'e', oracionId: o.id)], misterios: const SinMisterios()),
+      ParteLibre(id: 'p', nombre: 'P', elementos: [ElementoParte(id: 'e', oracionId: o.id)], misterios: const SinMisterios()),
     ]));
     await abrir(tester, oracion: o);
     expect(find.text('Editar oración'), findsOneWidget);

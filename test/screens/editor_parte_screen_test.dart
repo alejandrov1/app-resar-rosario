@@ -9,12 +9,12 @@ import '../support/app_harness.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late List<ParteRosario?> resultados;
-  const base = ParteRosario(id: 'p', nombre: 'Decenas', elementos: [], misterios: SinMisterios());
+  late List<ParteLibre?> resultados;
+  const base = ParteLibre(id: 'p', nombre: 'Decenas', elementos: [], misterios: SinMisterios());
 
   setUp(() => resultados = []);
 
-  Future<void> abrir(WidgetTester tester, {ParteRosario parte = base}) async {
+  Future<void> abrir(WidgetTester tester, {ParteLibre parte = base}) async {
     await tester.pumpWidget(envolver(
       Builder(
         builder: (context) => Scaffold(

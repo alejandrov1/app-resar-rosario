@@ -86,7 +86,7 @@ void main() {
   testWidgets('eliminar una oración en uso pide confirmación y nombra los rosarios', (tester) async {
     final o = await biblioteca.guardarOracion(titulo: 'Por la paz', texto: 'Texto');
     await biblioteca.crearRosario('De mi familia').then((r) => biblioteca.guardarRosario(r.copyWith(partes: [
-          ParteRosario(id: 'p', nombre: 'P', elementos: [ElementoParte(id: 'e', oracionId: o.id)], misterios: const SinMisterios()),
+          ParteLibre(id: 'p', nombre: 'P', elementos: [ElementoParte(id: 'e', oracionId: o.id)], misterios: const SinMisterios()),
         ])));
     await mostrar(tester);
     await tester.tap(find.text('Mías'));

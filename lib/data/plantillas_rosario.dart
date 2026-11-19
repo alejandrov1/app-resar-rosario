@@ -65,12 +65,12 @@ final Map<String, Oracion> oracionesDePlantillas = Map.unmodifiable({
 ElementoParte _e(String parte, String tipo, [int veces = 1]) =>
     ElementoParte(id: 'plantilla:$parte:$tipo', oracionId: idDeApp(tipo), veces: veces);
 
-ParteRosario _parte(
+ParteLibre _parte(
   String id,
   String nombre,
   List<ElementoParte> elementos, [
   FuenteMisterios misterios = const SinMisterios(),
-]) => ParteRosario(id: 'plantilla:$id', nombre: nombre, elementos: elementos, misterios: misterios);
+]) => ParteLibre(id: 'plantilla:$id', nombre: nombre, elementos: elementos, misterios: misterios);
 
 /// Cambiar `textosValidados` a `true` solo cuando el usuario apruebe `docs/plantillas-para-validar.md`.
 final List<PlantillaRosario> plantillasRosario = List.unmodifiable([

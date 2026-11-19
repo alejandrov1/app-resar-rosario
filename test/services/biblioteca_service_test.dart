@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
+import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
@@ -39,7 +40,7 @@ void main() {
     await biblioteca.cargar();
   });
 
-  ParteRosario parteCon(String oracionId) => ParteRosario(
+  ParteLibre parteCon(String oracionId) => ParteLibre(
         id: 'p',
         nombre: 'Parte',
         elementos: [ElementoParte(id: 'e', oracionId: oracionId)],
@@ -81,7 +82,7 @@ void main() {
     expect(biblioteca.rosariosQueUsan(o.id).single.id, r.id);
 
     await biblioteca.eliminarOracion(o.id);
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos, isEmpty);
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, isEmpty);
     expect(biblioteca.oracionesPropias, isEmpty);
   });
 
@@ -146,7 +147,7 @@ void main() {
     final r = await biblioteca.crearRosario('Mío');
     await biblioteca.guardarRosario(r.copyWith(partes: [parteCon(id)]));
     expect(() => biblioteca.eliminarOracion(id), throwsStateError);
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos, hasLength(1));
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, hasLength(1));
   });
 
   test('una oración guardada con id de la app no la sustituye', () async {
@@ -188,5 +189,27 @@ void main() {
     final r = await biblioteca.crearRosario('b' * 60);
     final d = await biblioteca.duplicarRosario(r.id);
     expect(d.nombre.length, lessThanOrEqualTo(LimitesBiblioteca.nombre));
+  });
+
+  test('crear desde el tradicional copia su bloque de misterios con un id nuevo', () async {
+    final copia = await biblioteca.crearRosario('Mi versión', base: rosarioTradicional);
+    final bloque = copia.partes[1] as BloqueMisterios;
+    final original = rosarioTradicional.partes[1] as BloqueMisterios;
+    expect(bloque.id, isNot(original.id));
+    expect(bloque.anuncio, isA<AnuncioDelDia>());
+    expect(bloque.avesMarias, 10);
+    expect(bloque.jaculatorias, original.jaculatorias);
+    expect(construirPasos(rosario: copia, oraciones: biblioteca.mapaOraciones), hasLength(93));
+  });
+
+  test('una jaculatoria propia cuenta como uso y se quita al eliminar la oración', () async {
+    final o = await biblioteca.guardarOracion(titulo: 'Jesús, en ti confío', texto: 'Jesús, en ti confío.');
+    final r = await biblioteca.crearRosario('Mío');
+    await biblioteca.guardarRosario(r.copyWith(partes: [
+      BloqueMisterios(id: 'b', jaculatorias: [o.id, idDeApp('oh_jesus')]),
+    ]));
+    expect(biblioteca.rosariosQueUsan(o.id).single.id, r.id);
+    await biblioteca.eliminarOracion(o.id);
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as BloqueMisterios).jaculatorias, [idDeApp('oh_jesus')]);
   });
 }

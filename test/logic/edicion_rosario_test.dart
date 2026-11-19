@@ -4,7 +4,7 @@ import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  ParteRosario parte(String id, [List<String> elementos = const []]) => ParteRosario(
+  ParteLibre parte(String id, [List<String> elementos = const []]) => ParteLibre(
         id: id,
         nombre: id,
         elementos: [for (final e in elementos) ElementoParte(id: e, oracionId: idDeApp('gloria'))],

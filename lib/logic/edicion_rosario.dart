@@ -21,16 +21,16 @@ Rosario quitarParte(Rosario r, String id) => r.copyWith(partes: [
         if (p.id != id) p,
     ]);
 
-ParteRosario moverElemento(ParteRosario p, int desde, int hasta) => p.copyWith(elementos: _mover(p.elementos, desde, hasta));
+ParteLibre moverElemento(ParteLibre p, int desde, int hasta) => p.copyWith(elementos: _mover(p.elementos, desde, hasta));
 
-ParteRosario agregarElemento(ParteRosario p, ElementoParte e) => p.copyWith(elementos: [...p.elementos, e]);
+ParteLibre agregarElemento(ParteLibre p, ElementoParte e) => p.copyWith(elementos: [...p.elementos, e]);
 
-ParteRosario quitarElemento(ParteRosario p, String id) => p.copyWith(elementos: [
+ParteLibre quitarElemento(ParteLibre p, String id) => p.copyWith(elementos: [
       for (final e in p.elementos)
         if (e.id != id) e,
     ]);
 
-ParteRosario cambiarVeces(ParteRosario p, String id, int veces) => p.copyWith(elementos: [
+ParteLibre cambiarVeces(ParteLibre p, String id, int veces) => p.copyWith(elementos: [
       for (final e in p.elementos) e.id == id ? e.copyWith(veces: veces.clamp(1, LimitesBiblioteca.veces)) : e,
     ]);
 

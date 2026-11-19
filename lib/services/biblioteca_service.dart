@@ -31,8 +31,7 @@ class BibliotecaService extends ChangeNotifier {
   Iterable<Oracion> get _oracionesDePlantillasVisibles {
     final ids = {
       for (final r in plantillas)
-        for (final p in r.partes)
-          for (final e in p.elementos) e.oracionId,
+        for (final p in r.partes) ...p.oracionesElegidas,
     };
     return oracionesDePlantillas.values.where((o) => ids.contains(o.id));
   }
@@ -67,9 +66,10 @@ class BibliotecaService extends ChangeNotifier {
     return null;
   }
 
+  /// Rosarios propios que rezan [oracionId], también como jaculatoria de un bloque.
   List<Rosario> rosariosQueUsan(String oracionId) => [
         for (final r in _rosarios)
-          if (r.partes.any((p) => p.elementos.any((e) => e.oracionId == oracionId))) r,
+          if (r.partes.any((p) => p.oracionesElegidas.contains(oracionId))) r,
       ];
 
   String nuevoId() => _generarId?.call() ?? '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_contador++}';
@@ -134,6 +134,18 @@ class BibliotecaService extends ChangeNotifier {
     return guardarOracion(titulo: '$titulo$sufijo', texto: base.texto, formato: base.formato);
   }
 
+  /// [parte] sin la oración [id]: se quita de los elementos de una parte libre y de las jaculatorias de un bloque.
+  static ParteRosario _sinOracion(ParteRosario parte, String id) => switch (parte) {
+        ParteLibre() => parte.copyWith(elementos: [
+            for (final e in parte.elementos)
+              if (e.oracionId != id) e,
+          ]),
+        BloqueMisterios() => parte.copyWith(jaculatorias: [
+            for (final j in parte.jaculatorias)
+              if (j != id) j,
+          ]),
+      };
+
   Future<void> eliminarOracion(String id) {
     if (_esProtegida(id)) throw StateError('Una oración de la app no se puede eliminar.');
     _oraciones = [
@@ -141,37 +153,35 @@ class BibliotecaService extends ChangeNotifier {
         if (o.id != id) o,
     ];
     _rosarios = [
-      for (final r in _rosarios)
-        r.copyWith(partes: [
-          for (final p in r.partes)
-            p.copyWith(elementos: [
-              for (final e in p.elementos)
-                if (e.oracionId != id) e,
-            ]),
-        ]),
+      for (final r in _rosarios) r.copyWith(partes: [for (final p in r.partes) _sinOracion(p, id)]),
     ];
     return _persistir();
   }
 
-  /// Copia las partes con identificadores nuevos.
-  List<ParteRosario> _copiarPartes(List<ParteRosario> partes) => [
-        for (final p in partes)
-          ParteRosario(
+  /// Una copia de [parte] con identificadores nuevos.
+  ParteRosario copiarParte(ParteRosario parte) => switch (parte) {
+        ParteLibre() => ParteLibre(
             id: nuevoId(),
-            nombre: p.nombre,
-            misterios: p.misterios,
-            elementos: [
-              for (final e in p.elementos) ElementoParte(id: nuevoId(), oracionId: e.oracionId, veces: e.veces),
-            ],
+            nombre: parte.nombre,
+            misterios: parte.misterios,
+            elementos: List<ElementoParte>.unmodifiable([
+              for (final e in parte.elementos) ElementoParte(id: nuevoId(), oracionId: e.oracionId, veces: e.veces),
+            ]),
           ),
-      ];
+        BloqueMisterios() => BloqueMisterios(
+            id: nuevoId(),
+            anuncio: parte.anuncio,
+            avesMarias: parte.avesMarias,
+            jaculatorias: parte.jaculatorias,
+          ),
+      };
 
   Future<Rosario> crearRosario(String nombre, {Rosario? base}) async {
     final rosario = Rosario(
       id: nuevoId(),
       nombre: nombre.trim(),
       tipo: TipoRosario.propio,
-      partes: base == null ? const [] : _copiarPartes(base.partes),
+      partes: base == null ? const [] : List<ParteRosario>.unmodifiable([for (final p in base.partes) copiarParte(p)]),
     );
     _rosarios = [..._rosarios, rosario];
     await _persistir();

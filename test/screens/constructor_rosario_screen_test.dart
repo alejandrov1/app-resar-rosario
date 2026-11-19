@@ -36,7 +36,7 @@ void main() {
   Future<Rosario> conUnaParte() async {
     final r = await biblioteca.crearRosario('De mi familia');
     final con = r.copyWith(partes: [
-      ParteRosario(
+      ParteLibre(
         id: 'p1',
         nombre: 'Inicio',
         elementos: [
@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mover arriba'));
     await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos.first.id, 'e2');
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos.first.id, 'e2');
   });
 
   testWidgets('cambiar las veces de una oración', (tester) async {
@@ -104,7 +104,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos.first.veces, 2);
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos.first.veces, 2);
   });
 
   testWidgets('quitar una oración se puede deshacer', (tester) async {
@@ -116,10 +116,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quitar'));
     await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos, hasLength(1));
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, hasLength(1));
     await tester.tap(find.text('Deshacer'));
     await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.elementos, hasLength(2));
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, hasLength(2));
   });
 
   testWidgets('el aviso de Deshacer desaparece solo', (tester) async {
@@ -175,7 +175,7 @@ void main() {
     final propia = await biblioteca.guardarOracion(titulo: 'Mi intención', texto: 'Por mi familia');
     final r = await biblioteca.crearRosario('De mi familia');
     await biblioteca.guardarRosario(r.copyWith(partes: [
-      ParteRosario(
+      ParteLibre(
         id: 'p1',
         nombre: 'Inicio',
         elementos: [ElementoParte(id: 'e1', oracionId: propia.id)],
@@ -206,7 +206,7 @@ void main() {
 
   Future<Rosario> conDosPartes() async {
     final r = await biblioteca.crearRosario('De mi familia');
-    ParteRosario parte(String id, String nombre) => ParteRosario(
+    ParteLibre parte(String id, String nombre) => ParteLibre(
           id: id,
           nombre: nombre,
           elementos: [ElementoParte(id: 'e-$id', oracionId: idDeApp('gloria'))],
@@ -274,7 +274,7 @@ void main() {
     expect(nombresGuardados(r.id), ['Inicio', 'Inicio', 'Final']);
     final partes = biblioteca.rosarioPorId(r.id)!.partes;
     expect(partes[1].id, isNot('p1'));
-    expect(partes[1].elementos.single.id, isNot('e-p1'));
+    expect((partes[1] as ParteLibre).elementos.single.id, isNot('e-p1'));
   });
 
   testWidgets('mover una parte hacia abajo cambia el orden', (tester) async {
@@ -300,7 +300,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.misterios.vueltas, 2);
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).misterios.vueltas, 2);
   });
 
   testWidgets('arrastrar el asa de una parte la cambia de lugar', (tester) async {
@@ -318,7 +318,7 @@ void main() {
       final r = await biblioteca.crearRosario('Larguísimo');
       final con = r.copyWith(partes: [
         for (var i = 0; i < LimitesBiblioteca.partes; i++)
-          ParteRosario(
+          ParteLibre(
             id: 'p$i',
             nombre: 'Parte $i',
             elementos: [ElementoParte(id: 'e$i', oracionId: idDeApp('gloria'), veces: LimitesBiblioteca.veces)],

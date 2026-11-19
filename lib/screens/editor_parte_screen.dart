@@ -14,10 +14,10 @@ enum _Opcion { ninguno, delDia, grupo, propias }
 class EditorParteScreen extends StatefulWidget {
   const EditorParteScreen({super.key, required this.parte});
 
-  final ParteRosario parte;
+  final ParteLibre parte;
 
-  static Future<ParteRosario?> abrir(BuildContext context, ParteRosario parte) {
-    return Navigator.of(context).push<ParteRosario>(
+  static Future<ParteLibre?> abrir(BuildContext context, ParteLibre parte) {
+    return Navigator.of(context).push<ParteLibre>(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => EditorParteScreen(parte: parte)),
     );
   }
@@ -84,7 +84,7 @@ class _EditorParteScreenState extends State<EditorParteScreen> {
     final textos = Theme.of(context).textTheme;
     final esquema = Theme.of(context).colorScheme;
 
-    return PopScope<ParteRosario>(
+    return PopScope<ParteLibre>(
       canPop: _cerrando || !_hayCambios,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;

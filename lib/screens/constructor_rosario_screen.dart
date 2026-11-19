@@ -60,7 +60,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     final biblioteca = context.read<BibliotecaService>();
     final nombre = await pedirNombre(context, titulo: 'Nueva parte', accion: 'Agregar');
     if (nombre == null || !mounted) return;
-    final parte = ParteRosario(
+    final parte = ParteLibre(
       id: biblioteca.nuevoId(),
       nombre: nombre,
       elementos: const [],
@@ -70,7 +70,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     await _aplicar(r, agregarParte(r, parte));
   }
 
-  Future<void> _agregarOracion(Rosario r, ParteRosario parte) async {
+  Future<void> _agregarOracion(Rosario r, ParteLibre parte) async {
     final biblioteca = context.read<BibliotecaService>();
     final oracion = await MisOracionesScreen.elegirOracion(context);
     if (oracion == null || !mounted) return;
@@ -79,21 +79,12 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
   }
 
   Future<void> _duplicarParte(Rosario r, ParteRosario parte) async {
-    final biblioteca = context.read<BibliotecaService>();
-    final copia = ParteRosario(
-      id: biblioteca.nuevoId(),
-      nombre: parte.nombre,
-      misterios: parte.misterios,
-      elementos: [
-        for (final e in parte.elementos)
-          ElementoParte(id: biblioteca.nuevoId(), oracionId: e.oracionId, veces: e.veces),
-      ],
-    );
+    final copia = context.read<BibliotecaService>().copiarParte(parte);
     final indice = r.partes.indexWhere((p) => p.id == parte.id);
     await _aplicar(r, moverParte(agregarParte(r, copia), r.partes.length, indice + 1));
   }
 
-  Future<void> _cambiarVeces(Rosario r, ParteRosario parte, ElementoParte elemento, String titulo) async {
+  Future<void> _cambiarVeces(Rosario r, ParteLibre parte, ElementoParte elemento, String titulo) async {
     var veces = elemento.veces;
     final confirmado = await showDialog<bool>(
       context: context,
@@ -246,16 +237,21 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
             : null,
         itemBuilder: (context, i) {
           final parte = partes[i];
+          // Puente hasta el constructor de tarjetas: un bloque se ve como la parte libre que reza y no se edita.
+          final libre = switch (parte) {
+            ParteLibre() => parte,
+            BloqueMisterios() => expandirBloque(parte),
+          };
           return TramoCamino(
             key: ValueKey(parte.id),
             primero: i == 0,
             ultimo: !editable && i == partes.length - 1,
-            repite: parte.misterios.vueltas > 1,
+            repite: libre.misterios.vueltas > 1,
             child: _TarjetaParte(
-              parte: parte,
+              parte: libre,
               indice: i,
               total: partes.length,
-              editable: editable,
+              editable: editable && parte is ParteLibre,
               abierta: _abiertas.contains(parte.id),
               oraciones: oraciones,
               onAlternar: () => setState(
@@ -265,12 +261,12 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
               onMover: (destino) => _aplicar(rosario, moverParte(rosario, i, destino)),
               onDuplicar: () => _duplicarParte(rosario, parte),
               onEliminar: () => _aplicar(rosario, quitarParte(rosario, parte.id), aviso: 'Se eliminó "${parte.nombre}"'),
-              onAgregarOracion: () => _agregarOracion(rosario, parte),
+              onAgregarOracion: () => _agregarOracion(rosario, libre),
               onEditar: () async {
-                final editada = await EditorParteScreen.abrir(context, parte);
+                final editada = await EditorParteScreen.abrir(context, libre);
                 if (editada != null && mounted) await _aplicar(rosario, reemplazarParte(rosario, editada));
               },
-              onCambiarVeces: (elemento, titulo) => _cambiarVeces(rosario, parte, elemento, titulo),
+              onCambiarVeces: (elemento, titulo) => _cambiarVeces(rosario, libre, elemento, titulo),
             ),
           );
         },
@@ -299,14 +295,14 @@ class _TarjetaParte extends StatelessWidget {
     required this.onCambiarVeces,
   });
 
-  final ParteRosario parte;
+  final ParteLibre parte;
   final int indice;
   final int total;
   final bool editable;
   final bool abierta;
   final Map<String, Oracion> oraciones;
   final VoidCallback onAlternar;
-  final void Function(ParteRosario nueva, {String? aviso}) onCambiarParte;
+  final void Function(ParteLibre nueva, {String? aviso}) onCambiarParte;
   final ValueChanged<int> onMover;
   final VoidCallback onDuplicar;
   final VoidCallback onEliminar;

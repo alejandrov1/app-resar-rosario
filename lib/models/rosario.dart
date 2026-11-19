@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import 'prayer_models.dart';
 
-/// Misterios que tiene cada grupo.
+/// Misterios que tiene cada grupo y cada bloque.
 const int misteriosPorGrupo = 5;
 
-/// Qué se medita en cada vuelta de una parte.
+/// Qué se medita en cada vuelta de una parte libre.
 @immutable
 sealed class FuenteMisterios {
   const FuenteMisterios();
@@ -73,7 +73,7 @@ class MeditacionesPropias extends FuenteMisterios {
   Map<String, dynamic> toJson() => {'fuente': 'propias', 'textos': textos};
 }
 
-/// Una oración dentro de una parte, con las veces seguidas que se reza.
+/// Una oración dentro de una parte libre, con las veces seguidas que se reza.
 @immutable
 class ElementoParte {
   const ElementoParte({required this.id, required this.oracionId, this.veces = 1});
@@ -93,12 +93,34 @@ class ElementoParte {
   Map<String, dynamic> toJson() => {'id': id, 'oracionId': oracionId, 'veces': veces};
 }
 
-/// Un tramo del rosario.
+/// Un tramo del rosario: una parte libre o un bloque de 5 misterios.
 @immutable
-class ParteRosario {
-  const ParteRosario({required this.id, required this.nombre, required this.elementos, required this.misterios});
+sealed class ParteRosario {
+  const ParteRosario();
 
-  factory ParteRosario.fromJson(Map<String, dynamic> json) => ParteRosario(
+  /// En la versión 1 del archivo las partes no tenían tipo: todas eran partes libres.
+  factory ParteRosario.fromJson(Map<String, dynamic> json) => switch (json['tipo'] as String? ?? 'libre') {
+        'libre' => ParteLibre.fromJson(json),
+        'misterios' => BloqueMisterios.fromJson(json),
+        final otro => throw FormatException('Tipo de parte desconocido: $otro'),
+      };
+
+  String get id;
+
+  /// Lo que ve el usuario. El de un bloque sale de su anuncio.
+  String get nombre;
+
+  /// Las oraciones que eligió el usuario. El Padre Nuestro, el Ave María y el Gloria de un bloque son fijos.
+  Iterable<String> get oracionesElegidas;
+
+  Map<String, dynamic> toJson();
+}
+
+/// Una parte con nombre y sus oraciones, que se repite una o varias vueltas.
+class ParteLibre extends ParteRosario {
+  const ParteLibre({required this.id, required this.nombre, required this.elementos, required this.misterios});
+
+  factory ParteLibre.fromJson(Map<String, dynamic> json) => ParteLibre(
         id: json['id'] as String,
         nombre: json['nombre'] as String,
         elementos: List<ElementoParte>.unmodifiable([
@@ -107,23 +129,176 @@ class ParteRosario {
         misterios: FuenteMisterios.fromJson(json['misterios'] as Map<String, dynamic>),
       );
 
+  @override
   final String id;
+
+  @override
   final String nombre;
+
   final List<ElementoParte> elementos;
+
+  /// Lo que crea el usuario es siempre `SinMisterios`. Las plantillas y sus copias pueden anunciar misterios.
   final FuenteMisterios misterios;
 
-  ParteRosario copyWith({String? nombre, List<ElementoParte>? elementos, FuenteMisterios? misterios}) => ParteRosario(
+  @override
+  Iterable<String> get oracionesElegidas => elementos.map((e) => e.oracionId);
+
+  ParteLibre copyWith({String? nombre, List<ElementoParte>? elementos, FuenteMisterios? misterios}) => ParteLibre(
         id: id,
         nombre: nombre ?? this.nombre,
         elementos: List<ElementoParte>.unmodifiable(elementos ?? this.elementos),
         misterios: misterios ?? this.misterios,
       );
 
+  @override
   Map<String, dynamic> toJson() => {
+        'tipo': 'libre',
         'id': id,
         'nombre': nombre,
         'elementos': [for (final e in elementos) e.toJson()],
         'misterios': misterios.toJson(),
+      };
+}
+
+/// Qué se anuncia al empezar cada misterio de un bloque.
+@immutable
+sealed class AnuncioMisterios {
+  const AnuncioMisterios();
+
+  factory AnuncioMisterios.fromJson(Map<String, dynamic> json) => switch (json['anuncio'] as String) {
+        'ninguno' => const SinAnuncio(),
+        'del_dia' => const AnuncioDelDia(),
+        'grupo' => AnuncioGrupo(TipoMisterio.values.byName(json['grupo'] as String)),
+        'meditaciones' => AnuncioMeditaciones.fromJson(json),
+        final otro => throw FormatException('Anuncio de misterios desconocido: $otro'),
+      };
+
+  /// Nombre visible del bloque.
+  String get nombre;
+
+  /// Lo que el motor medita en cada una de las 5 vueltas del bloque.
+  FuenteMisterios get fuente;
+
+  Map<String, dynamic> toJson();
+}
+
+class SinAnuncio extends AnuncioMisterios {
+  const SinAnuncio();
+
+  @override
+  String get nombre => 'Misterios';
+
+  @override
+  FuenteMisterios get fuente => const SinMisterios(vueltas: misteriosPorGrupo);
+
+  @override
+  Map<String, dynamic> toJson() => {'anuncio': 'ninguno'};
+}
+
+class AnuncioDelDia extends AnuncioMisterios {
+  const AnuncioDelDia();
+
+  @override
+  String get nombre => 'Misterios del día';
+
+  @override
+  FuenteMisterios get fuente => const MisteriosDelDia();
+
+  @override
+  Map<String, dynamic> toJson() => {'anuncio': 'del_dia'};
+}
+
+class AnuncioGrupo extends AnuncioMisterios {
+  const AnuncioGrupo(this.tipo);
+
+  final TipoMisterio tipo;
+
+  @override
+  String get nombre => 'Misterios ${tipo.nombre.toLowerCase()}';
+
+  @override
+  FuenteMisterios get fuente => GrupoMisterios(tipo);
+
+  @override
+  Map<String, dynamic> toJson() => {'anuncio': 'grupo', 'grupo': tipo.name};
+}
+
+/// Una meditación escrita por el usuario para cada uno de los 5 misterios.
+class AnuncioMeditaciones extends AnuncioMisterios {
+  AnuncioMeditaciones(List<String> textos)
+      : assert(textos.length == misteriosPorGrupo, 'Un bloque tiene $misteriosPorGrupo meditaciones'),
+        textos = List<String>.unmodifiable(textos);
+
+  factory AnuncioMeditaciones.fromJson(Map<String, dynamic> json) {
+    final textos = [for (final t in json['textos'] as List) t as String];
+    if (textos.length != misteriosPorGrupo) {
+      throw FormatException('Un bloque necesita $misteriosPorGrupo meditaciones y tiene ${textos.length}');
+    }
+    return AnuncioMeditaciones(textos);
+  }
+
+  final List<String> textos;
+
+  @override
+  String get nombre => 'Mis meditaciones';
+
+  @override
+  FuenteMisterios get fuente => MeditacionesPropias(textos);
+
+  @override
+  Map<String, dynamic> toJson() => {'anuncio': 'meditaciones', 'textos': textos};
+}
+
+/// Cinco misterios. Cada uno se reza así: el anuncio (si hay), un Padre Nuestro, las Ave Marías, el Gloria y las
+/// jaculatorias. Las Ave Marías y las jaculatorias son las mismas en los 5.
+class BloqueMisterios extends ParteRosario {
+  BloqueMisterios({
+    required this.id,
+    this.anuncio = const SinAnuncio(),
+    this.avesMarias = avesMariasPorOmision,
+    List<String> jaculatorias = const [],
+  }) : jaculatorias = List<String>.unmodifiable(jaculatorias);
+
+  factory BloqueMisterios.fromJson(Map<String, dynamic> json) => BloqueMisterios(
+        id: json['id'] as String,
+        anuncio: AnuncioMisterios.fromJson(json['anuncio'] as Map<String, dynamic>),
+        avesMarias: json['avesMarias'] as int,
+        jaculatorias: [for (final j in json['jaculatorias'] as List) j as String],
+      );
+
+  static const int avesMariasPorOmision = 10;
+
+  @override
+  final String id;
+
+  final AnuncioMisterios anuncio;
+
+  /// De 1 a 99.
+  final int avesMarias;
+
+  /// Identificadores de oraciones, en el orden en que se rezan después del Gloria.
+  final List<String> jaculatorias;
+
+  @override
+  String get nombre => anuncio.nombre;
+
+  @override
+  Iterable<String> get oracionesElegidas => jaculatorias;
+
+  BloqueMisterios copyWith({AnuncioMisterios? anuncio, int? avesMarias, List<String>? jaculatorias}) => BloqueMisterios(
+        id: id,
+        anuncio: anuncio ?? this.anuncio,
+        avesMarias: avesMarias ?? this.avesMarias,
+        jaculatorias: jaculatorias ?? this.jaculatorias,
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'tipo': 'misterios',
+        'id': id,
+        'anuncio': anuncio.toJson(),
+        'avesMarias': avesMarias,
+        'jaculatorias': jaculatorias,
       };
 }
 

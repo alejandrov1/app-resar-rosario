@@ -27,34 +27,41 @@ final Map<String, Oracion> oracionesDeLaApp = Map.unmodifiable({
   for (final p in [...oracionesIniciales, ..._delMisterio, ...oracionesFinales]) idDeApp(p.type): _deLaApp(p),
 });
 
-List<ElementoParte> _elementos(String parte, List<Prayer> oraciones) => [
+/// Las jaculatorias que reza el Rosario tradicional al final de cada misterio, en orden.
+final List<String> jaculatoriasTradicionales = List<String>.unmodifiable([
+  idDeApp('maria_madre'),
+  idDeApp('sagrado_corazon'),
+  idDeApp('oh_jesus'),
+]);
+
+List<ElementoParte> _elementos(String parte, List<Prayer> oraciones) => List<ElementoParte>.unmodifiable([
       for (final p in oraciones)
         ElementoParte(id: 'tradicional:$parte:${p.type}', oracionId: idDeApp(p.type), veces: p.count ?? 1),
-    ];
+    ]);
 
 /// El rosario de siempre. Es fijo: nunca se guarda ni se edita.
 final Rosario rosarioTradicional = Rosario(
   id: 'app:tradicional',
   nombre: 'Rosario tradicional',
   tipo: TipoRosario.tradicional,
-  partes: [
-    ParteRosario(
+  partes: List<ParteRosario>.unmodifiable([
+    ParteLibre(
       id: 'tradicional:iniciales',
       nombre: 'Oraciones iniciales',
       elementos: _elementos('iniciales', oracionesIniciales),
       misterios: const SinMisterios(),
     ),
-    ParteRosario(
+    BloqueMisterios(
       id: 'tradicional:misterios',
-      nombre: 'Misterios del día',
-      elementos: _elementos('misterios', _delMisterio),
-      misterios: const MisteriosDelDia(),
+      anuncio: const AnuncioDelDia(),
+      avesMarias: 10,
+      jaculatorias: jaculatoriasTradicionales,
     ),
-    ParteRosario(
+    ParteLibre(
       id: 'tradicional:finales',
       nombre: 'Oraciones finales',
       elementos: _elementos('finales', oracionesFinales),
       misterios: const SinMisterios(),
     ),
-  ],
+  ]),
 );

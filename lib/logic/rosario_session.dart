@@ -67,13 +67,34 @@ String? _meditacion(FuenteMisterios fuente, int vuelta, TipoMisterio tipoDelDia)
       MeditacionesPropias(textos: final textos) => textos[vuelta],
     };
 
+/// Un bloque se reza como una parte libre de 5 vueltas: Padre Nuestro, las Ave Marías, el Gloria y las jaculatorias.
+ParteLibre expandirBloque(BloqueMisterios bloque) => ParteLibre(
+      id: bloque.id,
+      nombre: bloque.nombre,
+      elementos: List<ElementoParte>.unmodifiable([
+        ElementoParte(id: '${bloque.id}:padrenuestro', oracionId: idDeApp('padrenuestro')),
+        ElementoParte(id: '${bloque.id}:avemaria', oracionId: idDeApp('avemaria'), veces: bloque.avesMarias),
+        ElementoParte(id: '${bloque.id}:gloria', oracionId: idDeApp('gloria')),
+        for (var i = 0; i < bloque.jaculatorias.length; i++)
+          ElementoParte(id: '${bloque.id}:jaculatoria:$i', oracionId: bloque.jaculatorias[i]),
+      ]),
+      misterios: bloque.anuncio.fuente,
+    );
+
 /// Arma la lista completa de pasos de un rosario. Sin argumentos, la del Rosario tradicional.
 List<PasoRosario> construirPasos({
   Rosario? rosario,
   Map<String, Oracion>? oraciones,
   TipoMisterio tipoDelDia = TipoMisterio.gozosos,
 }) {
-  final partes = (rosario ?? rosarioTradicional).partes;
+  // Cada bloque se reza como la parte libre que lo expresa; el resto del motor no cambia.
+  final partes = [
+    for (final parte in (rosario ?? rosarioTradicional).partes)
+      switch (parte) {
+        ParteLibre() => parte,
+        BloqueMisterios() => expandirBloque(parte),
+      },
+  ];
   final mapa = oraciones ?? oracionesDeLaApp;
   final primera = partes.indexWhere((p) => p.misterios.vueltas > 1);
   final ultima = partes.lastIndexWhere((p) => p.misterios.vueltas > 1);

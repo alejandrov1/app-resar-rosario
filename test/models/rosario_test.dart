@@ -54,7 +54,7 @@ void main() {
 
   test('un rosario completo se guarda y se recupera', () {
     const r = Rosario(id: 'r1', nombre: 'De mi familia', tipo: TipoRosario.propio, partes: [
-      ParteRosario(
+      ParteLibre(
         id: 'p1',
         nombre: 'Decenas',
         elementos: [ElementoParte(id: 'e1', oracionId: 'app:avemaria', veces: 10)],
@@ -67,8 +67,8 @@ void main() {
     expect(copia.nombre, 'De mi familia');
     expect(copia.tipo, TipoRosario.propio);
     expect(copia.partes.first.nombre, 'Decenas');
-    expect(copia.partes.first.elementos.first.oracionId, 'app:avemaria');
-    expect(copia.partes.first.elementos.first.veces, 10);
+    expect((copia.partes.first as ParteLibre).elementos.first.oracionId, 'app:avemaria');
+    expect((copia.partes.first as ParteLibre).elementos.first.veces, 10);
   });
 
   test('el tradicional y las plantillas están protegidos', () {
@@ -82,7 +82,7 @@ void main() {
   test('las listas de partes y elementos no se pueden modificar', () {
     final elementos = [const ElementoParte(id: 'e1', oracionId: 'app:avemaria')];
     final partes = [
-      ParteRosario(id: 'p1', nombre: 'Decenas', elementos: elementos, misterios: const SinMisterios()),
+      ParteLibre(id: 'p1', nombre: 'Decenas', elementos: elementos, misterios: const SinMisterios()),
     ];
     final r = Rosario(id: 'r1', nombre: 'Mío', tipo: TipoRosario.propio, partes: partes);
     const extra = ElementoParte(id: 'e2', oracionId: 'app:padrenuestro');
@@ -90,8 +90,85 @@ void main() {
     expect(() => Rosario.fromJson(r.toJson()).partes.add(partes.first), throwsUnsupportedError);
     expect(() => r.copyWith(partes: partes).partes.add(partes.first), throwsUnsupportedError);
     expect(() => r.copyWith().partes.add(partes.first), throwsUnsupportedError);
-    expect(() => ParteRosario.fromJson(partes.first.toJson()).elementos.add(extra), throwsUnsupportedError);
+    expect(() => ParteLibre.fromJson(partes.first.toJson()).elementos.add(extra), throwsUnsupportedError);
     expect(() => partes.first.copyWith(elementos: elementos).elementos.add(extra), throwsUnsupportedError);
     expect(() => partes.first.copyWith().elementos.add(extra), throwsUnsupportedError);
+  });
+
+  test('un bloque de misterios guarda y recupera cada anuncio', () {
+    final bloques = [
+      BloqueMisterios(id: 'b1'),
+      BloqueMisterios(id: 'b2', anuncio: const AnuncioDelDia(), avesMarias: 7, jaculatorias: const ['app:oh_jesus', 'mia']),
+      BloqueMisterios(id: 'b3', anuncio: const AnuncioGrupo(TipoMisterio.luminosos)),
+      BloqueMisterios(id: 'b4', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'])),
+    ];
+    for (final b in bloques) {
+      final copia = ParteRosario.fromJson(b.toJson());
+      expect(copia, isA<BloqueMisterios>());
+      expect(copia.toJson(), b.toJson());
+    }
+    final dia = ParteRosario.fromJson(bloques[1].toJson()) as BloqueMisterios;
+    expect(dia.anuncio, isA<AnuncioDelDia>());
+    expect(dia.avesMarias, 7);
+    expect(dia.jaculatorias, ['app:oh_jesus', 'mia']);
+    final grupo = ParteRosario.fromJson(bloques[2].toJson()) as BloqueMisterios;
+    expect((grupo.anuncio as AnuncioGrupo).tipo, TipoMisterio.luminosos);
+    final propias = ParteRosario.fromJson(bloques[3].toJson()) as BloqueMisterios;
+    expect((propias.anuncio as AnuncioMeditaciones).textos, ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco']);
+  });
+
+  test('un bloque nuevo trae 10 Ave Marías, sin anuncio ni jaculatorias', () {
+    final b = BloqueMisterios(id: 'b');
+    expect(b.avesMarias, 10);
+    expect(BloqueMisterios.avesMariasPorOmision, 10);
+    expect(b.anuncio, isA<SinAnuncio>());
+    expect(b.jaculatorias, isEmpty);
+    expect(b.oracionesElegidas, isEmpty);
+  });
+
+  test('el nombre de un bloque sale de su anuncio', () {
+    expect(BloqueMisterios(id: 'b').nombre, 'Misterios');
+    expect(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia()).nombre, 'Misterios del día');
+    expect(BloqueMisterios(id: 'b', anuncio: const AnuncioGrupo(TipoMisterio.gozosos)).nombre, 'Misterios gozosos');
+    expect(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1', '2', '3', '4', '5'])).nombre, 'Mis meditaciones');
+  });
+
+  test('cada anuncio dice qué medita el motor en las 5 vueltas', () {
+    expect(const SinAnuncio().fuente.vueltas, 5);
+    expect(const SinAnuncio().fuente.anuncia, isFalse);
+    expect(const AnuncioDelDia().fuente, isA<MisteriosDelDia>());
+    expect((const AnuncioGrupo(TipoMisterio.dolorosos).fuente as GrupoMisterios).tipo, TipoMisterio.dolorosos);
+    expect((AnuncioMeditaciones(const ['1', '2', '3', '4', '5']).fuente as MeditacionesPropias).textos, hasLength(5));
+  });
+
+  test('una parte sin tipo, como en la versión 1, se lee como parte libre', () {
+    final json = const ParteLibre(id: 'p', nombre: 'Inicio', elementos: [], misterios: SinMisterios(vueltas: 2)).toJson()
+      ..remove('tipo');
+    final parte = ParteRosario.fromJson(json);
+    expect(parte, isA<ParteLibre>());
+    expect(((parte as ParteLibre).misterios as SinMisterios).vueltas, 2);
+  });
+
+  test('un tipo de parte o un anuncio desconocido es un error de formato', () {
+    expect(() => ParteRosario.fromJson({'tipo': 'otro', 'id': 'x'}), throwsFormatException);
+    expect(() => AnuncioMisterios.fromJson({'anuncio': 'otro'}), throwsFormatException);
+  });
+
+  test('las meditaciones de un bloque son exactamente 5', () {
+    expect(
+      () => AnuncioMisterios.fromJson({'anuncio': 'meditaciones', 'textos': ['Una', 'Dos']}),
+      throwsFormatException,
+    );
+  });
+
+  test('las jaculatorias y las meditaciones no se pueden modificar', () {
+    final lista = ['app:oh_jesus'];
+    final b = BloqueMisterios(id: 'b', jaculatorias: lista);
+    lista.add('otra');
+    expect(b.jaculatorias, ['app:oh_jesus']);
+    expect(() => b.jaculatorias.add('x'), throwsUnsupportedError);
+    expect(() => b.copyWith().jaculatorias.add('x'), throwsUnsupportedError);
+    expect(() => (ParteRosario.fromJson(b.toJson()) as BloqueMisterios).jaculatorias.add('x'), throwsUnsupportedError);
+    expect(() => AnuncioMeditaciones(['1', '2', '3', '4', '5']).textos.add('6'), throwsUnsupportedError);
   });
 }

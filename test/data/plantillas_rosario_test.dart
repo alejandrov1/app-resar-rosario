@@ -25,8 +25,8 @@ void main() {
   test('todas sus oraciones existen', () {
     for (final p in plantillasRosario) {
       for (final parte in p.rosario.partes) {
-        for (final e in parte.elementos) {
-          expect(oraciones[e.oracionId], isNotNull, reason: '${p.rosario.nombre}: ${e.oracionId}');
+        for (final id in parte.oracionesElegidas) {
+          expect(oraciones[id], isNotNull, reason: '${p.rosario.nombre}: $id');
         }
       }
     }
@@ -41,7 +41,7 @@ void main() {
   Set<String> idsDe(Iterable<PlantillaRosario> ps) => {
         for (final p in ps)
           for (final parte in p.rosario.partes)
-            for (final e in parte.elementos) e.oracionId,
+            ...parte.oracionesElegidas,
       };
 
   test('las plantillas sin validar no aparecen en la versión publicada', () {
@@ -51,7 +51,7 @@ void main() {
     final credoVisible = plantillasRosario.any(
       (p) =>
           p.textosValidados &&
-          p.rosario.partes.any((x) => x.elementos.any((e) => e.oracionId == idDeApp('credo'))),
+          p.rosario.partes.any((x) => x.oracionesElegidas.contains(idDeApp('credo'))),
     );
     expect(publicada.oracionesApp.any((o) => o.titulo == 'Credo'), credoVisible);
   });
@@ -80,6 +80,12 @@ void main() {
     for (final id in oracionesDePlantillas.keys) {
       expect(() => biblioteca.guardarOracion(id: id, titulo: 'Otra', texto: 'Otro texto'), throwsStateError);
       expect(() => biblioteca.eliminarOracion(id), throwsStateError);
+    }
+  });
+
+  test('las plantillas conservan su forma: solo partes libres', () {
+    for (final p in plantillasRosario) {
+      expect(p.rosario.partes.every((parte) => parte is ParteLibre), isTrue, reason: p.rosario.nombre);
     }
   });
 }
