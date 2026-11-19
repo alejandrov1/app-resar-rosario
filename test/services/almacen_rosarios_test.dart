@@ -56,7 +56,7 @@ void main() {
   test('el archivo guarda su versión', () async {
     await almacen.guardar(const DatosUsuario());
     final json = jsonDecode(archivo('rosarios_usuario.json').readAsStringSync()) as Map<String, dynamic>;
-    expect(json['version'], 1);
+    expect(json['version'], 2);
   });
 
   test('un archivo dañado no pisa un respaldo bueno al volver a guardar', () async {
@@ -90,5 +90,40 @@ void main() {
 
     final datos = await almacen.leer();
     expect(datos.oraciones.single.id, 'o1');
+  });
+
+  test('un rosario con bloques de misterios se guarda y se vuelve a leer', () async {
+    final conBloques = Rosario(id: 'r2', nombre: 'Con bloques', tipo: TipoRosario.propio, partes: [
+      BloqueMisterios(id: 'b1', anuncio: const AnuncioDelDia(), avesMarias: 7, jaculatorias: const ['app:oh_jesus']),
+      const ParteLibre(
+        id: 'p1',
+        nombre: 'Final',
+        elementos: [ElementoParte(id: 'e1', oracionId: 'app:salve')],
+        misterios: SinMisterios(vueltas: 2),
+      ),
+      BloqueMisterios(id: 'b2', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'])),
+    ]);
+    await almacen.guardar(DatosUsuario(rosarios: [conBloques]));
+    final leido = (await AlmacenArchivo(carpeta).leer()).rosarios.single;
+    expect(leido.toJson(), conBloques.toJson());
+    expect(leido.partes.map((p) => p.runtimeType), [BloqueMisterios, ParteLibre, BloqueMisterios]);
+  });
+
+  test('una versión que no conoce sigue el camino del archivo dañado', () async {
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion]));
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario]));
+    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 3, 'oraciones': [], 'rosarios': []}));
+
+    final datos = await almacen.leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.oraciones.single.id, 'o1');
+    expect(archivo('rosarios_usuario.danado').existsSync(), isTrue);
+  });
+
+  test('una versión que no conoce y sin respaldo empieza vacía y lo avisa', () async {
+    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 3, 'oraciones': [], 'rosarios': []}));
+    final datos = await almacen.leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.rosarios, isEmpty);
   });
 }

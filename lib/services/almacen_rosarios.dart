@@ -27,7 +27,11 @@ abstract interface class AlmacenRosarios {
 class AlmacenArchivo implements AlmacenRosarios {
   AlmacenArchivo(this.carpeta);
 
-  static const int _version = 1;
+  /// Versión que se escribe. En la 2 cada parte dice si es libre o un bloque de misterios.
+  static const int _version = 2;
+
+  /// La versión 1 se sigue leyendo sin pérdida: sus partes no tenían tipo y todas eran libres.
+  static const Set<int> _versionesQueSeLeen = {1, _version};
 
   final Directory carpeta;
 
@@ -35,7 +39,7 @@ class AlmacenArchivo implements AlmacenRosarios {
 
   DatosUsuario _interpretar(String contenido) {
     final json = jsonDecode(contenido) as Map<String, dynamic>;
-    if (json['version'] != _version) throw const FormatException('Versión desconocida');
+    if (!_versionesQueSeLeen.contains(json['version'])) throw const FormatException('Versión desconocida');
     return DatosUsuario(
       oraciones: [for (final o in json['oraciones'] as List) Oracion.fromJson(o as Map<String, dynamic>)],
       rosarios: [for (final r in json['rosarios'] as List) Rosario.fromJson(r as Map<String, dynamic>)],
