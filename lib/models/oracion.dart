@@ -9,6 +9,8 @@ abstract final class LimitesBiblioteca {
   static const int elementos = 50;
   static const int veces = 99;
   static const int vueltas = 20;
+  static const int avesMarias = 99;
+  static const int jaculatorias = 50;
   static const int pasos = 1000;
 }
 

@@ -188,6 +188,25 @@ class BibliotecaService extends ChangeNotifier {
     return rosario;
   }
 
+  /// Un rosario nuevo con un bloque de 5 misterios: Padre Nuestro, 10 Ave Marías y Gloria, sin jaculatorias.
+  /// Con [anunciarMisteriosDelDia], cada misterio empieza anunciando el que toca ese día.
+  Future<Rosario> crearRosarioEnBlanco(String nombre, {required bool anunciarMisteriosDelDia}) async {
+    final rosario = Rosario(
+      id: nuevoId(),
+      nombre: nombre.trim(),
+      tipo: TipoRosario.propio,
+      partes: List<ParteRosario>.unmodifiable([
+        BloqueMisterios(
+          id: nuevoId(),
+          anuncio: anunciarMisteriosDelDia ? const AnuncioDelDia() : const SinAnuncio(),
+        ),
+      ]),
+    );
+    _rosarios = [..._rosarios, rosario];
+    await _persistir();
+    return rosario;
+  }
+
   Future<void> guardarRosario(Rosario rosario) {
     if (rosario.esProtegido) throw StateError('Un rosario protegido no se puede modificar.');
     final existe = _rosarios.any((r) => r.id == rosario.id);

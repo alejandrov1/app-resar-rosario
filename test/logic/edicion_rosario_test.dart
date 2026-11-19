@@ -1,5 +1,7 @@
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/edicion_rosario.dart';
+import 'package:app_resar_rosario/models/oracion.dart';
+import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,6 +53,91 @@ void main() {
         misterios: const SinMisterios(vueltas: 20),
       ),
     ]);
-    expect(motivoParaNoRezar(largo, oracionesDeLaApp), 'Este rosario es muy largo: el máximo es de 1000 pasos.');
+    expect(
+      motivoParaNoRezar(largo, oracionesDeLaApp),
+      'Este rosario es muy largo: tiene 1980 pasos y el máximo es de 1000. '
+      'Quita alguna parte o reduce las veces para poder rezarlo.',
+    );
+  });
+
+  BloqueMisterios bloque([List<String> jaculatorias = const []]) => BloqueMisterios(id: 'b', jaculatorias: jaculatorias);
+
+  test('las Ave Marías de un bloque van de 1 a 99', () {
+    expect(cambiarAvesMarias(bloque(), 150).avesMarias, 99);
+    expect(cambiarAvesMarias(bloque(), 0).avesMarias, 1);
+    expect(cambiarAvesMarias(bloque(), 7).avesMarias, 7);
+  });
+
+  test('agregar, mover y quitar jaculatorias', () {
+    var b = agregarJaculatoria(bloque(), idDeApp('maria_madre'));
+    b = agregarJaculatoria(b, idDeApp('oh_jesus'));
+    expect(b.jaculatorias, [idDeApp('maria_madre'), idDeApp('oh_jesus')]);
+    b = moverJaculatoria(b, 1, 0);
+    expect(b.jaculatorias, [idDeApp('oh_jesus'), idDeApp('maria_madre')]);
+    expect(quitarJaculatoria(b, 0).jaculatorias, [idDeApp('maria_madre')]);
+  });
+
+  test('un bloque admite hasta 50 jaculatorias', () {
+    final lleno = bloque(List.filled(LimitesBiblioteca.jaculatorias, idDeApp('gloria')));
+    expect(agregarJaculatoria(lleno, idDeApp('oh_jesus')).jaculatorias, hasLength(50));
+  });
+
+  test('una parte libre se repite de 1 a 20 veces y una de plantilla conserva sus misterios', () {
+    expect((cambiarVueltas(parte('a'), 25).misterios as SinMisterios).vueltas, 20);
+    expect((cambiarVueltas(parte('a'), 0).misterios as SinMisterios).vueltas, 1);
+    final conMeditaciones = parte('a').copyWith(misterios: const MeditacionesPropias(['Una', 'Dos']));
+    expect(cambiarVueltas(conMeditaciones, 5).misterios, same(conMeditaciones.misterios));
+  });
+
+  test('la copia de una parte queda justo después del original', () {
+    final r = insertarDespues(rosario([parte('a'), parte('b')]), 'a', parte('copia'));
+    expect(r.partes.map((p) => p.id), ['a', 'copia', 'b']);
+    expect(insertarDespues(rosario([parte('a')]), 'no-existe', parte('z')).partes.map((p) => p.id), ['a', 'z']);
+  });
+
+  group('resumen en palabras', () {
+    final oraciones = {...oracionesDeLaApp, 'mia': const Oracion(id: 'mia', titulo: 'Por mi familia', texto: 'Señor')};
+
+    test('un bloque dice sus misterios, sus Ave Marías y sus jaculatorias', () {
+      expect(
+        resumenParte(BloqueMisterios(id: 'b', jaculatorias: [idDeApp('oh_jesus')]), oraciones),
+        '5 misterios · Padre Nuestro, 10 Ave Marías y Gloria · Jaculatorias: Oh, Jesús mío',
+      );
+      expect(resumenParte(BloqueMisterios(id: 'b', avesMarias: 1), oraciones), '5 misterios · Padre Nuestro, 1 Ave María y Gloria');
+    });
+
+    test('una parte libre dice sus oraciones, sus veces y cuántas veces se repite', () {
+      final p = ParteLibre(
+        id: 'p',
+        nombre: 'P',
+        elementos: [ElementoParte(id: '1', oracionId: idDeApp('inicio')), const ElementoParte(id: '2', oracionId: 'mia', veces: 3)],
+        misterios: const SinMisterios(vueltas: 2),
+      );
+      expect(resumenParte(p, oraciones), 'Señal de la Cruz, Por mi familia (3 veces) · Se repite 2 veces');
+    });
+
+    test('con más de tres oraciones dice cuántas faltan', () {
+      final p = parte('a', ['1', '2', '3', '4']);
+      expect(resumenParte(p, oraciones), 'Gloria, Gloria, Gloria y 1 más');
+    });
+
+    test('una parte vacía lo dice', () {
+      expect(resumenParte(parte('a'), oraciones), 'Sin oraciones todavía');
+    });
+
+    test('una parte de una plantilla dice lo que anuncia', () {
+      expect(
+        resumenParte(parte('a', ['1']).copyWith(misterios: const GrupoMisterios(TipoMisterio.dolorosos)), oraciones),
+        'Gloria · Anuncia los misterios dolorosos',
+      );
+      expect(
+        resumenParte(parte('a', ['1']).copyWith(misterios: const MisteriosDelDia()), oraciones),
+        'Gloria · Anuncia los misterios del día',
+      );
+      expect(
+        resumenParte(parte('a', ['1']).copyWith(misterios: const MeditacionesPropias(['1', '2', '3', '4', '5', '6', '7'])), oraciones),
+        'Gloria · 7 meditaciones',
+      );
+    });
   });
 }

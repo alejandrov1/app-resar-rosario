@@ -212,4 +212,21 @@ void main() {
     await biblioteca.eliminarOracion(o.id);
     expect((biblioteca.rosarioPorId(r.id)!.partes.single as BloqueMisterios).jaculatorias, [idDeApp('oh_jesus')]);
   });
+
+  test('un rosario en blanco trae un bloque de 5 misterios con el anuncio elegido', () async {
+    final conAnuncio = await biblioteca.crearRosarioEnBlanco(' Del día ', anunciarMisteriosDelDia: true);
+    final bloque = conAnuncio.partes.single as BloqueMisterios;
+    expect(conAnuncio.nombre, 'Del día');
+    expect(conAnuncio.tipo, TipoRosario.propio);
+    expect(bloque.anuncio, isA<AnuncioDelDia>());
+    expect(bloque.avesMarias, 10);
+    expect(bloque.jaculatorias, isEmpty);
+    expect(construirPasos(rosario: conAnuncio, oraciones: biblioteca.mapaOraciones), hasLength(65));
+
+    final sinAnuncio = await biblioteca.crearRosarioEnBlanco('Sin anuncio', anunciarMisteriosDelDia: false);
+    expect((sinAnuncio.partes.single as BloqueMisterios).anuncio, isA<SinAnuncio>());
+    expect(construirPasos(rosario: sinAnuncio, oraciones: biblioteca.mapaOraciones), hasLength(60));
+    expect(almacen.datos.rosarios.map((r) => r.id), [conAnuncio.id, sinAnuncio.id]);
+    expect(() => conAnuncio.partes.add(bloque), throwsUnsupportedError);
+  });
 }
