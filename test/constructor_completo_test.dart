@@ -22,17 +22,17 @@ void main() {
     await tester.enterText(find.byType(TextField), 'De mi familia');
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Crear'));
-    await tocar(tester, find.text('Agregar parte'));
-    await tester.enterText(find.byType(TextField), 'Inicio');
+    await tocar(tester, find.text('Agregar oraciones'));
+    await tester.enterText(find.byType(TextFormField).first, 'Inicio');
     await tester.pumpAndSettle();
-    await tocar(tester, find.text('Agregar'));
     await tocar(tester, find.text('Agregar oración'));
-    await tester.enterText(find.byType(TextField), 'gloria');
+    await tester.enterText(find.byType(TextField).first, 'gloria');
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Gloria'));
+    await tocar(tester, find.text('Guardar'));
     await tocar(tester, find.text('Rezar'));
 
-    expect(find.text('Inicio · 1 de 1'), findsOneWidget);
+    expect(find.text('Inicio · 1\u00A0de\u00A01'), findsOneWidget);
     expect(find.text('Gloria'), findsOneWidget);
     await tocar(tester, find.text('Terminar Rosario'));
     expect(find.text('Comenzar a Rezar'), findsOneWidget);

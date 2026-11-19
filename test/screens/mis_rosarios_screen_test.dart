@@ -49,7 +49,7 @@ void main() {
     await tester.tap(find.text('Crear'));
     await tester.pumpAndSettle();
     expect(biblioteca.rosariosPropios.single.nombre, 'De mi familia');
-    expect(find.text('Agregar parte'), findsOneWidget);
+    expect(find.text('Agregar misterios'), findsOneWidget);
   });
 
   testWidgets('crear desde el tradicional hace una copia editable', (tester) async {

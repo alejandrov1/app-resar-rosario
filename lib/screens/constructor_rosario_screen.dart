@@ -6,14 +6,13 @@ import '../logic/rosario_session.dart';
 import '../models/oracion.dart';
 import '../models/rosario.dart';
 import '../services/biblioteca_service.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/camino_cuentas.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
-import '../widgets/selector_numero.dart';
-import 'editor_parte_screen.dart';
-import 'mis_oraciones_screen.dart';
-import 'oracion_form_screen.dart';
+import 'editor_bloque_screen.dart';
+import 'editor_parte_libre_screen.dart';
 
 /// Empieza a rezar [rosario] y regresa a la pantalla principal, que muestra el rezo.
 void rezarRosario(BuildContext context, Rosario rosario) {
@@ -22,7 +21,9 @@ void rezarRosario(BuildContext context, Rosario rosario) {
   Navigator.of(context).popUntil((ruta) => ruta.isFirst);
 }
 
-/// Un rosario como camino de cuentas. Los protegidos se ven sin poder editarse.
+enum _AccionParte { subir, bajar, duplicar, eliminar }
+
+/// Un rosario como tarjetas en orden, unidas por un camino de cuentas. Los protegidos se ven sin poder editarse.
 class ConstructorRosarioScreen extends StatefulWidget {
   const ConstructorRosarioScreen({super.key, required this.rosarioId});
 
@@ -33,14 +34,29 @@ class ConstructorRosarioScreen extends StatefulWidget {
 }
 
 class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
-  final Set<String> _abiertas = {};
+  /// Hay un editor, un diálogo o un guardado en curso: un segundo toque no lo repite.
+  bool _ocupado = false;
+
+  Future<void> _unaVez(Future<void> Function() accion) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      await accion();
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  /// El rosario tal como está guardado ahora: mientras un editor estuvo abierto pudo cambiar (por ejemplo, con
+  /// "Deshacer").
+  Rosario? _actual() => context.read<BibliotecaService>().rosarioPorId(widget.rosarioId);
 
   /// Guarda el cambio. Con [aviso], ofrece deshacerlo.
   Future<void> _aplicar(Rosario anterior, Rosario nuevo, {String? aviso}) async {
     final biblioteca = context.read<BibliotecaService>();
     final mensajero = ScaffoldMessenger.of(context);
     await biblioteca.guardarRosario(nuevo);
-    if (aviso == null) return;
+    if (aviso == null || !mounted) return;
     mensajero
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -50,75 +66,72 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
       ));
   }
 
-  Future<void> _renombrar(Rosario r) async {
-    final nombre = await pedirNombre(context, titulo: 'Nombre del rosario', inicial: r.nombre);
-    if (nombre == null || !mounted) return;
-    await _aplicar(r, r.copyWith(nombre: nombre));
-  }
+  Future<void> _renombrar() => _unaVez(() async {
+        final inicial = _actual()?.nombre ?? '';
+        final nombre = await pedirNombre(context, titulo: 'Nombre del rosario', inicial: inicial);
+        if (nombre == null || !mounted) return;
+        final actual = _actual();
+        if (actual == null) return;
+        await _aplicar(actual, actual.copyWith(nombre: nombre));
+      });
 
-  Future<void> _agregarParte(Rosario r) async {
-    final biblioteca = context.read<BibliotecaService>();
-    final nombre = await pedirNombre(context, titulo: 'Nueva parte', accion: 'Agregar');
-    if (nombre == null || !mounted) return;
-    final parte = ParteLibre(
-      id: biblioteca.nuevoId(),
-      nombre: nombre,
-      elementos: const [],
-      misterios: const SinMisterios(),
-    );
-    setState(() => _abiertas.add(parte.id));
-    await _aplicar(r, agregarParte(r, parte));
-  }
+  /// Abre el editor de una parte nueva; la parte se agrega solo si se guarda.
+  Future<void> _agregar(Future<ParteRosario?> Function(BibliotecaService biblioteca) abrirEditor) => _unaVez(() async {
+        final parte = await abrirEditor(context.read<BibliotecaService>());
+        if (parte == null || !mounted) return;
+        final actual = _actual();
+        if (actual == null) return;
+        await _aplicar(actual, agregarParte(actual, parte));
+      });
 
-  Future<void> _agregarOracion(Rosario r, ParteLibre parte) async {
-    final biblioteca = context.read<BibliotecaService>();
-    final oracion = await MisOracionesScreen.elegirOracion(context);
-    if (oracion == null || !mounted) return;
-    final elemento = ElementoParte(id: biblioteca.nuevoId(), oracionId: oracion.id);
-    await _aplicar(r, reemplazarParte(r, agregarElemento(parte, elemento)));
-  }
+  Future<void> _agregarMisterios() => _agregar(
+        (biblioteca) => EditorBloqueScreen.abrir(context, BloqueMisterios(id: biblioteca.nuevoId()), nuevo: true),
+      );
 
-  Future<void> _duplicarParte(Rosario r, ParteRosario parte) async {
-    final copia = context.read<BibliotecaService>().copiarParte(parte);
-    final indice = r.partes.indexWhere((p) => p.id == parte.id);
-    await _aplicar(r, moverParte(agregarParte(r, copia), r.partes.length, indice + 1));
-  }
-
-  Future<void> _cambiarVeces(Rosario r, ParteLibre parte, ElementoParte elemento, String titulo) async {
-    var veces = elemento.veces;
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => StatefulBuilder(
-        builder: (dialogo, actualizar) => AlertDialog(
-          scrollable: true,
-          title: Text(titulo),
-          content: SelectorNumero(
-            valor: veces,
-            minimo: 1,
-            maximo: LimitesBiblioteca.veces,
-            etiqueta: 'Veces seguidas',
-            onCambio: (valor) => actualizar(() => veces = valor),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Guardar')),
-          ],
+  Future<void> _agregarOraciones() => _agregar(
+        (biblioteca) => EditorParteLibreScreen.abrir(
+          context,
+          ParteLibre(id: biblioteca.nuevoId(), nombre: '', elementos: const [], misterios: const SinMisterios()),
+          nueva: true,
         ),
-      ),
-    );
-    if (!mounted) return;
-    if (confirmado ?? false) await _aplicar(r, reemplazarParte(r, cambiarVeces(parte, elemento.id, veces)));
-  }
+      );
 
-  Future<void> _crearMiVersion(Rosario r) async {
-    final biblioteca = context.read<BibliotecaService>();
-    final navegador = Navigator.of(context);
-    final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', inicial: r.nombre, accion: 'Crear');
-    if (nombre == null) return;
-    final copia = await biblioteca.crearRosario(nombre, base: r);
-    if (!mounted) return;
-    navegador.pushReplacement(MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: copia.id)));
-  }
+  Future<void> _editar(ParteRosario parte) => _unaVez(() async {
+        final Future<ParteRosario?> abierto = switch (parte) {
+          BloqueMisterios() => EditorBloqueScreen.abrir(context, parte),
+          ParteLibre() => EditorParteLibreScreen.abrir(context, parte),
+        };
+        final editada = await abierto;
+        if (editada == null || !mounted) return;
+        final actual = _actual();
+        if (actual == null) return;
+        await _aplicar(actual, reemplazarParte(actual, editada));
+      });
+
+  Future<void> _alElegir(Rosario r, int i, _AccionParte accion) => _unaVez(() async {
+        final biblioteca = context.read<BibliotecaService>();
+        final parte = r.partes[i];
+        switch (accion) {
+          case _AccionParte.subir:
+            await _aplicar(r, moverParte(r, i, i - 1));
+          case _AccionParte.bajar:
+            await _aplicar(r, moverParte(r, i, i + 1));
+          case _AccionParte.duplicar:
+            await _aplicar(r, insertarDespues(r, parte.id, biblioteca.copiarParte(parte)));
+          case _AccionParte.eliminar:
+            await _aplicar(r, quitarParte(r, parte.id), aviso: 'Se eliminó "${parte.nombre}"');
+        }
+      });
+
+  Future<void> _crearMiVersion(Rosario r) => _unaVez(() async {
+        final biblioteca = context.read<BibliotecaService>();
+        final navegador = Navigator.of(context);
+        final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', inicial: r.nombre, accion: 'Crear');
+        if (nombre == null || !mounted) return;
+        final copia = await biblioteca.crearRosario(nombre, base: r);
+        if (!mounted) return;
+        navegador.pushReplacement(MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: copia.id)));
+      });
 
   /// Con [motivo], el botón está desactivado y al tocarlo un tooltip dice por qué (aunque el aviso de la lista
   /// haya quedado fuera de la pantalla).
@@ -155,20 +168,43 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     final motivo = motivoParaNoRezar(rosario, oraciones);
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
     final partes = rosario.partes;
-    final textos = Theme.of(context).textTheme;
-    final esquema = Theme.of(context).colorScheme;
+    final lleno = partes.length >= LimitesBiblioteca.partes;
+    final relleno = EdgeInsets.fromLTRB(
+      AppTokens.espacioM + margen,
+      AppTokens.espacioM,
+      AppTokens.espacioM + margen,
+      AppTokens.entreTarjetas + MediaQuery.paddingOf(context).bottom,
+    );
+
+    // Cada tarjeta, menos la primera, cuelga de la anterior por un tramo del camino.
+    Widget tarjeta(int i) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (i > 0) const EnlaceCuentas(),
+            _TarjetaParte(
+              parte: partes[i],
+              indice: i,
+              total: partes.length,
+              resumen: resumenParte(partes[i], oraciones),
+              editable: editable,
+              puedeDuplicar: !lleno,
+              onEditar: () => _editar(partes[i]),
+              onAccion: (accion) => _alElegir(rosario, i, accion),
+            ),
+          ],
+        );
+
+    final aviso = motivo == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.espacioM),
+            child: Text(motivo, textAlign: TextAlign.center, style: AppTheme.resumen(context)),
+          );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(rosario.nombre),
-        actions: [
-          if (editable)
-            IconButton(
-              onPressed: () => _renombrar(rosario),
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Cambiar nombre',
-            ),
-        ],
+        title: editable ? _TituloEditable(nombre: rosario.nombre, onTap: _renombrar) : Text(rosario.nombre),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -195,246 +231,175 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
           ),
         ),
       ),
-      body: ReorderableListView.builder(
-        buildDefaultDragHandles: false,
-        header: motivo == null
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(bottom: AppTokens.espacioM),
-                child: Text(
-                  motivo,
-                  textAlign: TextAlign.center,
-                  style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
-                ),
+      body: editable
+          ? ReorderableListView.builder(
+              buildDefaultDragHandles: false,
+              padding: relleno,
+              header: aviso,
+              footer: _Agregar(lleno: lleno, onMisterios: _agregarMisterios, onOraciones: _agregarOraciones),
+              itemCount: partes.length,
+              onReorderItem: (desde, hasta) => _aplicar(rosario, moverParte(rosario, desde, hasta)),
+              // Mantener presionada la tarjeta la arrastra; el asa y el menú son las otras dos formas.
+              itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
+                key: ValueKey(partes[i].id),
+                index: i,
+                child: tarjeta(i),
               ),
-        padding: EdgeInsets.fromLTRB(
-          AppTokens.espacioM + margen,
-          AppTokens.espacioM,
-          AppTokens.espacioM + margen,
-          AppTokens.espacioM + MediaQuery.paddingOf(context).bottom,
-        ),
-        itemCount: partes.length,
-        onReorderItem: (desde, hasta) {
-          if (editable) _aplicar(rosario, moverParte(rosario, desde, hasta));
-        },
-        footer: editable && partes.length < LimitesBiblioteca.partes
-            ? TramoCamino(
-                primero: partes.isEmpty,
-                ultimo: true,
-                hueco: true,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppTokens.espacioM),
-                    child: OutlinedButton.icon(
-                      onPressed: () => _agregarParte(rosario),
-                      icon: const Icon(Icons.add),
-                      label: const EtiquetaBoton('Agregar parte'),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-        itemBuilder: (context, i) {
-          final parte = partes[i];
-          // Puente hasta el constructor de tarjetas: un bloque se ve como la parte libre que reza y no se edita.
-          final libre = switch (parte) {
-            ParteLibre() => parte,
-            BloqueMisterios() => expandirBloque(parte),
-          };
-          return TramoCamino(
-            key: ValueKey(parte.id),
-            primero: i == 0,
-            ultimo: !editable && i == partes.length - 1,
-            repite: libre.misterios.vueltas > 1,
-            child: _TarjetaParte(
-              parte: libre,
-              indice: i,
-              total: partes.length,
-              editable: editable && parte is ParteLibre,
-              abierta: _abiertas.contains(parte.id),
-              oraciones: oraciones,
-              onAlternar: () => setState(
-                () => _abiertas.contains(parte.id) ? _abiertas.remove(parte.id) : _abiertas.add(parte.id),
-              ),
-              onCambiarParte: (nueva, {aviso}) => _aplicar(rosario, reemplazarParte(rosario, nueva), aviso: aviso),
-              onMover: (destino) => _aplicar(rosario, moverParte(rosario, i, destino)),
-              onDuplicar: () => _duplicarParte(rosario, parte),
-              onEliminar: () => _aplicar(rosario, quitarParte(rosario, parte.id), aviso: 'Se eliminó "${parte.nombre}"'),
-              onAgregarOracion: () => _agregarOracion(rosario, libre),
-              onEditar: () async {
-                final editada = await EditorParteScreen.abrir(context, libre);
-                if (editada != null && mounted) await _aplicar(rosario, reemplazarParte(rosario, editada));
-              },
-              onCambiarVeces: (elemento, titulo) => _cambiarVeces(rosario, libre, elemento, titulo),
+            )
+          : ListView(
+              padding: relleno,
+              children: [
+                ?aviso,
+                for (var i = 0; i < partes.length; i++) tarjeta(i),
+              ],
             ),
-          );
-        },
+    );
+  }
+}
+
+/// El nombre del rosario en la barra: tocarlo permite cambiarlo.
+class _TituloEditable extends StatelessWidget {
+  const _TituloEditable({required this.nombre, required this.onTap});
+
+  final String nombre;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '$nombre. Cambiar nombre',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radioS),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppTokens.botonNormal),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: AppTokens.espacioS),
+              const Icon(Icons.edit_outlined, size: 20),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-enum _AccionElemento { ver, editar, subir, bajar, veces, quitar }
-
+/// Una parte del rosario: su nombre, lo que reza en palabras y, si se puede editar, sus acciones.
 class _TarjetaParte extends StatelessWidget {
   const _TarjetaParte({
     required this.parte,
     required this.indice,
     required this.total,
+    required this.resumen,
     required this.editable,
-    required this.abierta,
-    required this.oraciones,
-    required this.onAlternar,
-    required this.onCambiarParte,
-    required this.onMover,
-    required this.onDuplicar,
-    required this.onEliminar,
-    required this.onAgregarOracion,
+    required this.puedeDuplicar,
     required this.onEditar,
-    required this.onCambiarVeces,
+    required this.onAccion,
   });
 
-  final ParteLibre parte;
+  final ParteRosario parte;
   final int indice;
   final int total;
+  final String resumen;
   final bool editable;
-  final bool abierta;
-  final Map<String, Oracion> oraciones;
-  final VoidCallback onAlternar;
-  final void Function(ParteLibre nueva, {String? aviso}) onCambiarParte;
-  final ValueChanged<int> onMover;
-  final VoidCallback onDuplicar;
-  final VoidCallback onEliminar;
-  final VoidCallback onAgregarOracion;
+  final bool puedeDuplicar;
   final VoidCallback onEditar;
-  final void Function(ElementoParte elemento, String titulo) onCambiarVeces;
-
-  String get _resumen {
-    final n = parte.elementos.length;
-    final oracionesTexto = n == 1 ? '1 oración' : '$n oraciones';
-    final vueltas = parte.misterios.vueltas;
-    return vueltas > 1 ? '$oracionesTexto, $vueltas vueltas' : oracionesTexto;
-  }
-
-  Widget _asa(int index) => ReorderableDragStartListener(
-        index: index,
-        child: const ExcludeSemantics(
-          child: SizedBox.square(dimension: AppTokens.botonNormal, child: Icon(Icons.drag_handle)),
-        ),
-      );
+  final ValueChanged<_AccionParte> onAccion;
 
   @override
   Widget build(BuildContext context) {
-    final elementos = parte.elementos;
-    final textos = Theme.of(context).textTheme;
-    final esquema = Theme.of(context).colorScheme;
+    final posicion = 'Parte ${indice + 1}\u00A0de\u00A0$total';
     return Card(
       margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            leading: editable ? _asa(indice) : null,
-            title: Text(
-              parte.nombre,
-              style: textos.titleMedium,
-              semanticsLabel: 'Parte ${indice + 1} de $total: ${parte.nombre}',
-            ),
-            subtitle: Text(_resumen, style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant)),
-            trailing: IconButton(
-              onPressed: onAlternar,
-              icon: Icon(abierta ? Icons.expand_less : Icons.expand_more),
-              tooltip: '${abierta ? 'Cerrar' : 'Abrir'} ${parte.nombre}',
-            ),
-          ),
-          if (abierta) ...[
-            Divider(height: 1, color: esquema.outlineVariant),
-            ReorderableListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              itemCount: elementos.length,
-              onReorderItem: (desde, hasta) {
-                if (editable) onCambiarParte(moverElemento(parte, desde, hasta));
-              },
-              itemBuilder: (context, i) {
-                final elemento = elementos[i];
-                final oracion = oraciones[elemento.oracionId];
-                final titulo = oracion?.titulo ?? 'Oración no disponible';
-                return ListTile(
-                  key: ValueKey(elemento.id),
-                  leading: editable ? _asa(i) : null,
-                  title: Text(titulo),
-                  subtitle: Text(elemento.veces == 1 ? '1 vez' : '${elemento.veces} veces'),
-                  trailing: editable
-                      ? PopupMenuButton<_AccionElemento>(
-                          tooltip: 'Opciones de $titulo',
-                          onSelected: (accion) {
-                            switch (accion) {
-                              case _AccionElemento.ver:
-                                Navigator.of(context).push(MaterialPageRoute<void>(
-                                  builder: (_) => OracionDetalleScreen(oracionId: elemento.oracionId),
-                                ));
-                              case _AccionElemento.editar:
-                                OracionFormScreen.abrir(context, oracion: oracion);
-                              case _AccionElemento.subir:
-                                onCambiarParte(moverElemento(parte, i, i - 1));
-                              case _AccionElemento.bajar:
-                                onCambiarParte(moverElemento(parte, i, i + 1));
-                              case _AccionElemento.veces:
-                                onCambiarVeces(elemento, titulo);
-                              case _AccionElemento.quitar:
-                                onCambiarParte(quitarElemento(parte, elemento.id), aviso: 'Se quitó "$titulo"');
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            if (oracion != null) const PopupMenuItem(value: _AccionElemento.ver, child: Text('Ver')),
-                            if (oracion != null && !oracion.esDeLaApp)
-                              const PopupMenuItem(value: _AccionElemento.editar, child: Text('Editar')),
-                            if (i > 0) const PopupMenuItem(value: _AccionElemento.subir, child: Text('Mover arriba')),
-                            if (i < elementos.length - 1)
-                              const PopupMenuItem(value: _AccionElemento.bajar, child: Text('Mover abajo')),
-                            const PopupMenuItem(value: _AccionElemento.veces, child: Text('Cambiar veces')),
-                            const PopupMenuItem(value: _AccionElemento.quitar, child: Text('Quitar')),
-                          ],
-                        )
-                      : null,
-                );
-              },
-            ),
-            if (editable)
-              Padding(
-                padding: const EdgeInsets.all(AppTokens.espacioS),
-                child: Wrap(
-                  spacing: AppTokens.espacioXS,
-                  runSpacing: AppTokens.espacioXS,
-                  children: [
-                    if (elementos.length < LimitesBiblioteca.elementos)
-                      FilledButton.tonalIcon(
-                        onPressed: onAgregarOracion,
-                        icon: const Icon(Icons.add),
-                        label: const EtiquetaBoton('Agregar oración'),
-                      ),
-                    TextButton(onPressed: onEditar, child: const EtiquetaBoton('Editar parte')),
-                    if (indice > 0)
-                      TextButton(onPressed: () => onMover(indice - 1), child: const EtiquetaBoton('Mover arriba')),
-                    if (indice < total - 1)
-                      TextButton(onPressed: () => onMover(indice + 1), child: const EtiquetaBoton('Mover abajo')),
-                    if (total < LimitesBiblioteca.partes)
-                      TextButton(onPressed: onDuplicar, child: const EtiquetaBoton('Duplicar parte')),
-                    TextButton(
-                      onPressed: onEliminar,
-                      style: TextButton.styleFrom(foregroundColor: esquema.error),
-                      child: const EtiquetaBoton('Eliminar parte'),
+      child: Padding(
+        padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (editable)
+                  ReorderableDragStartListener(
+                    index: indice,
+                    child: const ExcludeSemantics(
+                      child: SizedBox.square(dimension: AppTokens.botonNormal, child: Icon(Icons.drag_indicator)),
                     ),
-                  ],
+                  ),
+                Expanded(
+                  child: Text(parte.nombre, style: AppTheme.tituloTarjeta(context), semanticsLabel: '$posicion: ${parte.nombre}'),
+                ),
+                if (editable)
+                  PopupMenuButton<_AccionParte>(
+                    tooltip: 'Opciones de ${parte.nombre}',
+                    onSelected: onAccion,
+                    itemBuilder: (_) => [
+                      if (indice > 0) const PopupMenuItem(value: _AccionParte.subir, child: Text('Mover arriba')),
+                      if (indice < total - 1) const PopupMenuItem(value: _AccionParte.bajar, child: Text('Mover abajo')),
+                      if (puedeDuplicar) const PopupMenuItem(value: _AccionParte.duplicar, child: Text('Duplicar')),
+                      const PopupMenuItem(value: _AccionParte.eliminar, child: Text('Eliminar')),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.espacioS),
+            Text(resumen, style: AppTheme.resumen(context)),
+            if (editable) ...[
+              const SizedBox(height: AppTokens.espacioS),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: 'Editar ${parte.nombre}',
+                  onTap: onEditar,
+                  excludeSemantics: true,
+                  child: TextButton.icon(
+                    onPressed: onEditar,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const EtiquetaBoton('Editar'),
+                  ),
                 ),
               ),
+            ],
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// Al final de la lista: agregar un bloque de misterios o una parte de oraciones.
+class _Agregar extends StatelessWidget {
+  const _Agregar({required this.lleno, required this.onMisterios, required this.onOraciones});
+
+  final bool lleno;
+  final VoidCallback onMisterios;
+  final VoidCallback onOraciones;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTokens.entreTarjetas),
+      child: lleno
+          ? Text(
+              'Llegaste al máximo de ${LimitesBiblioteca.partes} partes. Para agregar otra, elimina alguna.',
+              style: AppTheme.resumen(context),
+            )
+          : Wrap(
+              spacing: AppTokens.espacioS,
+              runSpacing: AppTokens.espacioS,
+              children: [
+                OutlinedButton.icon(onPressed: onMisterios, icon: const Icon(Icons.add), label: const EtiquetaBoton('Agregar misterios')),
+                OutlinedButton.icon(onPressed: onOraciones, icon: const Icon(Icons.add), label: const EtiquetaBoton('Agregar oraciones')),
+              ],
+            ),
     );
   }
 }

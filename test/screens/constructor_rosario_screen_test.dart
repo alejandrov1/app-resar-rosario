@@ -1,16 +1,19 @@
+import 'package:app_resar_rosario/data/plantillas_rosario.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
-import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
-import 'package:app_resar_rosario/screens/oracion_form_screen.dart';
+import 'package:app_resar_rosario/screens/editor_bloque_screen.dart';
+import 'package:app_resar_rosario/screens/editor_parte_libre_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/widgets/camino_cuentas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/recorridos_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,191 +36,281 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<Rosario> conUnaParte() async {
-    final r = await biblioteca.crearRosario('De mi familia');
-    final con = r.copyWith(partes: [
-      ParteLibre(
-        id: 'p1',
-        nombre: 'Inicio',
-        elementos: [
-          ElementoParte(id: 'e1', oracionId: idDeApp('gloria')),
-          ElementoParte(id: 'e2', oracionId: idDeApp('avemaria'), veces: 10),
-        ],
+  ParteLibre libre(String id, String nombre, [List<ElementoParte>? elementos]) => ParteLibre(
+        id: id,
+        nombre: nombre,
+        elementos: elementos ?? [ElementoParte(id: 'e-$id', oracionId: idDeApp('gloria'))],
         misterios: const SinMisterios(),
-      ),
-    ]);
+      );
+
+  Future<Rosario> conPartes(List<ParteRosario> partes) async {
+    final r = await biblioteca.crearRosario('De mi familia');
+    final con = r.copyWith(partes: partes);
     await biblioteca.guardarRosario(con);
     return con;
   }
 
-  testWidgets('un rosario vacío explica qué falta y no deja rezar', (tester) async {
+  Future<Rosario> conDosPartes() => conPartes([libre('p1', 'Inicio'), libre('p2', 'Final')]);
+
+  List<String> nombresGuardados(String id) => [for (final p in biblioteca.rosarioPorId(id)!.partes) p.nombre];
+
+  testWidgets('cada parte es una tarjeta con su nombre y lo que reza en palabras', (tester) async {
+    final r = await conPartes([
+      libre('p1', 'Inicio', [
+        ElementoParte(id: 'e1', oracionId: idDeApp('gloria')),
+        ElementoParte(id: 'e2', oracionId: idDeApp('avemaria'), veces: 10),
+      ]),
+      BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), jaculatorias: [idDeApp('oh_jesus')]),
+    ]);
+    await mostrar(tester, r.id);
+    expect(find.text('Inicio'), findsOneWidget);
+    expect(find.text('Gloria, Ave María (10 veces)'), findsOneWidget);
+    expect(find.text('Misterios del día'), findsOneWidget);
+    expect(find.text('5 misterios · Padre Nuestro, 10 Ave Marías y Gloria · Jaculatorias: Oh, Jesús mío'), findsOneWidget);
+    expect(find.text('Editar'), findsNWidgets(2));
+  });
+
+  testWidgets('las tarjetas van unidas por un camino que el lector de pantalla no anuncia', (tester) async {
+    final r = await conPartes([libre('p1', 'Inicio'), libre('p2', 'Medio'), libre('p3', 'Final')]);
+    await mostrar(tester, r.id);
+    expect(find.byType(EnlaceCuentas), findsNWidgets(2));
+    expect(find.descendant(of: find.byType(EnlaceCuentas), matching: find.byType(ExcludeSemantics)), findsNWidgets(2));
+  });
+
+  testWidgets('el lector de pantalla anuncia la posición de cada tarjeta', (tester) async {
+    final r = await conDosPartes();
+    final semantica = tester.ensureSemantics();
+    try {
+      await mostrar(tester, r.id);
+      expect(find.bySemanticsLabel(RegExp('Parte 1\u00A0de\u00A02: Inicio')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Parte 2\u00A0de\u00A02: Final')), findsOneWidget);
+    } finally {
+      semantica.dispose();
+    }
+  });
+
+  testWidgets('Editar de una parte libre abre su editor y guarda lo que cambia', (tester) async {
+    final r = await conPartes([libre('p1', 'Inicio')]);
+    await mostrar(tester, r.id);
+    await tocar(tester, find.text('Editar'));
+    expect(find.byType(EditorParteLibreScreen), findsOneWidget);
+    await tocar(tester, find.descendant(of: find.byKey(const ValueKey('repetir')), matching: find.byTooltip('Más')));
+    await tocar(tester, find.text('Guardar'));
+    expect(((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).misterios as SinMisterios).vueltas, 2);
+    expect(find.text('Gloria · Se repite 2 veces'), findsOneWidget);
+  });
+
+  testWidgets('Editar de un bloque abre el editor de misterios', (tester) async {
+    final r = await conPartes([BloqueMisterios(id: 'b')]);
+    await mostrar(tester, r.id);
+    expect(find.text('Misterios'), findsOneWidget);
+    await tocar(tester, find.text('Editar'));
+    expect(find.byType(EditorBloqueScreen), findsOneWidget);
+    await tocar(tester, find.text('Los del día'));
+    await tocar(tester, find.text('Guardar'));
+    expect((biblioteca.rosarioPorId(r.id)!.partes.single as BloqueMisterios).anuncio, isA<AnuncioDelDia>());
+    expect(find.text('Misterios del día'), findsOneWidget);
+  });
+
+  testWidgets('Editar se activa con el lector de pantalla', (tester) async {
+    final r = await conPartes([libre('p1', 'Inicio')]);
+    final semantica = tester.ensureSemantics();
+    try {
+      await mostrar(tester, r.id);
+      tester.semantics.tap(find.semantics.byLabel('Editar Inicio'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditorParteLibreScreen), findsOneWidget);
+    } finally {
+      semantica.dispose();
+    }
+  });
+
+  testWidgets('Agregar oraciones crea la parte solo al guardar', (tester) async {
     final r = await biblioteca.crearRosario('Nuevo');
     await mostrar(tester, r.id);
-    expect(find.text('Agrega al menos una oración para poder rezar.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Rezar')).onPressed, isNull);
+    await tocar(tester, find.text('Agregar oraciones'));
+    expect(find.byType(EditorParteLibreScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(biblioteca.rosarioPorId(r.id)!.partes, isEmpty);
+    await tocar(tester, find.text('Agregar oraciones'));
+    await tester.enterText(find.byType(TextFormField).first, 'Oraciones de la mañana');
+    await tocar(tester, find.text('Guardar'));
+    expect(nombresGuardados(r.id), ['Oraciones de la mañana']);
+    expect(find.text('Oraciones de la mañana'), findsOneWidget);
   });
 
-  testWidgets('agregar una parte la guarda y la deja abierta', (tester) async {
+  testWidgets('Agregar misterios agrega un bloque de 5 misterios', (tester) async {
     final r = await biblioteca.crearRosario('Nuevo');
     await mostrar(tester, r.id);
-    await tester.tap(find.text('Agregar parte'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Oraciones de la mañana');
-    await tester.tap(find.text('Agregar'));
-    await tester.pumpAndSettle();
-    expect(biblioteca.rosarioPorId(r.id)!.partes.single.nombre, 'Oraciones de la mañana');
-    expect(find.text('Agregar oración'), findsOneWidget);
+    await tocar(tester, find.text('Agregar misterios'));
+    expect(find.byType(EditorBloqueScreen), findsOneWidget);
+    await tocar(tester, find.text('Guardar'));
+    final bloque = biblioteca.rosarioPorId(r.id)!.partes.single as BloqueMisterios;
+    expect(bloque.avesMarias, 10);
+    expect(bloque.anuncio, isA<SinAnuncio>());
   });
 
-  testWidgets('abrir una parte muestra sus oraciones y sus veces', (tester) async {
-    final r = await conUnaParte();
+  testWidgets('al llegar a 30 partes ya no se agregan más y se explica', (tester) async {
+    final r = await conPartes([for (var i = 0; i < LimitesBiblioteca.partes; i++) libre('p$i', 'Parte $i')]);
     await mostrar(tester, r.id);
-    expect(find.text('Ave María'), findsNothing);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
+    await tocar(tester, find.byTooltip('Opciones de Parte 0'));
+    expect(find.text('Duplicar'), findsNothing);
+    expect(find.text('Eliminar'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Eliminar'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('Ave María'), findsOneWidget);
-    expect(find.text('10 veces'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Llegaste al máximo de 30 partes'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Agregar misterios'), findsNothing);
+    expect(find.text('Agregar oraciones'), findsNothing);
   });
 
-  testWidgets('mover una oración con el menú cambia el orden', (tester) async {
-    final r = await conUnaParte();
+  testWidgets('eliminar una parte se puede deshacer', (tester) async {
+    final r = await conDosPartes();
     await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Ave María'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mover arriba'));
-    await tester.pumpAndSettle();
-    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos.first.id, 'e2');
-  });
-
-  testWidgets('cambiar las veces de una oración', (tester) async {
-    final r = await conUnaParte();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Gloria'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cambiar veces'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Más'));
-    await tester.pump();
-    await tester.tap(find.text('Guardar'));
-    await tester.pumpAndSettle();
-    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos.first.veces, 2);
-  });
-
-  testWidgets('quitar una oración se puede deshacer', (tester) async {
-    final r = await conUnaParte();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Gloria'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quitar'));
-    await tester.pumpAndSettle();
-    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, hasLength(1));
-    await tester.tap(find.text('Deshacer'));
-    await tester.pumpAndSettle();
-    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).elementos, hasLength(2));
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    await tocar(tester, find.text('Eliminar'));
+    expect(nombresGuardados(r.id), ['Final']);
+    await tocar(tester, find.text('Deshacer'));
+    expect(nombresGuardados(r.id), ['Inicio', 'Final']);
   });
 
   testWidgets('el aviso de Deshacer desaparece solo', (tester) async {
-    final r = await conUnaParte();
+    final r = await conDosPartes();
     await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Gloria'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quitar'));
-    await tester.pumpAndSettle();
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    await tocar(tester, find.text('Eliminar'));
     expect(find.text('Deshacer'), findsOneWidget);
     await tester.pump(const Duration(seconds: 12));
     await tester.pumpAndSettle();
     expect(find.text('Deshacer'), findsNothing);
   });
 
-  testWidgets('el Rosario tradicional es de solo lectura', (tester) async {
-    await mostrar(tester, rosarioTradicional.id);
-    expect(find.text('Agregar parte'), findsNothing);
-    expect(find.byTooltip('Cambiar nombre'), findsNothing);
-    expect(find.text('Crear mi versión'), findsOneWidget);
-    await tester.tap(find.byTooltip('Abrir Oraciones iniciales'));
+  testWidgets('duplicar una parte pone la copia justo después, con identificadores nuevos', (tester) async {
+    final r = await conPartes([libre('p1', 'Inicio'), BloqueMisterios(id: 'b', avesMarias: 7), libre('p2', 'Final')]);
+    await mostrar(tester, r.id);
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    await tocar(tester, find.text('Duplicar'));
+    expect(nombresGuardados(r.id), ['Inicio', 'Inicio', 'Misterios', 'Final']);
+    final partes = biblioteca.rosarioPorId(r.id)!.partes;
+    expect(partes[1].id, isNot('p1'));
+    expect((partes[1] as ParteLibre).elementos.single.id, isNot('e-p1'));
+    await tocar(tester, find.byTooltip('Opciones de Misterios'));
+    await tocar(tester, find.text('Duplicar'));
+    final copia = biblioteca.rosarioPorId(r.id)!.partes[3] as BloqueMisterios;
+    expect(copia.id, isNot('b'));
+    expect(copia.avesMarias, 7);
+  });
+
+  testWidgets('mover una parte con el menú', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    expect(find.text('Mover arriba'), findsNothing);
+    await tocar(tester, find.text('Mover abajo'));
+    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
+  });
+
+  testWidgets('arrastrar el asa de una parte la cambia de lugar', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tester.drag(find.byIcon(Icons.drag_indicator).first, const Offset(0, 400));
     await tester.pumpAndSettle();
-    expect(find.text('Señal de la Cruz'), findsOneWidget);
-    expect(find.text('Agregar oración'), findsNothing);
-    expect(find.byTooltip('Opciones de Señal de la Cruz'), findsNothing);
+    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
+  });
+
+  testWidgets('el asa de arrastre mide 48 dp', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    // `byType` no incluye a ReorderableDelayedDragStartListener (la tarjeta entera): solo las asas.
+    expect(tester.getSize(find.byType(ReorderableDragStartListener).first), const Size(48, 48));
+  });
+
+  testWidgets('mantener presionada una tarjeta también permite arrastrarla', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    final gesto = await tester.startGesture(tester.getCenter(find.text('Inicio')));
+    await tester.pump(const Duration(seconds: 1));
+    await gesto.moveBy(const Offset(0, 400));
+    await tester.pump();
+    await gesto.up();
+    await tester.pumpAndSettle();
+    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
+  });
+
+  testWidgets('tocar el título cambia el nombre del rosario', (tester) async {
+    final r = await conDosPartes();
+    await mostrar(tester, r.id);
+    await tocar(tester, find.text('De mi familia'));
+    expect(find.text('Nombre del rosario'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Del barrio');
+    await tocar(tester, find.text('Guardar'));
+    expect(biblioteca.rosarioPorId(r.id)!.nombre, 'Del barrio');
+    expect(find.text('Del barrio'), findsOneWidget);
+  });
+
+  testWidgets('el título se activa con el lector de pantalla', (tester) async {
+    final r = await conDosPartes();
+    final semantica = tester.ensureSemantics();
+    try {
+      await mostrar(tester, r.id);
+      tester.semantics.tap(find.semantics.byLabel('De mi familia. Cambiar nombre'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nombre del rosario'), findsOneWidget);
+    } finally {
+      semantica.dispose();
+    }
+  });
+
+  testWidgets('el Rosario tradicional se ve en tarjetas de solo lectura', (tester) async {
+    await mostrar(tester, rosarioTradicional.id);
+    expect(find.text('Oraciones iniciales'), findsOneWidget);
+    expect(find.text('Señal de la Cruz, Acto de contrición, Invocaciones'), findsOneWidget);
+    expect(
+      find.text('5 misterios · Padre Nuestro, 10 Ave Marías y Gloria · Jaculatorias: María, Madre de gracia, Sagrado Corazón, Oh, Jesús mío'),
+      findsOneWidget,
+    );
+    expect(find.text('Editar'), findsNothing);
+    expect(find.byTooltip('Opciones de Oraciones iniciales'), findsNothing);
+    expect(find.byIcon(Icons.drag_indicator), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.text('Agregar misterios'), findsNothing);
+    expect(find.text('Crear mi versión'), findsOneWidget);
+  });
+
+  testWidgets('una plantilla también se ve de solo lectura', (tester) async {
+    await mostrar(tester, plantillasRosario.first.rosario.id);
+    expect(find.text('Decenas'), findsOneWidget);
+    expect(find.text('Padre Eterno, Por su dolorosa Pasión (10 veces) · Se repite 5 veces'), findsOneWidget);
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Crear mi versión'), findsOneWidget);
+  });
+
+  testWidgets('Crear mi versión copia el rosario y abre la copia para editarla', (tester) async {
+    await mostrar(tester, rosarioTradicional.id);
+    await tocar(tester, find.text('Crear mi versión'));
+    await tocar(tester, find.text('Crear'));
+    expect(biblioteca.rosariosPropios.single.partes, hasLength(3));
+    expect(find.text('Crear mi versión'), findsNothing);
+    expect(find.text('Editar'), findsWidgets);
   });
 
   testWidgets('Rezar comienza ese rosario', (tester) async {
-    final r = await conUnaParte();
+    final r = await conPartes([
+      libre('p1', 'Inicio', [
+        ElementoParte(id: 'e1', oracionId: idDeApp('gloria')),
+        ElementoParte(id: 'e2', oracionId: idDeApp('avemaria'), veces: 10),
+      ]),
+    ]);
     await mostrar(tester, r.id);
     await tester.tap(find.text('Rezar'));
     await tester.pumpAndSettle();
     expect(sesion.enInicio, isFalse);
     expect(sesion.pasos, hasLength(11));
   });
-
-  testWidgets('Ver abre el detalle de la oración', (tester) async {
-    final r = await conUnaParte();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Gloria'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ver'));
-    await tester.pumpAndSettle();
-    final detalle = tester.widget<OracionDetalleScreen>(find.byType(OracionDetalleScreen));
-    expect(detalle.oracionId, idDeApp('gloria'));
-  });
-
-  testWidgets('Editar abre el formulario de una oración propia', (tester) async {
-    final propia = await biblioteca.guardarOracion(titulo: 'Mi intención', texto: 'Por mi familia');
-    final r = await biblioteca.crearRosario('De mi familia');
-    await biblioteca.guardarRosario(r.copyWith(partes: [
-      ParteLibre(
-        id: 'p1',
-        nombre: 'Inicio',
-        elementos: [ElementoParte(id: 'e1', oracionId: propia.id)],
-        misterios: const SinMisterios(),
-      ),
-    ]));
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Mi intención'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Editar'));
-    await tester.pumpAndSettle();
-    final formulario = tester.widget<OracionFormScreen>(find.byType(OracionFormScreen));
-    expect(formulario.oracion?.id, propia.id);
-  });
-
-  testWidgets('una oración de la app no ofrece Editar', (tester) async {
-    final r = await conUnaParte();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Opciones de Gloria'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ver'), findsOneWidget);
-    expect(find.text('Editar'), findsNothing);
-  });
-
-  Future<Rosario> conDosPartes() async {
-    final r = await biblioteca.crearRosario('De mi familia');
-    ParteLibre parte(String id, String nombre) => ParteLibre(
-          id: id,
-          nombre: nombre,
-          elementos: [ElementoParte(id: 'e-$id', oracionId: idDeApp('gloria'))],
-          misterios: const SinMisterios(),
-        );
-    final con = r.copyWith(partes: [parte('p1', 'Inicio'), parte('p2', 'Final')]);
-    await biblioteca.guardarRosario(con);
-    return con;
-  }
-
-  List<String> nombresGuardados(String id) => [for (final p in biblioteca.rosarioPorId(id)!.partes) p.nombre];
 
   testWidgets('un rosario que no existe muestra un aviso y se puede regresar', (tester) async {
     await tester.pumpWidget(envolver(
@@ -239,95 +332,20 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
   });
 
-  testWidgets('el título de la parte anuncia su posición', (tester) async {
-    final r = await conDosPartes();
-    final semantica = tester.ensureSemantics();
-    try {
-      await mostrar(tester, r.id);
-      expect(find.bySemanticsLabel(RegExp('Parte 1 de 2: Inicio')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Parte 2 de 2: Final')), findsOneWidget);
-    } finally {
-      semantica.dispose();
-    }
-  });
-
-  testWidgets('eliminar una parte se puede deshacer', (tester) async {
-    final r = await conDosPartes();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Eliminar parte'));
-    await tester.pumpAndSettle();
-    expect(nombresGuardados(r.id), ['Final']);
-    await tester.tap(find.text('Deshacer'));
-    await tester.pumpAndSettle();
-    expect(nombresGuardados(r.id), ['Inicio', 'Final']);
-  });
-
-  testWidgets('duplicar una parte pone la copia justo después', (tester) async {
-    final r = await conDosPartes();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Duplicar parte'));
-    await tester.pumpAndSettle();
-    expect(nombresGuardados(r.id), ['Inicio', 'Inicio', 'Final']);
-    final partes = biblioteca.rosarioPorId(r.id)!.partes;
-    expect(partes[1].id, isNot('p1'));
-    expect((partes[1] as ParteLibre).elementos.single.id, isNot('e-p1'));
-  });
-
-  testWidgets('mover una parte hacia abajo cambia el orden', (tester) async {
-    final r = await conDosPartes();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    expect(find.text('Mover arriba'), findsNothing);
-    await tester.tap(find.text('Mover abajo'));
-    await tester.pumpAndSettle();
-    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
-  });
-
-  testWidgets('Editar parte guarda las vueltas', (tester) async {
-    final r = await conUnaParte();
-    await mostrar(tester, r.id);
-    await tester.tap(find.byTooltip('Abrir Inicio'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Editar parte'));
-    await tester.tap(find.text('Editar parte'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Más'));
-    await tester.pump();
-    await tester.tap(find.text('Guardar'));
-    await tester.pumpAndSettle();
-    expect((biblioteca.rosarioPorId(r.id)!.partes.single as ParteLibre).misterios.vueltas, 2);
-  });
-
-  testWidgets('arrastrar el asa de una parte la cambia de lugar', (tester) async {
-    final r = await conDosPartes();
-    await mostrar(tester, r.id);
-    await tester.drag(find.byIcon(Icons.drag_handle).first, const Offset(0, 300));
-    await tester.pumpAndSettle();
-    expect(nombresGuardados(r.id), ['Final', 'Inicio']);
-  });
-
   group('el motivo de no rezar', () {
     const motivoVacio = 'Agrega al menos una oración para poder rezar.';
 
-    Future<Rosario> muyLargo() async {
-      final r = await biblioteca.crearRosario('Larguísimo');
-      final con = r.copyWith(partes: [
-        for (var i = 0; i < LimitesBiblioteca.partes; i++)
-          ParteLibre(
-            id: 'p$i',
-            nombre: 'Parte $i',
-            elementos: [ElementoParte(id: 'e$i', oracionId: idDeApp('gloria'), veces: LimitesBiblioteca.veces)],
-            misterios: const SinMisterios(),
-          ),
-      ]);
-      await biblioteca.guardarRosario(con);
-      return con;
-    }
+    Future<Rosario> muyLargo() => conPartes([
+          for (var i = 0; i < LimitesBiblioteca.partes; i++)
+            libre('p$i', 'Parte $i', [ElementoParte(id: 'e$i', oracionId: idDeApp('gloria'), veces: LimitesBiblioteca.veces)]),
+        ]);
+
+    testWidgets('un rosario vacío explica qué falta y no deja rezar', (tester) async {
+      final r = await biblioteca.crearRosario('Nuevo');
+      await mostrar(tester, r.id);
+      expect(find.text(motivoVacio), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Rezar')).onPressed, isNull);
+    });
 
     testWidgets('tocar Rezar desactivado muestra el motivo en un tooltip', (tester) async {
       final r = await biblioteca.crearRosario('Nuevo');
@@ -351,8 +369,15 @@ void main() {
       expect(motivo, findsOneWidget);
     });
 
+    testWidgets('con varios bloques largos Rezar se desactiva y explica por qué', (tester) async {
+      final r = await conPartes([BloqueMisterios(id: 'b1', avesMarias: 99), BloqueMisterios(id: 'b2', avesMarias: 99)]);
+      await mostrar(tester, r.id);
+      expect(find.textContaining('Este rosario es muy largo: tiene 1010 pasos'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Rezar')).onPressed, isNull);
+    });
+
     testWidgets('si se puede rezar, Rezar no tiene tooltip', (tester) async {
-      final r = await conUnaParte();
+      final r = await conDosPartes();
       await mostrar(tester, r.id);
       expect(
         find.ancestor(of: find.widgetWithText(FilledButton, 'Rezar'), matching: find.byType(Tooltip)),
