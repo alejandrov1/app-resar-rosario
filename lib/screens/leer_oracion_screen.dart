@@ -147,14 +147,14 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
         _estado = _Estado.eligiendo;
       });
 
-  /// Reemplaza esta pantalla por el formulario, sin perder el texto que ya se había leído.
-  void _escribirAMano() {
-    Navigator.of(context).pushReplacement<Oracion, Oracion>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => OracionFormScreen(tituloInicial: _titulo.text, textoInicial: _texto.text),
-      ),
-    );
+  /// Abre el formulario sobre esta pantalla, sin perder el texto ya leído. Si se guarda, la oración sale por aquí;
+  /// si se cancela, la persona vuelve a esta pantalla.
+  Future<void> _escribirAMano() async {
+    final navegador = Navigator.of(context);
+    final guardada = await OracionFormScreen.abrir(context, tituloInicial: _titulo.text, textoInicial: _texto.text);
+    if (guardada == null || !mounted) return;
+    _cerrando = true;
+    navegador.pop(guardada);
   }
 
   Future<void> _guardar() async {
@@ -216,7 +216,10 @@ class _LeerOracionScreenState extends State<LeerOracionScreen> {
         body: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppTokens.espacioM),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.margenFormulario,
+              vertical: AppTokens.espacioM,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: AppTokens.anchoMaximo),

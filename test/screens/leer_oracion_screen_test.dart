@@ -132,7 +132,7 @@ void main() {
     expect(find.text('¿Descartar los cambios?'), findsOneWidget);
   });
 
-  testWidgets('sin texto ofrece escribir a mano y conserva la pantalla de la oración', (tester) async {
+  testWidgets('sin texto ofrece escribir a mano y abre el formulario sobre la pantalla', (tester) async {
     lector.bloques = const [];
     await abrir(tester);
     await tester.tap(find.text('Tomar foto'));
@@ -140,7 +140,39 @@ void main() {
     await tester.tap(find.text('Escribir a mano'));
     await tester.pumpAndSettle();
     expect(find.byType(OracionFormScreen), findsOneWidget);
+  });
+
+  testWidgets('escribir a mano y guardar devuelve la oración a quien abrió la pantalla', (tester) async {
+    lector.bloques = const [];
+    await abrir(tester);
+    await tester.tap(find.text('Tomar foto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escribir a mano'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Mi oración');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Texto a mano');
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
     expect(find.byType(LeerOracionScreen), findsNothing);
+    expect(find.byType(OracionFormScreen), findsNothing);
+    expect(resultados.single, isNotNull);
+    expect(resultados.single!.titulo, 'Mi oración');
+    expect(biblioteca.oracionesPropias.single.texto, 'Texto a mano');
+  });
+
+  testWidgets('cancelar el formulario a mano regresa a la lectura sin cerrarla', (tester) async {
+    lector.bloques = const [];
+    await abrir(tester);
+    await tester.tap(find.text('Tomar foto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escribir a mano'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OracionFormScreen), findsNothing);
+    expect(find.byType(LeerOracionScreen), findsOneWidget);
+    expect(find.text('Tomar foto'), findsOneWidget);
+    expect(resultados, isEmpty);
   });
 
   testWidgets('si la segunda foto falla vuelve a elegir y explica por qué', (tester) async {
