@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "oraciones": [
+    {
+      "id": "mi9k2a8f-0",
+      "titulo": "Por mi familia",
+      "texto": "Señor, cuida a mi familia\ny dales tu paz.",
+      "formato": "normal"
+    },
+    {
+      "id": "mi9k2a8f-1",
+      "titulo": "Letanías de la Santísima Virgen (mi versión)",
+      "texto": "Señor, ten piedad\nCristo, ten piedad",
+      "formato": "letanias"
+    }
+  ],
+  "rosarios": [
+    {
+      "id": "mi9k2b10-2",
+      "nombre": "De mi familia",
+      "tipo": "propio",
+      "partes": [
+        {
+          "id": "mi9k2b10-3",
+          "nombre": "Oraciones iniciales",
+          "elementos": [
+            {"id": "mi9k2b10-4", "oracionId": "app:inicio", "veces": 1},
+            {"id": "mi9k2b10-5", "oracionId": "mi9k2a8f-0", "veces": 3}
+          ],
+          "misterios": {"fuente": "ninguna", "vueltas": 1}
+        },
+        {
+          "id": "mi9k2b10-6",
+          "nombre": "Misterios del día",
+          "elementos": [
+            {"id": "mi9k2b10-7", "oracionId": "app:padrenuestro", "veces": 1},
+            {"id": "mi9k2b10-8", "oracionId": "app:avemaria", "veces": 10},
+            {"id": "mi9k2b10-9", "oracionId": "app:gloria", "veces": 1},
+            {"id": "mi9k2b10-10", "oracionId": "app:oh_jesus", "veces": 1}
+          ],
+          "misterios": {"fuente": "del_dia"}
+        },
+        {
+          "id": "mi9k2b10-11",
+          "nombre": "Dolorosos",
+          "elementos": [
+            {"id": "mi9k2b10-12", "oracionId": "app:padrenuestro", "veces": 1},
+            {"id": "mi9k2b10-13", "oracionId": "app:avemaria", "veces": 10}
+          ],
+          "misterios": {"fuente": "grupo", "grupo": "dolorosos"}
+        },
+        {
+          "id": "mi9k2b10-14",
+          "nombre": "Mis intenciones",
+          "elementos": [
+            {"id": "mi9k2b10-15", "oracionId": "mi9k2a8f-1", "veces": 1}
+          ],
+          "misterios": {"fuente": "propias", "textos": ["Por la paz", "Por los enfermos"]}
+        },
+        {
+          "id": "mi9k2b10-16",
+          "nombre": "Para terminar",
+          "elementos": [
+            {"id": "mi9k2b10-17", "oracionId": "app:salve", "veces": 1}
+          ],
+          "misterios": {"fuente": "ninguna", "vueltas": 3}
+        }
+      ]
+    },
+    {
+      "id": "mi9k2c3x-18",
+      "nombre": "Vacío",
+      "tipo": "propio",
+      "partes": []
+    }
+  ]
+}
