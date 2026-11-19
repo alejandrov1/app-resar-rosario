@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
 import 'package:app_resar_rosario/screens/inicio_screen.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,7 +34,7 @@ void main() {
 
     final contexto = tester.element(find.byType(InicioScreen));
     expect(MediaQuery.textScalerOf(contexto).scale(10), closeTo(15, 0.01));
-    expect(Theme.of(contexto).textTheme.bodyLarge!.fontSize, 16);
+    expect(Theme.of(contexto).textTheme.bodyLarge!.fontSize, AppTokens.textoNormal);
   });
 
   testWidgets('el menú lateral abre Configuración (E2)', (tester) async {

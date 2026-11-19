@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/theme/seccion_colores.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +34,7 @@ void main() {
   });
 
   test('el tema no escala el texto: el tamaño se aplica una sola vez en la app (E4)', () {
-    expect(AppTheme.claro().textTheme.bodyLarge!.fontSize, 16);
+    expect(AppTheme.claro().textTheme.bodyLarge!.fontSize, AppTokens.textoNormal);
   });
 
   test('incluye los colores de cada sección', () {
@@ -100,6 +101,45 @@ void main() {
               reason: '$nombre: $n');
         }
       });
+    }
+  });
+
+  test('el texto normal mide 17 con interlineado de 1.4 en todos los temas', () {
+    for (final tema in [AppTheme.claro(), AppTheme.oscuro(), AppTheme.claro(altoContraste: true), AppTheme.oscuro(altoContraste: true)]) {
+      expect(tema.textTheme.bodyLarge!.fontSize, 17);
+      expect(tema.textTheme.bodyLarge!.height, 1.4);
+    }
+  });
+
+  testWidgets('títulos de tarjeta de 20 en seminegrita, resúmenes en tono suave y Lora en el nombre', (tester) async {
+    late TextStyle titulo;
+    late TextStyle resumen;
+    late TextStyle encabezado;
+    late TextStyle nombre;
+    late ColorScheme esquema;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.claro(),
+      home: Builder(builder: (context) {
+        titulo = AppTheme.tituloTarjeta(context);
+        resumen = AppTheme.resumen(context);
+        encabezado = AppTheme.encabezado(context);
+        nombre = AppTheme.nombreApp(context);
+        esquema = Theme.of(context).colorScheme;
+        return const SizedBox.shrink();
+      }),
+    ));
+    expect(titulo.fontSize, 20);
+    expect(titulo.fontWeight, FontWeight.w600);
+    expect(resumen.fontSize, 17);
+    expect(resumen.color, esquema.onSurfaceVariant);
+    expect(encabezado.color, esquema.primary);
+    expect(nombre.fontFamily, 'Lora');
+  });
+
+  test('todas las tarjetas comparten borde y sombra', () {
+    for (final tema in [AppTheme.claro(), AppTheme.oscuro(), AppTheme.claro(altoContraste: true)]) {
+      expect(tema.cardTheme.elevation, AppTokens.elevacionTarjeta);
+      expect((tema.cardTheme.shape! as RoundedRectangleBorder).borderRadius, BorderRadius.circular(AppTokens.radioL));
     }
   });
 }

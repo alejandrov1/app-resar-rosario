@@ -30,6 +30,20 @@ abstract final class AppTokens {
   /// Margen a cada lado que deja el contenido de una lista en [anchoMaximo], sin quitarle el desplazamiento al borde.
   static double margenLateral(double anchoPantalla) => anchoPantalla > anchoMaximo ? (anchoPantalla - anchoMaximo) / 2 : 0;
 
+  /// Letra normal de la interfaz y su interlineado.
+  static const double textoNormal = 17;
+  static const double interlineado = 1.4;
+
+  /// Título de una tarjeta, en seminegrita.
+  static const double tituloTarjeta = 20;
+
+  /// Espacio entre dos tarjetas y relleno dentro de cada una.
+  static const double entreTarjetas = espacioL;
+  static const double dentroDeTarjeta = espacioM;
+
+  /// Sombra de todas las tarjetas.
+  static const double elevacionTarjeta = 1;
+
   /// Fondo blanco que enmarca la foto del rosario (pertenece a la foto, igual en todas las variantes).
   static const Color fondoFoto = Color(0xFFFFFFFF);
 
