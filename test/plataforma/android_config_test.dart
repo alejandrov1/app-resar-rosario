@@ -44,6 +44,16 @@ void main() {
     expect(receivers.every((r) => r.contains('android:exported="false"')), isTrue);
   });
 
+  test('recibe texto compartido desde otras apps', () {
+    expect(
+      manifest,
+      matches(RegExp(
+        r'action\.SEND" />\s*<category android:name="android\.intent\.category\.DEFAULT" />\s*<data android:mimeType="text/plain" />',
+      )),
+    );
+    expect(manifest, contains('android:launchMode="singleTask"'));
+  });
+
   test('la firma de release se lee de key.properties, que no está en git', () {
     expect(gradle, contains('rootProject.file("key.properties")'));
     expect(gradle, contains('signingConfigs.getByName("release")'));

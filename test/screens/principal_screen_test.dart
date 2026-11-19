@@ -1,11 +1,15 @@
 import 'package:app_resar_rosario/data/oraciones.dart';
+import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/screens/principal_screen.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/widgets/rosary_image_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/servicios_falsos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +71,35 @@ void main() {
       expect(boton.bottom, lessThanOrEqualTo(640 - 48), reason: 'el botón termina en ${boton.bottom}');
     });
   }
+
+  testWidgets('un texto recibido con la app cerrada abre Nueva oración sin guardar nada', (tester) async {
+    final recibido = TextoRecibidoFalso()..textoInicial = 'Oración a San José\n\nGlorioso patriarca';
+    final biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
+    await tester.pumpWidget(await appDePrueba(biblioteca: biblioteca, servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva oración'), findsOneWidget);
+    expect(find.text('Oración a San José'), findsOneWidget);
+    expect(biblioteca.oracionesPropias, isEmpty);
+    expect(recibido.limpiezas, 1);
+  });
+
+  testWidgets('un texto recibido con la app abierta también abre Nueva oración', (tester) async {
+    final recibido = TextoRecibidoFalso();
+    await tester.pumpWidget(await appDePrueba(servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    recibido.controlador.add('Señor, escúchame');
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva oración'), findsOneWidget);
+    expect(find.text('Señor, escúchame'), findsNWidgets(2)); // título sugerido y texto
+  });
+
+  testWidgets('un texto muy largo se recorta al límite', (tester) async {
+    final recibido = TextoRecibidoFalso()..textoInicial = 'a' * (LimitesBiblioteca.textoOracion + 50);
+    await tester.pumpWidget(await appDePrueba(servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    final texto = tester.widget<TextFormField>(find.byType(TextFormField).at(1)).controller!.text;
+    expect(texto.length, LimitesBiblioteca.textoOracion);
+  });
 
   testWidgets('inicio ofrece Mis rosarios', (tester) async {
     await tester.pumpWidget(await appDePrueba());

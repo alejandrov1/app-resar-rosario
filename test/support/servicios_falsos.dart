@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:app_resar_rosario/services/compartir_texto.dart';
 import 'package:app_resar_rosario/services/lector_texto.dart';
 import 'package:app_resar_rosario/services/selector_imagen.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
+import 'package:app_resar_rosario/services/texto_recibido.dart';
 
 class CompartirFalso implements CompartirTexto {
   final List<String> compartidos = [];
@@ -47,9 +50,30 @@ class SelectorFalso implements SelectorImagen {
   Future<void> descartar(String ruta) async => descartadas.add(ruta);
 }
 
-ServiciosDispositivo serviciosDePrueba({CompartirFalso? compartir, LectorFalso? lector, SelectorFalso? selector}) =>
+class TextoRecibidoFalso implements TextoRecibido {
+  String? textoInicial;
+  final StreamController<String> controlador = StreamController<String>.broadcast();
+  int limpiezas = 0;
+
+  @override
+  Future<String?> inicial() async => textoInicial;
+
+  @override
+  Stream<String> get nuevos => controlador.stream;
+
+  @override
+  Future<void> limpiar() async => limpiezas++;
+}
+
+ServiciosDispositivo serviciosDePrueba({
+  CompartirFalso? compartir,
+  LectorFalso? lector,
+  SelectorFalso? selector,
+  TextoRecibidoFalso? textoRecibido,
+}) =>
     ServiciosDispositivo(
       compartir: compartir ?? CompartirFalso(),
       lector: lector ?? LectorFalso(),
       selectorImagen: selector ?? SelectorFalso(),
+      textoRecibido: textoRecibido ?? TextoRecibidoFalso(),
     );
