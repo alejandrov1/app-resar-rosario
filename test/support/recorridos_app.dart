@@ -218,8 +218,10 @@ final recorridos =<Recorrido>[
     await revisar('nombre del rosario');
     await tester.enterText(find.byType(TextField), 'De mi familia');
     await tester.pumpAndSettle();
-    await tocar(tester, find.text('Crear'));
-    await revisar('constructor vacío');
+    await tocar(tester, find.text('Siguiente'));
+    await revisar('¿se anuncian los misterios del día?');
+    await tocar(tester, find.text('No'));
+    await revisar('constructor con un bloque');
     // Con letra muy grande el aviso de arriba ocupa la pantalla y los botones de abajo quedan sin construir.
     await tester.scrollUntilVisible(find.text('Agregar oraciones'), 200, scrollable: find.byType(Scrollable).first);
     await tocar(tester, find.text('Agregar oraciones'));

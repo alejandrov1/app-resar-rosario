@@ -1,4 +1,6 @@
 import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/models/rosario.dart';
+import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
 import 'package:app_resar_rosario/screens/mis_rosarios_screen.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/recorridos_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -29,71 +32,117 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> hastaLaPregunta(WidgetTester tester, String nombre) async {
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('Empezar en blanco'));
+    await tester.enterText(find.byType(TextField), nombre);
+    await tocar(tester, find.text('Siguiente'));
+  }
+
   testWidgets('el Rosario tradicional siempre está y se puede rezar', (tester) async {
     await mostrar(tester);
     expect(find.text('Rosario tradicional'), findsOneWidget);
     expect(find.text('3 partes, 93 pasos'), findsOneWidget);
     expect(find.text('Eliminar'), findsNothing);
+    expect(find.byTooltip('Opciones de Rosario tradicional'), findsNothing);
     await tester.tap(find.text('Rezar').first);
     await tester.pumpAndSettle();
     expect(sesion.pasos, hasLength(93));
   });
 
-  testWidgets('crear un rosario en blanco abre el constructor', (tester) async {
+  testWidgets('crear en blanco pide el nombre y si se anuncian los misterios del día', (tester) async {
     await mostrar(tester);
-    await tester.tap(find.text('Crear rosario'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Empezar en blanco'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'De mi familia');
-    await tester.tap(find.text('Crear'));
-    await tester.pumpAndSettle();
-    expect(biblioteca.rosariosPropios.single.nombre, 'De mi familia');
+    await hastaLaPregunta(tester, 'De mi familia');
+    expect(find.text('¿Quieres que se anuncien los misterios del día?'), findsOneWidget);
+    await tocar(tester, find.text('Sí'));
+    final creado = biblioteca.rosariosPropios.single;
+    expect(creado.nombre, 'De mi familia');
+    final bloque = creado.partes.single as BloqueMisterios;
+    expect(bloque.anuncio, isA<AnuncioDelDia>());
+    expect(bloque.avesMarias, 10);
+    expect(bloque.jaculatorias, isEmpty);
+    expect(find.byType(ConstructorRosarioScreen), findsOneWidget);
+    expect(find.text('Misterios del día'), findsOneWidget);
     expect(find.text('Agregar misterios'), findsOneWidget);
+  });
+
+  testWidgets('con No el bloque no anuncia nada', (tester) async {
+    await mostrar(tester);
+    await hastaLaPregunta(tester, 'Sin anuncio');
+    await tocar(tester, find.text('No'));
+    expect((biblioteca.rosariosPropios.single.partes.single as BloqueMisterios).anuncio, isA<SinAnuncio>());
+    expect(find.text('Misterios'), findsOneWidget);
+  });
+
+  testWidgets('la pregunta no trae ninguna respuesta marcada', (tester) async {
+    await mostrar(tester);
+    await hastaLaPregunta(tester, 'De mi familia');
+    final dialogo = find.byType(AlertDialog);
+    expect(find.descendant(of: dialogo, matching: find.byType(FilledButton)), findsNothing);
+    expect(find.descendant(of: dialogo, matching: find.widgetWithText(OutlinedButton, 'Sí')), findsOneWidget);
+    expect(find.descendant(of: dialogo, matching: find.widgetWithText(OutlinedButton, 'No')), findsOneWidget);
+  });
+
+  testWidgets('cancelar en cualquier paso no crea nada', (tester) async {
+    await mostrar(tester);
+    await tocar(tester, find.text('Crear rosario'));
+    await tester.tapAt(const Offset(10, 10)); // fuera de la hoja
+    await tester.pumpAndSettle();
+    expect(find.text('Empezar en blanco'), findsNothing);
+
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('Empezar en blanco'));
+    await tocar(tester, find.text('Cancelar'));
+
+    await hastaLaPregunta(tester, 'De mi familia');
+    await tocar(tester, find.text('Cancelar'));
+
+    expect(biblioteca.rosariosPropios, isEmpty);
+    expect(find.byType(ConstructorRosarioScreen), findsNothing);
+  });
+
+  testWidgets('un rosario creado en blanco se reza completo', (tester) async {
+    await mostrar(tester);
+    await hastaLaPregunta(tester, 'De mi familia');
+    await tocar(tester, find.text('Sí'));
+    await tester.tap(find.text('Rezar'));
+    await tester.pumpAndSettle();
+    expect(sesion.pasos, hasLength(65));
+    expect(sesion.pasos.first.esAnuncioDeMisterio, isTrue);
   });
 
   testWidgets('crear desde el tradicional hace una copia editable', (tester) async {
     await mostrar(tester);
-    await tester.tap(find.text('Crear rosario'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Partir de una plantilla o del tradicional'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rosario tradicional').last);
-    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('Partir de una plantilla o del tradicional'));
+    await tocar(tester, find.text('Rosario tradicional').last);
     await tester.enterText(find.byType(TextField), 'Mi versión');
-    await tester.tap(find.text('Crear'));
-    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Crear'));
     expect(biblioteca.rosariosPropios.single.partes, hasLength(3));
   });
 
   testWidgets('partir de una plantilla no ofrece los rosarios propios', (tester) async {
     await biblioteca.crearRosario('Solo mío');
     await mostrar(tester);
-    await tester.tap(find.text('Crear rosario'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Partir de una plantilla o del tradicional'));
-    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('Partir de una plantilla o del tradicional'));
     expect(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Solo mío')), findsNothing);
     expect(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Rosario tradicional')), findsOneWidget);
   });
 
-  testWidgets('duplicar y eliminar un rosario propio', (tester) async {
+  testWidgets('duplicar y eliminar un rosario propio desde su menú', (tester) async {
     await biblioteca.crearRosario('Mío');
     await mostrar(tester);
-    await tester.scrollUntilVisible(find.text('Duplicar'), 300);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Duplicar'));
-    await tester.pumpAndSettle();
-    expect(biblioteca.rosariosPropios, hasLength(2));
+    await tester.scrollUntilVisible(find.byTooltip('Opciones de Mío'), 300, scrollable: find.byType(Scrollable).first);
+    await tocar(tester, find.byTooltip('Opciones de Mío'));
+    await tocar(tester, find.text('Duplicar'));
+    expect(biblioteca.rosariosPropios.map((r) => r.nombre), ['Mío', 'Mío (copia)']);
 
-    await tester.ensureVisible(find.text('Eliminar').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Eliminar').first);
-    await tester.pumpAndSettle();
+    await tocar(tester, find.byTooltip('Opciones de Mío'));
+    await tocar(tester, find.text('Eliminar'));
     expect(find.text('Eliminar rosario'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
-    await tester.pumpAndSettle();
-    expect(biblioteca.rosariosPropios, hasLength(1));
+    await tocar(tester, find.widgetWithText(FilledButton, 'Eliminar'));
+    expect(biblioteca.rosariosPropios.map((r) => r.nombre), ['Mío (copia)']);
   });
 
   testWidgets('avisa si los datos se recuperaron de un respaldo', (tester) async {
@@ -101,6 +150,7 @@ void main() {
     await biblioteca.cargar();
     await mostrar(tester);
     expect(find.textContaining('dañados'), findsOneWidget);
+    expect(find.textContaining('Revisa tus rosarios'), findsOneWidget);
   });
 
   testWidgets('avisa si no se pudo guardar', (tester) async {

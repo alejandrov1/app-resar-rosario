@@ -6,10 +6,15 @@ import '../logic/edicion_rosario.dart';
 import '../logic/rosario_session.dart';
 import '../models/rosario.dart';
 import '../services/biblioteca_service.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
+import '../widgets/preguntar_anuncio.dart';
+import '../widgets/titulo_seccion.dart';
 import 'constructor_rosario_screen.dart';
+
+enum _AccionRosario { duplicar, eliminar }
 
 /// El tradicional, las plantillas y los rosarios propios.
 class MisRosariosScreen extends StatefulWidget {
@@ -33,6 +38,7 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
     }
   }
 
+  /// Cancelar en cualquier paso no crea nada.
   Future<void> _flujoCrear() async {
     final biblioteca = context.read<BibliotecaService>();
     final navegador = Navigator.of(context);
@@ -48,11 +54,13 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
               ListTile(
                 leading: const Icon(Icons.add),
                 title: const Text('Empezar en blanco'),
+                subtitle: const Text('Con 5 misterios listos para rezar'),
                 onTap: () => Navigator.pop(hoja, false),
               ),
               ListTile(
                 leading: const Icon(Icons.copy_all_outlined),
                 title: const Text('Partir de una plantilla o del tradicional'),
+                subtitle: const Text('Haz tu versión de un rosario que ya existe'),
                 onTap: () => Navigator.pop(hoja, true),
               ),
             ],
@@ -62,9 +70,9 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
     );
     if (desdeOtro == null || !mounted) return;
 
-    Rosario? base;
+    final Rosario creado;
     if (desdeOtro) {
-      base = await showDialog<Rosario>(
+      final base = await showDialog<Rosario>(
         context: context,
         builder: (dialogo) => SimpleDialog(
           title: const Text('Partir de'),
@@ -81,11 +89,16 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
         ),
       );
       if (base == null || !mounted) return;
+      final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', inicial: base.nombre, accion: 'Crear');
+      if (nombre == null || !mounted) return;
+      creado = await biblioteca.crearRosario(nombre, base: base);
+    } else {
+      final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', accion: 'Siguiente');
+      if (nombre == null || !mounted) return;
+      final anunciar = await preguntarAnuncioDelDia(context);
+      if (anunciar == null || !mounted) return;
+      creado = await biblioteca.crearRosarioEnBlanco(nombre, anunciarMisteriosDelDia: anunciar);
     }
-
-    final nombre = await pedirNombre(context, titulo: 'Nombre de tu rosario', inicial: base?.nombre ?? '', accion: 'Crear');
-    if (nombre == null || !mounted) return;
-    final creado = await biblioteca.crearRosario(nombre, base: base);
     if (!mounted) return;
     navegador.push(MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: creado.id)));
   }
@@ -93,19 +106,16 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
   @override
   Widget build(BuildContext context) {
     final biblioteca = context.watch<BibliotecaService>();
-    final textos = Theme.of(context).textTheme;
-    final esquema = Theme.of(context).colorScheme;
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
     final plantillas = biblioteca.plantillas;
     final propios = biblioteca.rosariosPropios;
 
-    Widget titulo(String texto) => Semantics(
-          header: true,
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppTokens.espacioL, bottom: AppTokens.espacioS),
-            child: Text(texto, style: textos.titleSmall?.copyWith(color: esquema.primary)),
-          ),
-        );
+    List<Widget> tarjetas(List<Rosario> rosarios) => [
+          for (var i = 0; i < rosarios.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppTokens.entreTarjetas),
+            _TarjetaRosario(key: ValueKey(rosarios[i].id), rosario: rosarios[i]),
+          ],
+        ];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mis rosarios')),
@@ -117,29 +127,29 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppTokens.espacioM + margen,
-          AppTokens.espacioS,
+          AppTokens.espacioM,
           AppTokens.espacioM + margen,
           MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          if (biblioteca.datosRecuperados) const _Aviso('Tus datos estaban dañados. Se recuperó lo que fue posible.'),
+          if (biblioteca.datosRecuperados)
+            const _Aviso(
+              'Tus datos estaban dañados. Se recuperó lo que fue posible. Revisa tus rosarios y tus oraciones.',
+            ),
           if (biblioteca.errorAlGuardar)
             const _Aviso('No se pudieron guardar tus últimos cambios. Revisa el espacio libre de tu teléfono.'),
           _TarjetaRosario(rosario: rosarioTradicional),
           if (plantillas.isNotEmpty) ...[
-            titulo('Plantillas'),
-            for (final r in plantillas) _TarjetaRosario(rosario: r),
+            const SizedBox(height: AppTokens.entreTarjetas),
+            const TituloSeccion('Plantillas'),
+            ...tarjetas(plantillas),
           ],
-          titulo('Mis rosarios'),
+          const SizedBox(height: AppTokens.entreTarjetas),
+          const TituloSeccion('Mis rosarios'),
           if (propios.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioM),
-              child: Text(
-                'Toca «Crear rosario» para armar el tuyo.',
-                style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
-              ),
-            ),
-          for (final r in propios) _TarjetaRosario(rosario: r),
+            Text('Toca «Crear rosario» para armar el tuyo.', style: AppTheme.resumen(context))
+          else
+            ...tarjetas(propios),
         ],
       ),
     );
@@ -156,9 +166,9 @@ class _Aviso extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     return Card(
       color: esquema.secondaryContainer,
-      margin: const EdgeInsets.only(bottom: AppTokens.espacioS),
+      margin: const EdgeInsets.only(bottom: AppTokens.espacioM),
       child: Padding(
-        padding: const EdgeInsets.all(AppTokens.espacioM),
+        padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -167,7 +177,7 @@ class _Aviso extends StatelessWidget {
             Expanded(
               child: Text(
                 texto,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: esquema.onSecondaryContainer),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: esquema.onSecondaryContainer),
               ),
             ),
           ],
@@ -178,7 +188,7 @@ class _Aviso extends StatelessWidget {
 }
 
 class _TarjetaRosario extends StatefulWidget {
-  const _TarjetaRosario({required this.rosario});
+  const _TarjetaRosario({super.key, required this.rosario});
 
   final Rosario rosario;
 
@@ -187,62 +197,74 @@ class _TarjetaRosario extends StatefulWidget {
 }
 
 class _TarjetaRosarioState extends State<_TarjetaRosario> {
-  // Evita abrir dos veces el constructor con un doble toque.
-  bool _abriendo = false;
+  /// Evita abrir dos veces el constructor, duplicar dos veces o pedir dos veces el borrado con un doble toque.
+  bool _ocupado = false;
 
-  Future<void> _abrir() async {
-    if (_abriendo) return;
-    _abriendo = true;
+  Future<void> _unaVez(Future<void> Function() accion) async {
+    if (_ocupado) return;
+    _ocupado = true;
     try {
-      await Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: widget.rosario.id)),
-      );
+      await accion();
     } finally {
-      _abriendo = false;
+      _ocupado = false;
     }
   }
 
-  Future<void> _eliminar() async {
-    final biblioteca = context.read<BibliotecaService>();
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        scrollable: true,
-        title: const Text('Eliminar rosario'),
-        content: Text('¿Quieres eliminar "${widget.rosario.nombre}"?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (confirmado ?? false) await biblioteca.eliminarRosario(widget.rosario.id);
+  Future<void> _abrir() => _unaVez(() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => ConstructorRosarioScreen(rosarioId: widget.rosario.id)),
+      ));
+
+  Future<void> _eliminar() => _unaVez(() async {
+        final biblioteca = context.read<BibliotecaService>();
+        final confirmado = await showDialog<bool>(
+          context: context,
+          builder: (dialogo) => AlertDialog(
+            scrollable: true,
+            title: const Text('Eliminar rosario'),
+            content: Text('¿Quieres eliminar "${widget.rosario.nombre}"?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
+            ],
+          ),
+        );
+        if (!mounted || !(confirmado ?? false)) return;
+        await biblioteca.eliminarRosario(widget.rosario.id);
+      });
+
+  void _alElegir(_AccionRosario accion) {
+    switch (accion) {
+      case _AccionRosario.duplicar:
+        _unaVez(() => context.read<BibliotecaService>().duplicarRosario(widget.rosario.id));
+      case _AccionRosario.eliminar:
+        _eliminar();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final rosario = widget.rosario;
     final biblioteca = context.watch<BibliotecaService>();
-    final textos = Theme.of(context).textTheme;
     final esquema = Theme.of(context).colorScheme;
-    final pasos = construirPasos(rosario: rosario, oraciones: biblioteca.mapaOraciones).length;
+    final oraciones = biblioteca.mapaOraciones;
+    final pasos = construirPasos(rosario: rosario, oraciones: oraciones).length;
     final partes = rosario.partes.length;
     final resumen = '${partes == 1 ? '1 parte' : '$partes partes'}, ${pasos == 1 ? '1 paso' : '$pasos pasos'}';
-    final sePuedeRezar = motivoParaNoRezar(rosario, biblioteca.mapaOraciones) == null;
+    final sePuedeRezar = motivoParaNoRezar(rosario, oraciones) == null;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: AppTokens.espacioS),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _abrir,
         child: Padding(
-          padding: const EdgeInsets.all(AppTokens.espacioM),
+          padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // El icono va en un círculo: distingue de un vistazo lo protegido de lo propio.
                   DecoratedBox(
@@ -261,34 +283,31 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(rosario.nombre, style: textos.titleMedium),
-                        Text(resumen, style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant)),
+                        Text(rosario.nombre, style: AppTheme.tituloTarjeta(context)),
+                        const SizedBox(height: AppTokens.espacioXS),
+                        Text(resumen, style: AppTheme.resumen(context)),
                       ],
                     ),
                   ),
+                  if (!rosario.esProtegido)
+                    PopupMenuButton<_AccionRosario>(
+                      tooltip: 'Opciones de ${rosario.nombre}',
+                      onSelected: _alElegir,
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: _AccionRosario.duplicar, child: Text('Duplicar')),
+                        PopupMenuItem(value: _AccionRosario.eliminar, child: Text('Eliminar')),
+                      ],
+                    ),
                 ],
               ),
-              const SizedBox(height: AppTokens.espacioS),
-              Wrap(
-                spacing: AppTokens.espacioXS,
-                runSpacing: AppTokens.espacioXS,
-                children: [
-                  FilledButton(
-                    onPressed: sePuedeRezar ? () => rezarRosario(context, rosario) : null,
-                    child: const EtiquetaBoton('Rezar'),
-                  ),
-                  if (!rosario.esProtegido) ...[
-                    TextButton(
-                      onPressed: () => biblioteca.duplicarRosario(rosario.id),
-                      child: const EtiquetaBoton('Duplicar'),
-                    ),
-                    TextButton(
-                      onPressed: _eliminar,
-                      style: TextButton.styleFrom(foregroundColor: esquema.error),
-                      child: const EtiquetaBoton('Eliminar'),
-                    ),
-                  ],
-                ],
+              const SizedBox(height: AppTokens.espacioM),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.tonalIcon(
+                  onPressed: sePuedeRezar ? () => rezarRosario(context, rosario) : null,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const EtiquetaBoton('Rezar'),
+                ),
               ),
             ],
           ),
