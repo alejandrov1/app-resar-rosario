@@ -6,6 +6,7 @@ import '../screens/agendar_rosario_screen.dart';
 import '../screens/configuracion_screen.dart';
 import '../screens/mis_oraciones_screen.dart';
 import '../screens/mis_rosarios_screen.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
@@ -47,6 +48,7 @@ class AppDrawer extends StatelessWidget {
                                 Text(
                                   'Santo Rosario',
                                   style: textos.titleLarge?.copyWith(
+                                    fontFamily: AppTheme.letraOraciones,
                                     color: colores.sobreBoton,
                                     fontWeight: FontWeight.bold,
                                   ),

@@ -44,6 +44,10 @@ abstract final class AppTokens {
   /// Sombra de todas las tarjetas.
   static const double elevacionTarjeta = 1;
 
+  /// Alto de la ilustración de Inicio: toma lo que sobra en la pantalla, entre estos dos valores.
+  static const double imagenInicioMinima = 96;
+  static const double imagenInicioMaxima = 320;
+
   /// Fondo blanco que enmarca la foto del rosario (pertenece a la foto, igual en todas las variantes).
   static const Color fondoFoto = Color(0xFFFFFFFF);
 

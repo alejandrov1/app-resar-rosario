@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
@@ -40,11 +42,6 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
     final secciones = context.secciones;
     final colores = secciones.iniciales;
     final textos = Theme.of(context).textTheme;
-    // Con letra grande o en horizontal la imagen se achica para dejar más contenido a la vista.
-    final tamano = MediaQuery.sizeOf(context);
-    final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final horizontal = tamano.width > tamano.height;
-    final altoImagen = (tamano.height * (horizontal ? 0.4 : 0.26) / escala).clamp(96.0, 320.0);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -69,44 +66,49 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppTokens.anchoMaximo),
-              // El botón queda fijo abajo: con letra grande nunca se esconde tras el desplazamiento.
+              // Los botones quedan fijos abajo: con letra grande nunca se esconden tras el desplazamiento.
               child: Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(AppTokens.espacioL, AppTokens.espacioL, AppTokens.espacioL, 0),
-                      child: FadeTransition(
-                        opacity: _aparecer,
-                        child: Column(
-                          children: [
-                            Text(
-                              'Santo Rosario',
-                              textAlign: TextAlign.center,
-                              style: textos.displaySmall?.copyWith(
-                                color: secciones.tituloInicio,
-                                fontWeight: FontWeight.w300,
-                                letterSpacing: 2,
+                    child: LayoutBuilder(
+                      builder: (context, limites) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          // Si todo cabe, la columna mide lo que la pantalla y la ilustración toma el alto que sobra.
+                          // Si no cabe (letra grande o poca altura), la ilustración queda en su mínimo y se desliza.
+                          constraints: BoxConstraints(minHeight: limites.maxHeight),
+                          child: IntrinsicHeight(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppTokens.espacioL,
+                                AppTokens.espacioM,
+                                AppTokens.espacioL,
+                                AppTokens.espacioM,
+                              ),
+                              child: FadeTransition(
+                                opacity: _aparecer,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Santo Rosario',
+                                      textAlign: TextAlign.center,
+                                      style: AppTheme.nombreApp(context).copyWith(color: secciones.tituloInicio),
+                                    ),
+                                    const SizedBox(height: AppTokens.espacioM),
+                                    Flexible(child: SlideTransition(position: _subir, child: const _Ilustracion())),
+                                    const SizedBox(height: AppTokens.espacioM),
+                                    _MisterioDelDia(dia: nombreDelDia(sesion.hoy), tipo: sesion.tipoMisterio, colores: colores),
+                                    const SizedBox(height: AppTokens.espacioM),
+                                    Text(
+                                      '"El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María"',
+                                      textAlign: TextAlign.center,
+                                      style: textos.bodyLarge?.copyWith(fontStyle: FontStyle.italic, color: secciones.tituloInicio),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            const SizedBox(height: AppTokens.espacioL),
-                            SlideTransition(
-                              position: _subir,
-                              child: RosaryImageWidget(
-                                width: double.infinity,
-                                height: altoImagen,
-                                imagePath: 'assets/images/imagen-rosario.png',
-                              ),
-                            ),
-                            const SizedBox(height: AppTokens.espacioXL),
-                            _MisterioDelDia(dia: nombreDelDia(sesion.hoy), tipo: sesion.tipoMisterio, colores: colores),
-                            const SizedBox(height: AppTokens.espacioXL),
-                            Text(
-                              '"El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María"',
-                              textAlign: TextAlign.center,
-                              style: textos.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: secciones.tituloInicio),
-                            ),
-                            const SizedBox(height: AppTokens.espacioL),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -160,6 +162,30 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
   }
 }
 
+/// La foto del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y [AppTokens.imagenInicioMaxima].
+class _Ilustracion extends StatelessWidget {
+  const _Ilustracion();
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppTokens.imagenInicioMinima, maxHeight: AppTokens.imagenInicioMaxima),
+      // Un Stack sin hijos fuera de Positioned no pide alto propio: así la foto no empuja a lo demás al medir.
+      child: const Stack(
+        children: [
+          Positioned.fill(
+            child: RosaryImageWidget(
+              width: double.infinity,
+              height: double.infinity,
+              imagePath: 'assets/images/imagen-rosario.png',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MisterioDelDia extends StatelessWidget {
   const _MisterioDelDia({required this.dia, required this.tipo, required this.colores});
 
@@ -181,7 +207,7 @@ class _MisterioDelDia extends StatelessWidget {
         child: InkWell(
           onTap: abrir,
           child: Padding(
-            padding: const EdgeInsets.all(AppTokens.espacioL),
+            padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
             child: Column(
               children: [
                 Row(
@@ -194,24 +220,26 @@ class _MisterioDelDia extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppTokens.espacioM),
+                const SizedBox(height: AppTokens.espacioS),
                 DecoratedBox(
                   decoration: BoxDecoration(color: colores.boton, borderRadius: BorderRadius.circular(999)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioL, vertical: AppTokens.espacioS),
                     // La píldora conserva su forma: el texto se reduce en vez de partirse.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Misterios ${tipo.nombre}',
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: textos.titleLarge?.copyWith(color: colores.sobreBoton, fontWeight: FontWeight.bold),
+                    child: _AltoYaReducido(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Misterios ${tipo.nombre}',
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: textos.titleLarge?.copyWith(color: colores.sobreBoton, fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppTokens.espacioM),
+                const SizedBox(height: AppTokens.espacioS),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -232,4 +260,22 @@ class _MisterioDelDia extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un FittedBox mide su alto sin reducir cuando le preguntan (IntrinsicHeight) y después se reduce al dibujarse:
+/// la columna de Inicio creía que el contenido era más alto y le daba el sobrante a la ilustración.
+/// Aquí el alto que se informa es el ya reducido.
+class _AltoYaReducido extends SingleChildRenderObjectWidget {
+  const _AltoYaReducido({required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAltoYaReducido();
+}
+
+class _RenderAltoYaReducido extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicHeight(double width) => getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => getDryLayout(BoxConstraints(maxWidth: width)).height;
 }
