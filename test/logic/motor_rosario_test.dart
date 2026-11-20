@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
@@ -199,6 +200,47 @@ void main() {
       expect(rosarioTradicional.partes.last, isA<ParteLibre>());
       expect(() => rosarioTradicional.partes.add(bloque), throwsUnsupportedError);
       expect(() => bloque.jaculatorias.add('x'), throwsUnsupportedError);
+    });
+  });
+
+  group('conjuntos de misterios de otro tamaño', () {
+    test('sin anuncio se rezan tantos misterios como tenga', () {
+      final pasos = construirPasos(rosario: conPartes([BloqueMisterios(id: 'b', cantidad: 7, avesMarias: 1)]), oraciones: oraciones);
+      expect(pasos, hasLength(7 * 3)); // Padre Nuestro, 1 Ave María y Gloria
+      expect(pasos.last.totalVueltas, 7);
+    });
+
+    test('con los del día y menos de 5 se rezan los primeros del grupo', () {
+      final pasos = construirPasos(
+        rosario: conPartes([BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), cantidad: 2, avesMarias: 1)]),
+        oraciones: oraciones,
+        tipoDelDia: TipoMisterio.luminosos,
+      );
+      expect(pasos.where((p) => p.esAnuncioDeMisterio).map((p) => p.meditacion), misteriosPorTipo[TipoMisterio.luminosos]!.take(2));
+    });
+
+    test('siete meditaciones anuncian siete misterios', () {
+      final textos = ['1', '2', '3', '4', '5', '6', '7'];
+      final pasos = construirPasos(
+        rosario: conPartes([BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(textos), avesMarias: 7)]),
+        oraciones: oraciones,
+      );
+      expect(pasos.where((p) => p.esAnuncioDeMisterio).map((p) => p.meditacion), textos);
+      expect(pasos, hasLength(7 * 10)); // anuncio, Padre Nuestro, 7 Ave Marías y Gloria
+    });
+
+    test('un conjunto de un solo misterio se reza en el color de los misterios', () {
+      final pasos = construirPasos(
+        rosario: conPartes([libre('a'), BloqueMisterios(id: 'b', cantidad: 1, avesMarias: 1), libre('c')]),
+        oraciones: oraciones,
+      );
+      expect(pasos.map((p) => p.seccion), [
+        SeccionRosario.iniciales,
+        SeccionRosario.misterio,
+        SeccionRosario.misterio,
+        SeccionRosario.misterio,
+        SeccionRosario.finales,
+      ]);
     });
   });
 }

@@ -229,4 +229,17 @@ void main() {
     expect(almacen.datos.rosarios.map((r) => r.id), [conAnuncio.id, sinAnuncio.id]);
     expect(() => conAnuncio.partes.add(bloque), throwsUnsupportedError);
   });
+
+  test('copiar un conjunto conserva su cantidad y su nombre', () {
+    final original = BloqueMisterios(
+      id: 'b',
+      anuncio: AnuncioMeditaciones(const ['1', '2', '3', '4', '5', '6', '7']),
+      avesMarias: 7,
+      nombrePropio: 'Los siete dolores',
+    );
+    final copia = biblioteca.copiarParte(original) as BloqueMisterios;
+    expect(copia.id, isNot('b'));
+    expect(copia.toJson()..remove('id'), original.toJson()..remove('id'));
+    expect(biblioteca.copiarParte(BloqueMisterios(id: 'c', cantidad: 9)).toJson()['cantidad'], 9);
+  });
 }

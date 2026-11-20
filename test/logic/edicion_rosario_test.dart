@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/edicion_rosario.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
@@ -138,6 +139,60 @@ void main() {
         resumenParte(parte('a', ['1']).copyWith(misterios: const MeditacionesPropias(['1', '2', '3', '4', '5', '6', '7'])), oraciones),
         'Gloria · 7 meditaciones',
       );
+    });
+  });
+
+  group('misterios de un conjunto', () {
+    test('agregar un misterio sin anuncio o con un grupo de menos de 5', () {
+      expect(agregarMisterio(BloqueMisterios(id: 'b')).cantidad, 6);
+      expect(agregarMisterio(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), cantidad: 2)).cantidad, 3);
+    });
+
+    test('un grupo con 5 o un conjunto con 20 no crece', () {
+      final delDia = BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia());
+      expect(puedeAgregarMisterio(delDia), isFalse);
+      expect(agregarMisterio(delDia), same(delDia));
+      final veinte = BloqueMisterios(id: 'b', cantidad: 20);
+      expect(puedeAgregarMisterio(veinte), isFalse);
+      expect(agregarMisterio(veinte).cantidad, 20);
+    });
+
+    test('con meditaciones, agregar suma un texto y quitar deja al menos uno', () {
+      var b = BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno']));
+      b = agregarMisterio(b, meditacion: '  Dos ');
+      expect((b.anuncio as AnuncioMeditaciones).textos, ['Uno', 'Dos']);
+      expect(b.cantidad, 2);
+      b = quitarMeditacion(b, 0);
+      expect((b.anuncio as AnuncioMeditaciones).textos, ['Dos']);
+      expect(quitarMeditacion(b, 0), same(b));
+    });
+
+    test('cambiar la cantidad respeta los límites y no toca las meditaciones', () {
+      expect(cambiarCantidad(BloqueMisterios(id: 'b'), 25).cantidad, 20);
+      expect(cambiarCantidad(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia()), 9).cantidad, 5);
+      final meditaciones = BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1', '2']));
+      expect(cambiarCantidad(meditaciones, 5), same(meditaciones));
+    });
+
+    test('los nombres de los misterios según su anuncio', () {
+      expect(nombresMisterios(BloqueMisterios(id: 'b', cantidad: 2), TipoMisterio.gozosos), ['Misterio 1', 'Misterio 2']);
+      expect(
+        nombresMisterios(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), cantidad: 2), TipoMisterio.luminosos),
+        misteriosPorTipo[TipoMisterio.luminosos]!.take(2),
+      );
+      expect(
+        nombresMisterios(BloqueMisterios(id: 'b', anuncio: const AnuncioGrupo(TipoMisterio.dolorosos)), TipoMisterio.gozosos),
+        misteriosPorTipo[TipoMisterio.dolorosos],
+      );
+      expect(
+        nombresMisterios(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['A', 'B'])), TipoMisterio.gozosos),
+        ['A', 'B'],
+      );
+    });
+
+    test('el resumen dice cuántos misterios tiene', () {
+      expect(resumenParte(BloqueMisterios(id: 'b', cantidad: 7), oracionesDeLaApp), startsWith('7 misterios · '));
+      expect(resumenParte(BloqueMisterios(id: 'b', cantidad: 1), oracionesDeLaApp), startsWith('1 misterio · '));
     });
   });
 }

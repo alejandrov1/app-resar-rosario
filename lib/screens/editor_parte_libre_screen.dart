@@ -23,8 +23,9 @@ const double _escalaMaximaBarra = 1.3;
 /// Qué anuncia en cada vuelta una parte que viene de una plantilla. Las que crea el usuario no anuncian nada.
 String _descripcionMisterios(FuenteMisterios fuente) => switch (fuente) {
       SinMisterios() => '',
-      MisteriosDelDia() => 'En cada una de sus 5 vueltas se anuncia el misterio del día.',
-      GrupoMisterios(:final tipo) => 'En cada una de sus 5 vueltas se anuncia un misterio ${tipo.singular.toLowerCase()}.',
+      MisteriosDelDia(:final vueltas) => 'En cada una de sus $vueltas vueltas se anuncia el misterio del día.',
+      GrupoMisterios(:final tipo, :final vueltas) =>
+        'En cada una de sus $vueltas vueltas se anuncia un misterio ${tipo.singular.toLowerCase()}.',
       MeditacionesPropias(:final textos) =>
         textos.length == 1 ? 'Tiene 1 meditación: se reza una vez.' : 'Tiene ${textos.length} meditaciones, una por vuelta.',
     };

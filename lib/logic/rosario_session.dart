@@ -67,7 +67,8 @@ String? _meditacion(FuenteMisterios fuente, int vuelta, TipoMisterio tipoDelDia)
       MeditacionesPropias(textos: final textos) => textos[vuelta],
     };
 
-/// Un bloque se reza como una parte libre de 5 vueltas: Padre Nuestro, las Ave Marías, el Gloria y las jaculatorias.
+/// Un conjunto se reza como una parte libre con una vuelta por misterio: Padre Nuestro, las Ave Marías, el Gloria y
+/// las jaculatorias.
 ParteLibre expandirBloque(BloqueMisterios bloque) => ParteLibre(
       id: bloque.id,
       nombre: bloque.nombre,
@@ -78,7 +79,7 @@ ParteLibre expandirBloque(BloqueMisterios bloque) => ParteLibre(
         for (var i = 0; i < bloque.jaculatorias.length; i++)
           ElementoParte(id: '${bloque.id}:jaculatoria:$i', oracionId: bloque.jaculatorias[i]),
       ]),
-      misterios: bloque.anuncio.fuente,
+      misterios: bloque.anuncio.fuente(bloque.cantidad),
     );
 
 /// Arma la lista completa de pasos de un rosario. Sin argumentos, la del Rosario tradicional.
@@ -87,18 +88,25 @@ List<PasoRosario> construirPasos({
   Map<String, Oracion>? oraciones,
   TipoMisterio tipoDelDia = TipoMisterio.gozosos,
 }) {
-  // Cada bloque se reza como la parte libre que lo expresa; el resto del motor no cambia.
+  // Cada conjunto se reza como la parte libre que lo expresa; el resto del motor no cambia.
+  final originales = (rosario ?? rosarioTradicional).partes;
   final partes = [
-    for (final parte in (rosario ?? rosarioTradicional).partes)
+    for (final parte in originales)
       switch (parte) {
         ParteLibre() => parte,
         BloqueMisterios() => expandirBloque(parte),
       },
   ];
   final mapa = oraciones ?? oracionesDeLaApp;
-  final primera = partes.indexWhere((p) => p.misterios.vueltas > 1);
-  final ultima = partes.lastIndexWhere((p) => p.misterios.vueltas > 1);
-
+  // Un conjunto es de misterios aunque tenga uno solo; una parte libre, si se repite.
+  var primera = -1;
+  var ultima = -1;
+  for (var i = 0; i < partes.length; i++) {
+    if (originales[i] is BloqueMisterios || partes[i].misterios.vueltas > 1) {
+      if (primera < 0) primera = i;
+      ultima = i;
+    }
+  }
   SeccionRosario seccionDe(int i) {
     if (primera < 0 || i < primera) return SeccionRosario.iniciales;
     return i > ultima ? SeccionRosario.finales : SeccionRosario.misterio;

@@ -1,4 +1,6 @@
+import '../data/oraciones.dart';
 import '../models/oracion.dart';
+import '../models/prayer_models.dart';
 import '../models/rosario.dart';
 import 'rosario_session.dart';
 
@@ -62,7 +64,40 @@ BloqueMisterios quitarJaculatoria(BloqueMisterios b, int indice) =>
 BloqueMisterios moverJaculatoria(BloqueMisterios b, int desde, int hasta) =>
     b.copyWith(jaculatorias: _mover(b.jaculatorias, desde, hasta));
 
-/// Lo que reza una parte, en palabras: "5 misterios · Padre Nuestro, 10 Ave Marías y Gloria · Jaculatorias: …".
+
+/// Si se puede agregar otro misterio sin cambiar el anuncio.
+bool puedeAgregarMisterio(BloqueMisterios b) => b.cantidad < b.anuncio.maximo;
+
+/// Un misterio más al final. Con meditaciones, [meditacion] es lo que se medita en él.
+BloqueMisterios agregarMisterio(BloqueMisterios b, {String meditacion = ''}) {
+  if (!puedeAgregarMisterio(b)) return b;
+  return switch (b.anuncio) {
+    AnuncioMeditaciones(:final textos) => b.copyWith(anuncio: AnuncioMeditaciones([...textos, meditacion.trim()])),
+    _ => b.copyWith(cantidad: b.cantidad + 1),
+  };
+}
+
+/// Quita la meditación [indice]; siempre queda al menos una.
+BloqueMisterios quitarMeditacion(BloqueMisterios b, int indice) => switch (b.anuncio) {
+      AnuncioMeditaciones(:final textos) when textos.length > 1 =>
+        b.copyWith(anuncio: AnuncioMeditaciones([...textos]..removeAt(indice))),
+      _ => b,
+    };
+
+/// Cuántos misterios tiene, dentro de lo que permite su anuncio. Con meditaciones no cambia: se agregan o se quitan
+/// una por una.
+BloqueMisterios cambiarCantidad(BloqueMisterios b, int cantidad) =>
+    b.anuncio is AnuncioMeditaciones ? b : b.copyWith(cantidad: cantidad);
+
+/// Lo que se ve de cada misterio en la tarjeta. [delDia] es el grupo que toca hoy.
+List<String> nombresMisterios(BloqueMisterios b, TipoMisterio delDia) => switch (b.anuncio) {
+      SinAnuncio() => [for (var i = 1; i <= b.cantidad; i++) 'Misterio $i'],
+      AnuncioDelDia() => misteriosPorTipo[delDia]!.take(b.cantidad).toList(),
+      AnuncioGrupo(:final tipo) => misteriosPorTipo[tipo]!.take(b.cantidad).toList(),
+      AnuncioMeditaciones(:final textos) => textos,
+    };
+
+/// Lo que reza una parte, en palabras: "7 misterios · Padre Nuestro, 10 Ave Marías y Gloria · Jaculatorias: …".
 String resumenParte(ParteRosario parte, Map<String, Oracion> oraciones) => switch (parte) {
       BloqueMisterios() => _resumenBloque(parte, oraciones),
       ParteLibre() => _resumenLibre(parte, oraciones),
@@ -75,7 +110,7 @@ String _resumenBloque(BloqueMisterios b, Map<String, Oracion> oraciones) {
       if (oraciones[id] case final o?) o.titulo,
   ];
   return [
-    '$misteriosPorGrupo misterios',
+    b.cantidad == 1 ? '1 misterio' : '${b.cantidad} misterios',
     'Padre Nuestro, $aves y Gloria',
     if (jaculatorias.isNotEmpty) 'Jaculatorias: ${jaculatorias.join(', ')}',
   ].join(' · ');

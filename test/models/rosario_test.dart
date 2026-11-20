@@ -133,14 +133,24 @@ void main() {
     expect(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1', '2', '3', '4', '5'])).nombre, 'Mis meditaciones');
   });
 
-  test('cada anuncio dice qué medita el motor en las 5 vueltas', () {
-    expect(const SinAnuncio().fuente.vueltas, 5);
-    expect(const SinAnuncio().fuente.anuncia, isFalse);
-    expect(const AnuncioDelDia().fuente, isA<MisteriosDelDia>());
-    expect((const AnuncioGrupo(TipoMisterio.dolorosos).fuente as GrupoMisterios).tipo, TipoMisterio.dolorosos);
-    expect((AnuncioMeditaciones(const ['1', '2', '3', '4', '5']).fuente as MeditacionesPropias).textos, hasLength(5));
+  test('cada anuncio entrega la fuente con la cantidad de misterios', () {
+    expect(const SinAnuncio().fuente(7).vueltas, 7);
+    expect(const SinAnuncio().fuente(7).anuncia, isFalse);
+    expect(const AnuncioDelDia().fuente(3), isA<MisteriosDelDia>());
+    expect(const AnuncioDelDia().fuente(3).vueltas, 3);
+    final grupo = const AnuncioGrupo(TipoMisterio.dolorosos).fuente(2) as GrupoMisterios;
+    expect(grupo.tipo, TipoMisterio.dolorosos);
+    expect(grupo.vueltas, 2);
+    expect((AnuncioMeditaciones(const ['1', '2', '3']).fuente(3) as MeditacionesPropias).textos, hasLength(3));
   });
 
+  test('cada anuncio tiene su máximo de misterios', () {
+    expect(LimitesBiblioteca.misterios, 20);
+    expect(const SinAnuncio().maximo, 20);
+    expect(const AnuncioDelDia().maximo, 5);
+    expect(const AnuncioGrupo(TipoMisterio.gozosos).maximo, 5);
+    expect(AnuncioMeditaciones(const ['1']).maximo, 20);
+  });
   test('una parte sin tipo, como en la versión 1, se lee como parte libre', () {
     final json = const ParteLibre(id: 'p', nombre: 'Inicio', elementos: [], misterios: SinMisterios(vueltas: 2)).toJson()
       ..remove('tipo');
@@ -154,13 +164,15 @@ void main() {
     expect(() => AnuncioMisterios.fromJson({'anuncio': 'otro'}), throwsFormatException);
   });
 
-  test('las meditaciones de un bloque son exactamente 5', () {
+  test('las meditaciones de un conjunto son de 1 a 20', () {
+    expect(() => AnuncioMisterios.fromJson({'anuncio': 'meditaciones', 'textos': <String>[]}), throwsFormatException);
     expect(
-      () => AnuncioMisterios.fromJson({'anuncio': 'meditaciones', 'textos': ['Una', 'Dos']}),
+      () => AnuncioMisterios.fromJson({'anuncio': 'meditaciones', 'textos': [for (var i = 0; i < 21; i++) '$i']}),
       throwsFormatException,
     );
+    final siete = AnuncioMisterios.fromJson({'anuncio': 'meditaciones', 'textos': ['1', '2', '3', '4', '5', '6', '7']});
+    expect((siete as AnuncioMeditaciones).textos, hasLength(7));
   });
-
   test('las jaculatorias y las meditaciones no se pueden modificar', () {
     final lista = ['app:oh_jesus'];
     final b = BloqueMisterios(id: 'b', jaculatorias: lista);
@@ -188,5 +200,57 @@ void main() {
     expect(bloque(0).avesMarias, 1);
     expect(bloque(100000).avesMarias, LimitesBiblioteca.avesMarias);
     expect(bloque(10).avesMarias, 10);
+  });
+
+  test('la cantidad de un conjunto respeta el máximo de su anuncio', () {
+    expect(BloqueMisterios(id: 'b').cantidad, 5);
+    expect(BloqueMisterios(id: 'b', cantidad: 7).cantidad, 7);
+    expect(BloqueMisterios(id: 'b', cantidad: 0).cantidad, 1);
+    expect(BloqueMisterios(id: 'b', cantidad: 99).cantidad, 20);
+    expect(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), cantidad: 7).cantidad, 5);
+    expect(BloqueMisterios(id: 'b', anuncio: const AnuncioGrupo(TipoMisterio.gloriosos), cantidad: 2).cantidad, 2);
+    expect(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1', '2', '3']), cantidad: 9).cantidad, 3);
+  });
+
+  test('al cambiar a los del día, la cantidad baja a 5', () {
+    expect(BloqueMisterios(id: 'b', cantidad: 7).copyWith(anuncio: const AnuncioDelDia()).cantidad, 5);
+  });
+
+  test('el nombre propio solo vale con mis meditaciones', () {
+    final dolores = BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1']), nombrePropio: '  Los siete dolores ');
+    expect(dolores.nombrePropio, 'Los siete dolores');
+    expect(dolores.nombre, 'Los siete dolores');
+    expect(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1']), nombrePropio: '  ').nombre, 'Mis meditaciones');
+    expect(BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia(), nombrePropio: 'Otro').nombre, 'Misterios del día');
+    expect(dolores.copyWith(anuncio: const SinAnuncio()).nombrePropio, isNull);
+    expect(dolores.copyWith(nombrePropio: '').nombrePropio, isNull);
+  });
+
+  test('un conjunto guarda su cantidad y su nombre', () {
+    final original = BloqueMisterios(
+      id: 'b',
+      anuncio: AnuncioMeditaciones(const ['1', '2', '3', '4', '5', '6', '7']),
+      avesMarias: 7,
+      nombrePropio: 'Los siete dolores',
+    );
+    final copia = ParteRosario.fromJson(original.toJson()) as BloqueMisterios;
+    expect(copia.cantidad, 7);
+    expect(copia.nombre, 'Los siete dolores');
+    expect(copia.toJson(), original.toJson());
+    expect((ParteRosario.fromJson(BloqueMisterios(id: 'c', cantidad: 3).toJson()) as BloqueMisterios).cantidad, 3);
+    expect(BloqueMisterios(id: 'c').toJson().containsKey('nombre'), isFalse);
+  });
+
+  test('un conjunto de la versión 2, sin cantidad, tiene 5 misterios', () {
+    final json = BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia()).toJson()..remove('cantidad');
+    expect((ParteRosario.fromJson(json) as BloqueMisterios).cantidad, 5);
+  });
+
+  test('los misterios del día o de un grupo guardan cuántos se rezan solo si no son 5', () {
+    expect(const MisteriosDelDia().toJson(), {'fuente': 'del_dia'});
+    expect(const MisteriosDelDia(vueltas: 3).toJson(), {'fuente': 'del_dia', 'vueltas': 3});
+    expect(FuenteMisterios.fromJson(const MisteriosDelDia(vueltas: 3).toJson()).vueltas, 3);
+    expect(FuenteMisterios.fromJson(const GrupoMisterios(TipoMisterio.luminosos, vueltas: 2).toJson()).vueltas, 2);
+    expect(FuenteMisterios.fromJson({'fuente': 'grupo', 'grupo': 'gozosos', 'vueltas': 9}).vueltas, 5);
   });
 }

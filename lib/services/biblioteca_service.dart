@@ -171,8 +171,10 @@ class BibliotecaService extends ChangeNotifier {
         BloqueMisterios() => BloqueMisterios(
             id: nuevoId(),
             anuncio: parte.anuncio,
+            cantidad: parte.cantidad,
             avesMarias: parte.avesMarias,
             jaculatorias: parte.jaculatorias,
+            nombrePropio: parte.nombrePropio,
           ),
       };
 
