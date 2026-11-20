@@ -61,8 +61,22 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         persist: false,
-        content: Text(aviso),
-        action: SnackBarAction(label: 'Deshacer', onPressed: () => biblioteca.guardarRosario(anterior)),
+        content: Row(
+          children: [
+            Expanded(child: Text(aviso)),
+            // Con letra muy grande comparte el ancho con el aviso: la etiqueta se reduce en lugar de desbordar.
+            Flexible(
+              child: TextButton(
+                style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.inversePrimary),
+                onPressed: () {
+                  mensajero.hideCurrentSnackBar();
+                  biblioteca.guardarRosario(anterior);
+                },
+                child: const EtiquetaBoton('Deshacer'),
+              ),
+            ),
+          ],
+        ),
       ));
   }
 

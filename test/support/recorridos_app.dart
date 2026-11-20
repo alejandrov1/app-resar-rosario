@@ -260,4 +260,58 @@ final recorridos =<Recorrido>[
     await tocar(tester, find.text('Rezar'));
     await revisar('rezo del rosario propio');
   }),
+  Recorrido('editar bloques y partes', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Mis rosarios');
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('Empezar en blanco'));
+    await tester.enterText(find.byType(TextField), 'De mi familia');
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Siguiente'));
+    await tocar(tester, find.text('Sí'));
+    await revisar('constructor con los misterios del día');
+    await tocar(tester, find.text('Editar'));
+    await revisar('editar misterios');
+    await tocar(tester, find.text('Mis meditaciones'));
+    await tocar(tester, find.text('Guardar'));
+    await revisar('meditaciones sin escribir');
+    await tocar(tester, find.text('Los del día'));
+    await tocar(tester, find.byTooltip('Menos'));
+    await tocar(tester, find.text('Agregar jaculatoria'));
+    await revisar('elegir jaculatoria');
+    // Con letra grande las jaculatorias de arriba no caben en lo que la lista construye.
+    await tester.scrollUntilVisible(
+      find.text('Oh, Jesús mío'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tocar(tester, find.text('Oh, Jesús mío').first);
+    await revisar('misterios con una jaculatoria');
+    await tocar(tester, find.byTooltip('Opciones de Oh, Jesús mío'));
+    await revisar('menú de la jaculatoria');
+    Navigator.of(tester.element(find.text('Quitar'))).pop();
+    await tester.pumpAndSettle();
+    await tocar(tester, find.byTooltip('Cerrar'));
+    await revisar('descartar misterios');
+    await tocar(tester, find.text('Seguir editando'));
+    await tocar(tester, find.text('Guardar'));
+    await tocar(tester, find.byTooltip('Opciones de Misterios del día'));
+    await tocar(tester, find.text('Duplicar'));
+    await revisar('dos bloques');
+    await tocar(tester, find.byTooltip('Opciones de Misterios del día').first);
+    await tocar(tester, find.text('Eliminar'));
+    await revisar('aviso para deshacer');
+    await tocar(tester, find.text('Deshacer'));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byTooltip('Opciones de De mi familia'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tocar(tester, find.byTooltip('Opciones de De mi familia'));
+    await revisar('menú del rosario');
+    await tocar(tester, find.text('Eliminar'));
+    await revisar('eliminar rosario');
+    await tocar(tester, find.text('Cancelar'));
+  }),
 ];

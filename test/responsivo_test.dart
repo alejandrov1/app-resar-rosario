@@ -139,6 +139,33 @@ void main() {
       expect(tester.getRect(find.widgetWithText(ListTile, 'Restablecer configuración')).bottom, lessThanOrEqualTo(640 - 48));
     });
 
+    Future<void> abrirMisRosarios(WidgetTester tester, Size tamano) async {
+      tester.view.physicalSize = tamano * 3;
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(await appDePrueba());
+      await tester.pumpAndSettle();
+      await tocar(tester, find.text('Mis rosarios'));
+    }
+
+    testWidgets('Mis rosarios y el constructor miden como máximo 600 dp en tableta', (tester) async {
+      await abrirMisRosarios(tester, const Size(800, 1280));
+      expect(tester.getSize(find.widgetWithText(Card, 'Rosario tradicional')).width, lessThanOrEqualTo(600));
+      await tocar(tester, find.text('Rosario tradicional'));
+      expect(tester.getSize(find.widgetWithText(Card, 'Oraciones iniciales')).width, lessThanOrEqualTo(600));
+    });
+
+    testWidgets('el constructor deja su última tarjeta sobre los botones de abajo', (tester) async {
+      await abrirMisRosarios(tester, const Size(360, 640));
+      await tocar(tester, find.text('Rosario tradicional'));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      final ultima = tester.getRect(find.widgetWithText(Card, 'Oraciones finales'));
+      final rezar = tester.getRect(find.widgetWithText(FilledButton, 'Rezar'));
+      expect(ultima.bottom, lessThanOrEqualTo(rezar.top));
+    });
+
     testWidgets('Mis recordatorios deja su último elemento sobre la barra de navegación', (tester) async {
       await abrir(tester, const Size(360, 640), 'Agendar Rosario');
       await tocar(tester, find.text('Nuevo'));
