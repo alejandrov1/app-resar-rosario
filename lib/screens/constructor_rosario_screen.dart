@@ -51,26 +51,37 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
   /// "Deshacer").
   Rosario? _actual() => context.read<BibliotecaService>().rosarioPorId(widget.rosarioId);
 
-  /// Guarda el cambio. Con [aviso], ofrece deshacerlo.
-  Future<void> _aplicar(Rosario anterior, Rosario nuevo, {String? aviso}) async {
+  /// Guarda el cambio.
+  Future<void> _aplicar(Rosario nuevo) => context.read<BibliotecaService>().guardarRosario(nuevo);
+
+  /// Quita la parte y ofrece devolverla. "Deshacer" repone solo esa parte: lo que se haya cambiado después se queda.
+  Future<void> _eliminar(Rosario r, ParteRosario parte) async {
     final biblioteca = context.read<BibliotecaService>();
     final mensajero = ScaffoldMessenger.of(context);
-    await biblioteca.guardarRosario(nuevo);
-    if (aviso == null || !mounted) return;
+    final indice = r.partes.indexWhere((p) => p.id == parte.id);
+    await biblioteca.guardarRosario(quitarParte(r, parte.id));
+    if (!mounted) return;
+    // Con lector de pantalla, más tiempo para llegar al botón.
+    final duracion = Duration(seconds: MediaQuery.accessibleNavigationOf(context) ? 20 : 10);
     mensajero
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+        // Debe expirar: así "Deshacer" nunca repone datos viejos más adelante.
         persist: false,
+        duration: duracion,
         content: Row(
           children: [
-            Expanded(child: Text(aviso)),
+            Expanded(child: Text('Se eliminó "${parte.nombre}"')),
             // Con letra muy grande comparte el ancho con el aviso: la etiqueta se reduce en lugar de desbordar.
             Flexible(
               child: TextButton(
                 style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.inversePrimary),
                 onPressed: () {
                   mensajero.hideCurrentSnackBar();
-                  biblioteca.guardarRosario(anterior);
+                  final actual = biblioteca.rosarioPorId(widget.rosarioId);
+                  if (actual == null || actual.partes.any((p) => p.id == parte.id)) return;
+                  final partes = [...actual.partes]..insert(indice.clamp(0, actual.partes.length), parte);
+                  biblioteca.guardarRosario(actual.copyWith(partes: partes));
                 },
                 child: const EtiquetaBoton('Deshacer'),
               ),
@@ -86,7 +97,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         if (nombre == null || !mounted) return;
         final actual = _actual();
         if (actual == null) return;
-        await _aplicar(actual, actual.copyWith(nombre: nombre));
+        await _aplicar(actual.copyWith(nombre: nombre));
       });
 
   /// Abre el editor de una parte nueva; la parte se agrega solo si se guarda.
@@ -95,7 +106,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         if (parte == null || !mounted) return;
         final actual = _actual();
         if (actual == null) return;
-        await _aplicar(actual, agregarParte(actual, parte));
+        await _aplicar(agregarParte(actual, parte));
       });
 
   Future<void> _agregarMisterios() => _agregar(
@@ -119,7 +130,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         if (editada == null || !mounted) return;
         final actual = _actual();
         if (actual == null) return;
-        await _aplicar(actual, reemplazarParte(actual, editada));
+        await _aplicar(reemplazarParte(actual, editada));
       });
 
   Future<void> _alElegir(Rosario r, int i, _AccionParte accion) => _unaVez(() async {
@@ -127,13 +138,13 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         final parte = r.partes[i];
         switch (accion) {
           case _AccionParte.subir:
-            await _aplicar(r, moverParte(r, i, i - 1));
+            await _aplicar(moverParte(r, i, i - 1));
           case _AccionParte.bajar:
-            await _aplicar(r, moverParte(r, i, i + 1));
+            await _aplicar(moverParte(r, i, i + 1));
           case _AccionParte.duplicar:
-            await _aplicar(r, insertarDespues(r, parte.id, biblioteca.copiarParte(parte)));
+            await _aplicar(insertarDespues(r, parte.id, biblioteca.copiarParte(parte)));
           case _AccionParte.eliminar:
-            await _aplicar(r, quitarParte(r, parte.id), aviso: 'Se eliminó "${parte.nombre}"');
+            await _eliminar(r, parte);
         }
       });
 
@@ -252,7 +263,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
               header: aviso,
               footer: _Agregar(lleno: lleno, onMisterios: _agregarMisterios, onOraciones: _agregarOraciones),
               itemCount: partes.length,
-              onReorderItem: (desde, hasta) => _aplicar(rosario, moverParte(rosario, desde, hasta)),
+              onReorderItem: (desde, hasta) => _aplicar(moverParte(rosario, desde, hasta)),
               // Mantener presionada la tarjeta la arrastra; el asa y el menú son las otras dos formas.
               itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
                 key: ValueKey(partes[i].id),

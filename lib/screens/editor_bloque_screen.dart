@@ -64,6 +64,8 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
         },
       )..addListener(_redibujar),
   ];
+  /// Una llave por campo de meditación, para llevar a la vista el primero que falte.
+  final List<GlobalKey> _llavesMeditaciones = [for (var i = 0; i < misteriosPorGrupo; i++) GlobalKey()];
   late BloqueMisterios _bloque = widget.bloque;
 
   /// Ya se guardó o se confirmó el descarte: se puede cerrar sin preguntar.
@@ -95,9 +97,21 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
 
   void _guardar() {
     if (_cerrando) return;
-    if (!_formulario.currentState!.validate()) return;
+    if (!_formulario.currentState!.validate()) {
+      _mostrarPrimerCampoVacio();
+      return;
+    }
     _cerrando = true;
     Navigator.of(context).pop(_resultado);
+  }
+
+  /// El error de un campo fuera de la pantalla no se ve: se lleva a la vista el primero que falta.
+  void _mostrarPrimerCampoVacio() {
+    if (_anuncio != _Anuncio.meditaciones) return;
+    final i = _meditaciones.indexWhere((c) => c.text.trim().isEmpty);
+    final contexto = i < 0 ? null : _llavesMeditaciones[i].currentContext;
+    if (contexto == null) return;
+    Scrollable.ensureVisible(contexto, alignment: 0.1, duration: const Duration(milliseconds: 250));
   }
 
   Future<void> _agregarJaculatoria() async {
@@ -271,12 +285,13 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
             for (var i = 0; i < misteriosPorGrupo; i++) ...[
               if (i > 0) const SizedBox(height: AppTokens.espacioM),
               TextFormField(
+                key: _llavesMeditaciones[i],
                 controller: _meditaciones[i],
                 minLines: 1,
                 maxLines: null,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'Misterio ${i + 1} de $misteriosPorGrupo',
+                  labelText: 'Misterio ${i + 1}\u00A0de\u00A0$misteriosPorGrupo',
                   border: const OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe qué se medita en este misterio' : null,

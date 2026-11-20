@@ -3,6 +3,7 @@ import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/leer_oracion_screen.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
+import 'package:app_resar_rosario/screens/oracion_form_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +148,22 @@ void main() {
     eliminar.onPressed!();
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('en el detalle, un doble toque en Editar abre un solo formulario', (tester) async {
+    await biblioteca.guardarOracion(titulo: 'Por la paz', texto: 'Texto');
+    await mostrar(tester);
+    await tester.tap(find.text('Mías'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por la paz'));
+    await tester.pumpAndSettle();
+    final editar = tester.widget<ButtonStyleButton>(
+      find.ancestor(of: find.text('Editar'), matching: find.byWidgetPredicate((w) => w is OutlinedButton)),
+    );
+    editar.onPressed!();
+    editar.onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.byType(OracionFormScreen, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('una búsqueda sin resultados dice qué hacer', (tester) async {

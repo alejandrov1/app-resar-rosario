@@ -171,4 +171,22 @@ void main() {
     expect(() => (ParteRosario.fromJson(b.toJson()) as BloqueMisterios).jaculatorias.add('x'), throwsUnsupportedError);
     expect(() => AnuncioMeditaciones(['1', '2', '3', '4', '5']).textos.add('6'), throwsUnsupportedError);
   });
+
+  test('los conteos leídos del archivo se limitan al rango permitido', () {
+    ElementoParte elemento(int veces) =>
+        ElementoParte.fromJson({'id': 'e', 'oracionId': 'app:gloria', 'veces': veces});
+    expect(elemento(0).veces, 1);
+    expect(elemento(-5).veces, 1);
+    expect(elemento(100000).veces, LimitesBiblioteca.veces);
+    expect(elemento(7).veces, 7);
+    BloqueMisterios bloque(int aves) => BloqueMisterios.fromJson({
+          'id': 'b',
+          'anuncio': const SinAnuncio().toJson(),
+          'avesMarias': aves,
+          'jaculatorias': <String>[],
+        });
+    expect(bloque(0).avesMarias, 1);
+    expect(bloque(100000).avesMarias, LimitesBiblioteca.avesMarias);
+    expect(bloque(10).avesMarias, 10);
+  });
 }

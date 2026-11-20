@@ -336,7 +336,7 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
                 )
               else ...[
                 OutlinedButton.icon(
-                  onPressed: () => OracionFormScreen.abrir(context, oracion: oracion),
+                  onPressed: () => _unaVez(() => OracionFormScreen.abrir(context, oracion: oracion)),
                   icon: const Icon(Icons.edit_outlined),
                   label: const EtiquetaBoton('Editar'),
                 ),

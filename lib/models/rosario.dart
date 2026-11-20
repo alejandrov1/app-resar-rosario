@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'oracion.dart';
 import 'prayer_models.dart';
 
 /// Misterios que tiene cada grupo y cada bloque.
@@ -81,7 +82,7 @@ class ElementoParte {
   factory ElementoParte.fromJson(Map<String, dynamic> json) => ElementoParte(
         id: json['id'] as String,
         oracionId: json['oracionId'] as String,
-        veces: json['veces'] as int,
+        veces: (json['veces'] as int).clamp(1, LimitesBiblioteca.veces),
       );
 
   final String id;
@@ -262,7 +263,7 @@ class BloqueMisterios extends ParteRosario {
   factory BloqueMisterios.fromJson(Map<String, dynamic> json) => BloqueMisterios(
         id: json['id'] as String,
         anuncio: AnuncioMisterios.fromJson(json['anuncio'] as Map<String, dynamic>),
-        avesMarias: json['avesMarias'] as int,
+        avesMarias: (json['avesMarias'] as int).clamp(1, LimitesBiblioteca.avesMarias),
         jaculatorias: [for (final j in json['jaculatorias'] as List) j as String],
       );
 

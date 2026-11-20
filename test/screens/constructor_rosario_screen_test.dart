@@ -178,13 +178,58 @@ void main() {
     expect(nombresGuardados(r.id), ['Inicio', 'Final']);
   });
 
-  testWidgets('el aviso de Deshacer desaparece solo', (tester) async {
-    final r = await conDosPartes();
+  testWidgets('deshacer devuelve solo la parte eliminada y conserva los cambios hechos después', (tester) async {
+    final r = await conPartes([libre('p1', 'Inicio'), libre('p2', 'Medio'), libre('p3', 'Final')]);
     await mostrar(tester, r.id);
     await tocar(tester, find.byTooltip('Opciones de Inicio'));
     await tocar(tester, find.text('Eliminar'));
+    expect(nombresGuardados(r.id), ['Medio', 'Final']);
+    await tocar(tester, find.byTooltip('Opciones de Final'));
+    await tocar(tester, find.text('Mover arriba'));
+    expect(nombresGuardados(r.id), ['Final', 'Medio']);
+    await tocar(tester, find.text('Deshacer'));
+    expect(nombresGuardados(r.id), ['Inicio', 'Final', 'Medio']);
+  });
+
+  Future<void> eliminarInicio(WidgetTester tester, String id) async {
+    await mostrar(tester, id);
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    await tocar(tester, find.text('Eliminar'));
     expect(find.text('Deshacer'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 12));
+  }
+
+  testWidgets('el aviso de Deshacer dura 10 segundos', (tester) async {
+    final r = await conDosPartes();
+    await eliminarInicio(tester, r.id);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Deshacer'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5, milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('Deshacer'), findsNothing);
+  });
+
+  testWidgets('con navegación accesible el aviso de Deshacer dura 20 segundos', (tester) async {
+    final r = await conDosPartes();
+    await tester.pumpWidget(envolver(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+          child: ConstructorRosarioScreen(rosarioId: r.id),
+        ),
+      ),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+      sesion: sesion,
+    ));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.byTooltip('Opciones de Inicio'));
+    await tocar(tester, find.text('Eliminar'));
+    expect(find.text('Deshacer'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Deshacer'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5, milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('Deshacer'), findsNothing);
   });

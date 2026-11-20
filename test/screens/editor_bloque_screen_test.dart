@@ -74,7 +74,7 @@ void main() {
     await abrir(tester);
     await tocar(tester, find.text('Mis meditaciones'));
     expect(find.byType(TextFormField), findsNWidgets(5));
-    expect(find.text('Misterio 1 de 5'), findsOneWidget);
+    expect(find.text('Misterio 1\u00A0de\u00A05'), findsOneWidget);
     await guardar(tester);
     expect(find.text('Escribe qué se medita en este misterio'), findsNWidgets(5));
     expect(resultados, isEmpty);
@@ -86,6 +86,22 @@ void main() {
       (resultados.single!.anuncio as AnuncioMeditaciones).textos,
       ['Meditación 1', 'Meditación 2', 'Meditación 3', 'Meditación 4', 'Meditación 5'],
     );
+  });
+
+  testWidgets('si falla la validación, el primer campo vacío se muestra en pantalla con su error', (tester) async {
+    await abrir(tester);
+    await tocar(tester, find.text('Mis meditaciones'));
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    final primero = find.byType(TextFormField).first;
+    final pantalla = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getRect(primero).bottom, lessThan(0), reason: 'antes de guardar el campo está arriba, fuera de la vista');
+    await guardar(tester);
+    expect(resultados, isEmpty);
+    final rect = tester.getRect(primero);
+    expect(rect.top, greaterThanOrEqualTo(kToolbarHeight));
+    expect(rect.bottom, lessThanOrEqualTo(pantalla.height));
+    expect(find.text('Escribe qué se medita en este misterio').hitTestable(), findsWidgets);
   });
 
   testWidgets('las meditaciones guardadas se pueden corregir', (tester) async {

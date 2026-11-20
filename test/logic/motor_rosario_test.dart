@@ -106,15 +106,15 @@ void main() {
       expect(pasos.any((p) => p.esAnuncioDeMisterio), isFalse);
       expect(pasos.every((p) => p.seccion == SeccionRosario.misterio), isTrue);
       expect(nombreSeccion(pasos.first, TipoMisterio.gozosos), 'Misterios');
-      expect(avanceSeccion(pasos.first), '1 de 5');
-      expect(avanceSeccion(pasos.last), '5 de 5');
+      expect(avanceSeccion(pasos.first), '1\u00A0de\u00A05');
+      expect(avanceSeccion(pasos.last), '5\u00A0de\u00A05');
     });
 
     test('las Ave Marías elegidas valen para los 5 misterios', () {
       final pasos = construirPasos(rosario: conPartes([BloqueMisterios(id: 'b', avesMarias: 3)]), oraciones: oraciones);
       expect(pasos, hasLength(25));
       expect(pasos.where((p) => p.oracion.type == 'avemaria'), hasLength(15));
-      expect(tituloOracion(pasos[3]), 'Ave María · 3 de 3');
+      expect(tituloOracion(pasos[3]), 'Ave María · 3\u00A0de\u00A03');
     });
 
     test('las jaculatorias van después del Gloria, en el orden elegido', () {
