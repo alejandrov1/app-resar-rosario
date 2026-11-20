@@ -20,6 +20,9 @@ class BibliotecaService extends ChangeNotifier {
   bool _datosRecuperados = false;
   bool _errorAlGuardar = false;
   int _contador = 0;
+
+  /// Hasta qué versión de los rosarios incluidos ya se agregaron.
+  int _incluidos = 0;
   Future<void>? _escritura;
 
   bool get datosRecuperados => _datosRecuperados;
@@ -80,6 +83,7 @@ class BibliotecaService extends ChangeNotifier {
       final datos = await _almacen.leer();
       _oraciones = datos.oraciones;
       _rosarios = datos.rosarios;
+      _incluidos = datos.incluidos;
       _datosRecuperados = datos.recuperado;
     } catch (error) {
       debugPrint('No se pudo cargar la biblioteca: $error');
@@ -91,7 +95,7 @@ class BibliotecaService extends ChangeNotifier {
   /// Las escrituras van en fila para que un guardado lento no pise a uno más nuevo.
   Future<void> _persistir() {
     notifyListeners();
-    final datos = DatosUsuario(oraciones: _oraciones, rosarios: _rosarios);
+    final datos = DatosUsuario(oraciones: _oraciones, rosarios: _rosarios, incluidos: _incluidos);
     Future<void> escribir() async {
       try {
         await _almacen.guardar(datos);

@@ -64,11 +64,11 @@ void main() {
     expect((libres[4].misterios as SinMisterios).vueltas, 3);
   });
 
-  test('el siguiente guardado escribe la versión 2 con el tipo de cada parte', () async {
+  test('el siguiente guardado escribe la versión 3 con el tipo de cada parte', () async {
     final almacen = AlmacenArchivo(carpeta);
     await almacen.guardar(await almacen.leer());
     final json = jsonDecode(principal().readAsStringSync()) as Map<String, dynamic>;
-    expect(json['version'], 2);
+    expect(json['version'], 3);
     final partes = [
       for (final r in (json['rosarios'] as List).cast<Map<String, dynamic>>())
         ...(r['partes'] as List).cast<Map<String, dynamic>>(),

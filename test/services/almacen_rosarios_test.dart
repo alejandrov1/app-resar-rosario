@@ -56,7 +56,7 @@ void main() {
   test('el archivo guarda su versión', () async {
     await almacen.guardar(const DatosUsuario());
     final json = jsonDecode(archivo('rosarios_usuario.json').readAsStringSync()) as Map<String, dynamic>;
-    expect(json['version'], 2);
+    expect(json['version'], 3);
   });
 
   test('un archivo dañado no pisa un respaldo bueno al volver a guardar', () async {
@@ -112,7 +112,7 @@ void main() {
   test('una versión que no conoce sigue el camino del archivo dañado', () async {
     await almacen.guardar(const DatosUsuario(oraciones: [oracion]));
     await almacen.guardar(const DatosUsuario(oraciones: [oracion], rosarios: [rosario]));
-    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 3, 'oraciones': [], 'rosarios': []}));
+    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 4, 'oraciones': [], 'rosarios': []}));
 
     final datos = await almacen.leer();
     expect(datos.recuperado, isTrue);
@@ -121,9 +121,56 @@ void main() {
   });
 
   test('una versión que no conoce y sin respaldo empieza vacía y lo avisa', () async {
-    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 3, 'oraciones': [], 'rosarios': []}));
+    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({'version': 4, 'oraciones': [], 'rosarios': []}));
     final datos = await almacen.leer();
     expect(datos.recuperado, isTrue);
     expect(datos.rosarios, isEmpty);
+  });
+
+  test('escribe la versión 3 con la marca de los rosarios incluidos', () async {
+    await almacen.guardar(const DatosUsuario(incluidos: 1));
+    final json = jsonDecode(archivo('rosarios_usuario.json').readAsStringSync()) as Map<String, dynamic>;
+    expect(json['version'], 3);
+    expect(json['incluidos'], 1);
+    expect((await AlmacenArchivo(carpeta).leer()).incluidos, 1);
+  });
+
+  test('un archivo de la versión 2 se lee sin marca y con conjuntos de 5 misterios', () async {
+    archivo('rosarios_usuario.json').writeAsStringSync(jsonEncode({
+      'version': 2,
+      'oraciones': [],
+      'rosarios': [
+        {
+          'id': 'r',
+          'nombre': 'Mío',
+          'tipo': 'propio',
+          'partes': [
+            {'tipo': 'misterios', 'id': 'b', 'anuncio': {'anuncio': 'del_dia'}, 'avesMarias': 10, 'jaculatorias': []},
+          ],
+        },
+      ],
+    }));
+    final datos = await almacen.leer();
+    expect(datos.incluidos, 0);
+    expect(datos.recuperado, isFalse);
+    expect(datos.legible, isTrue);
+    expect((datos.rosarios.single.partes.single as BloqueMisterios).cantidad, 5);
+  });
+
+  test('si no se puede leer ni el archivo ni el respaldo, lo dice', () async {
+    archivo('rosarios_usuario.json').writeAsStringSync('{dañado');
+    final datos = await almacen.leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.legible, isFalse);
+  });
+
+  test('el respaldo conserva la marca de los rosarios incluidos', () async {
+    await almacen.guardar(const DatosUsuario(incluidos: 1));
+    await almacen.guardar(const DatosUsuario(oraciones: [oracion], incluidos: 1));
+    archivo('rosarios_usuario.json').writeAsStringSync('{dañado');
+    final datos = await AlmacenArchivo(carpeta).leer();
+    expect(datos.recuperado, isTrue);
+    expect(datos.legible, isTrue);
+    expect(datos.incluidos, 1);
   });
 }

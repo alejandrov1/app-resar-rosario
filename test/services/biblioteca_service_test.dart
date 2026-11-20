@@ -242,4 +242,12 @@ void main() {
     expect(copia.toJson()..remove('id'), original.toJson()..remove('id'));
     expect(biblioteca.copiarParte(BloqueMisterios(id: 'c', cantidad: 9)).toJson()['cantidad'], 9);
   });
+
+  test('al guardar conserva la marca de los rosarios incluidos que leyó', () async {
+    final conMarca = AlmacenEnMemoria(inicial: const DatosUsuario(incluidos: 7));
+    final b = BibliotecaService(almacen: conMarca);
+    await b.cargar();
+    await b.guardarOracion(titulo: 'Por la paz', texto: 'Señor, danos tu paz.');
+    expect(conMarca.datos.incluidos, 7);
+  });
 }
