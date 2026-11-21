@@ -33,7 +33,7 @@ void main() {
     const hitos = <int, List<String>>{
       0: ['Señal de la Cruz'],
       2: ['Meditación 1', 'La profecía de Simeón'],
-      4: ['Ave María · 1 de 7'],
+      4: ['Ave María · 1\u00A0de\u00A07'],
       62: ['Meditación 7', 'La sepultura de Jesús'],
       76: ['Oración de Nuestra Señora de los Dolores'],
     };
