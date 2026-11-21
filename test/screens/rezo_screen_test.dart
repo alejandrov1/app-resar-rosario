@@ -271,8 +271,9 @@ void main() {
 
     testWidgets('dos toques en la bocina abren un solo aviso', (tester) async {
       await conVoz(tester, voces: const []);
-      await tester.tap(find.byTooltip('Rezar con voz'));
-      await tester.tap(find.byTooltip('Rezar con voz'));
+      final bocina = tester.widget<IconButton>(find.ancestor(of: find.byTooltip('Rezar con voz'), matching: find.byType(IconButton)).first);
+      bocina.onPressed!();
+      bocina.onPressed!();
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
     });
