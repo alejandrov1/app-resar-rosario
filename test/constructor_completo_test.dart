@@ -47,11 +47,24 @@ void main() {
     await tocar(tester, find.byTooltip('Opciones de Inicio'));
     await tocar(tester, find.text('Mover arriba'));
 
-    // Un segundo bloque con los misterios dolorosos.
-    await tester.scrollUntilVisible(find.text('Agregar misterios'), 200, scrollable: find.byType(Scrollable).first);
-    await tocar(tester, find.text('Agregar misterios'));
+    // Un segundo conjunto: copia del primero, cambiada a los misterios dolorosos con 10 Ave Marías y sin jaculatorias.
+    // (El pie ya no ofrece "Agregar misterios" cuando el rosario tiene uno.)
+    await tester.scrollUntilVisible(
+      find.byTooltip('Opciones de Misterios del día'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tocar(tester, find.byTooltip('Opciones de Misterios del día'));
+    await tocar(tester, find.text('Duplicar'));
+    // La copia es la última tarjeta y puede no estar construida todavía: se baja hasta el final de la lista.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Editar').last);
     await tocar(tester, find.text('Un grupo fijo'));
     await tocar(tester, find.text('Dolorosos'));
+    await tocar(tester, find.byTooltip('Más'));
+    await tocar(tester, find.byTooltip('Opciones de Oh, Jesús mío'));
+    await tocar(tester, find.text('Quitar'));
     await tocar(tester, find.text('Guardar'));
     expect(find.text('Misterios dolorosos'), findsOneWidget);
 

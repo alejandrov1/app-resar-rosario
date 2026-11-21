@@ -238,9 +238,12 @@ final recorridos =<Recorrido>[
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Guardar'));
     await revisar('constructor con una parte');
-    await tester.scrollUntilVisible(find.text('Agregar misterios'), 200, scrollable: find.byType(Scrollable).first);
-    await tocar(tester, find.text('Agregar misterios'));
-    await revisar('misterios nuevos');
+    // El conjunto está arriba de la parte recién agregada.
+    await tester.scrollUntilVisible(find.text('Agregar otro misterio'), -200, scrollable: find.byType(Scrollable).first);
+    await tocar(tester, find.text('Agregar otro misterio'));
+    await revisar('constructor con seis misterios');
+    await tocar(tester, find.text('Editar').first);
+    await revisar('editar misterios');
     await tocar(tester, find.text('Un grupo fijo'));
     await revisar('misterios de un grupo fijo');
     await tocar(tester, find.text('Mis meditaciones'));

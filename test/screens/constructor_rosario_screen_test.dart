@@ -1,6 +1,8 @@
+import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
+import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
 import 'package:app_resar_rosario/screens/editor_bloque_screen.dart';
@@ -419,6 +421,107 @@ void main() {
         find.ancestor(of: find.widgetWithText(FilledButton, 'Rezar'), matching: find.byType(Tooltip)),
         findsNothing,
       );
+    });
+  });
+
+  group('los misterios en su tarjeta', () {
+    BloqueMisterios unico(String id) => biblioteca.rosarioPorId(id)!.partes.whereType<BloqueMisterios>().single;
+
+    Future<Rosario> conBloque(BloqueMisterios bloque) async {
+      final r = await biblioteca.crearRosario('Mío');
+      await biblioteca.guardarRosario(r.copyWith(partes: [bloque]));
+      return r;
+    }
+
+    testWidgets('un rosario en blanco muestra sus 5 misterios del día numerados', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('Mío', anunciarMisteriosDelDia: true);
+      await mostrar(tester, r.id);
+      expect(find.text('Hoy, lunes: gozosos'), findsOneWidget);
+      for (final nombre in misteriosPorTipo[TipoMisterio.gozosos]!) {
+        expect(find.text(nombre), findsOneWidget);
+      }
+      expect(find.text('5.'), findsOneWidget);
+    });
+
+    testWidgets('sin anuncio, Agregar otro misterio suma el Misterio 6', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('Mío', anunciarMisteriosDelDia: false);
+      await mostrar(tester, r.id);
+      expect(find.text('Misterio 5'), findsOneWidget);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      expect(find.text('Misterio 6'), findsOneWidget);
+      expect(unico(r.id).cantidad, 6);
+    });
+
+    testWidgets('con los del día completos explica el límite y puede abrir el editor', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('Mío', anunciarMisteriosDelDia: true);
+      await mostrar(tester, r.id);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      expect(find.text('Los misterios del día son 5.'), findsOneWidget);
+      await tocar(tester, find.text('Cancelar'));
+      expect(unico(r.id).cantidad, 5);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      await tocar(tester, find.text('Cambiar el anuncio'));
+      expect(find.byType(EditorBloqueScreen), findsOneWidget);
+    });
+
+    testWidgets('con un grupo fijo completo nombra el grupo', (tester) async {
+      final r = await conBloque(BloqueMisterios(id: 'b', anuncio: const AnuncioGrupo(TipoMisterio.dolorosos)));
+      await mostrar(tester, r.id);
+      expect(find.text(misteriosPorTipo[TipoMisterio.dolorosos]!.first), findsOneWidget);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      expect(find.text('Los misterios dolorosos son 5.'), findsOneWidget);
+    });
+
+    testWidgets('con meditaciones pide qué se medita y lo agrega', (tester) async {
+      final r = await conBloque(BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Por la paz'])));
+      await mostrar(tester, r.id);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      expect(find.text('¿Qué se medita en el misterio 2?'), findsOneWidget);
+      await tocar(tester, find.text('Agregar'));
+      expect(find.text('Escribe qué se medita en este misterio'), findsOneWidget);
+      await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Por los enfermos');
+      await tocar(tester, find.text('Agregar'));
+      expect(find.text('Por los enfermos'), findsOneWidget);
+      expect(unico(r.id).cantidad, 2);
+    });
+
+    testWidgets('con 20 misterios ya no ofrece agregar otro y lo explica', (tester) async {
+      final r = await conBloque(BloqueMisterios(id: 'b', cantidad: 20));
+      await mostrar(tester, r.id);
+      await tester.scrollUntilVisible(
+        find.text('Llegaste al máximo de 20 misterios.'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Agregar otro misterio'), findsNothing);
+    });
+
+    testWidgets('un doble toque en Agregar otro misterio agrega uno solo', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('Mío', anunciarMisteriosDelDia: false);
+      await mostrar(tester, r.id);
+      final boton = tester.widget<ButtonStyleButton>(
+        find.ancestor(of: find.text('Agregar otro misterio'), matching: find.byWidgetPredicate((w) => w is OutlinedButton)),
+      );
+      boton.onPressed!();
+      boton.onPressed!();
+      await tester.pumpAndSettle();
+      expect(unico(r.id).cantidad, 6);
+    });
+
+    testWidgets('el pie ofrece Agregar misterios solo cuando no hay misterios', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('Mío', anunciarMisteriosDelDia: false);
+      await mostrar(tester, r.id);
+      expect(find.text('Agregar misterios'), findsNothing);
+      expect(find.text('Agregar oraciones'), findsOneWidget);
+      await biblioteca.guardarRosario(biblioteca.rosarioPorId(r.id)!.copyWith(partes: const []));
+      await tester.pumpAndSettle();
+      expect(find.text('Agregar misterios'), findsOneWidget);
+    });
+
+    testWidgets('el tradicional muestra sus misterios sin botón para agregar', (tester) async {
+      await mostrar(tester, rosarioTradicional.id);
+      expect(find.text('Hoy, lunes: gozosos'), findsOneWidget);
+      expect(find.text('Agregar otro misterio'), findsNothing);
     });
   });
 }

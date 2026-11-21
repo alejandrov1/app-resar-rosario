@@ -64,7 +64,8 @@ void main() {
     expect(bloque.jaculatorias, isEmpty);
     expect(find.byType(ConstructorRosarioScreen), findsOneWidget);
     expect(find.text('Misterios del día'), findsOneWidget);
-    expect(find.text('Agregar misterios'), findsOneWidget);
+    expect(find.text('Agregar misterios'), findsNothing);
+    expect(find.text('Agregar otro misterio'), findsOneWidget);
   });
 
   testWidgets('con No el bloque no anuncia nada', (tester) async {

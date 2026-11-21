@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/camino_cuentas.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/pedir_meditacion.dart';
 import '../widgets/pedir_nombre.dart';
 import 'editor_bloque_screen.dart';
 import 'editor_parte_libre_screen.dart';
@@ -121,17 +122,66 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
         ),
       );
 
-  Future<void> _editar(ParteRosario parte) => _unaVez(() async {
-        final Future<ParteRosario?> abierto = switch (parte) {
-          BloqueMisterios() => EditorBloqueScreen.abrir(context, parte),
-          ParteLibre() => EditorParteLibreScreen.abrir(context, parte),
-        };
-        final editada = await abierto;
-        if (editada == null || !mounted) return;
+  Future<void> _editar(ParteRosario parte) => _unaVez(() => _abrirEditor(parte));
+
+  /// Abre el editor de [parte] y guarda lo que devuelva. No usa la bandera: quien lo llama ya la tiene puesta.
+  Future<void> _abrirEditor(ParteRosario parte) async {
+    final Future<ParteRosario?> abierto = switch (parte) {
+      BloqueMisterios() => EditorBloqueScreen.abrir(context, parte),
+      ParteLibre() => EditorParteLibreScreen.abrir(context, parte),
+    };
+    final editada = await abierto;
+    if (editada == null || !mounted) return;
+    final actual = _actual();
+    if (actual == null) return;
+    await _aplicar(reemplazarParte(actual, editada));
+  }
+
+  /// El conjunto [id] tal como está guardado ahora.
+  BloqueMisterios? _conjunto(String id) => _actual()?.partes.whereType<BloqueMisterios>().where((b) => b.id == id).firstOrNull;
+
+  /// Un misterio más al final del conjunto [id]. Con meditaciones pide qué se medita; con un grupo completo explica
+  /// el límite y ofrece cambiar el anuncio.
+  Future<void> _agregarMisterio(String id) => _unaVez(() async {
+        final bloque = _conjunto(id);
+        if (bloque == null) return;
+        if (!puedeAgregarMisterio(bloque)) {
+          final cambiar = await _explicarLimite(bloque);
+          if (cambiar && mounted) await _abrirEditor(bloque);
+          return;
+        }
+        var meditacion = '';
+        if (bloque.anuncio is AnuncioMeditaciones) {
+          final texto = await pedirMeditacion(context, numero: bloque.cantidad + 1);
+          if (texto == null || !mounted) return;
+          meditacion = texto;
+        }
         final actual = _actual();
-        if (actual == null) return;
-        await _aplicar(reemplazarParte(actual, editada));
+        final vigente = _conjunto(id);
+        if (actual == null || vigente == null) return;
+        await _aplicar(reemplazarParte(actual, agregarMisterio(vigente, meditacion: meditacion)));
       });
+
+  /// Un grupo tiene 5 misterios. Devuelve `true` si la persona quiere cambiar el anuncio.
+  Future<bool> _explicarLimite(BloqueMisterios bloque) async {
+    final titulo = switch (bloque.anuncio) {
+      AnuncioGrupo(:final tipo) => 'Los misterios ${tipo.nombre.toLowerCase()} son 5.',
+      _ => 'Los misterios del día son 5.',
+    };
+    final cambiar = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        scrollable: true,
+        title: Text(titulo),
+        content: const Text('Para agregar otro misterio, cambia el anuncio a «Mis meditaciones» o a «No».'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Cambiar el anuncio')),
+        ],
+      ),
+    );
+    return cambiar ?? false;
+  }
 
   Future<void> _alElegir(Rosario r, int i, _AccionParte accion) => _unaVez(() async {
         final biblioteca = context.read<BibliotecaService>();
@@ -194,6 +244,9 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
     final partes = rosario.partes;
     final lleno = partes.length >= LimitesBiblioteca.partes;
+    final hoy = context.read<RosarioSession>().hoy;
+    final delDia = misterioDelDia(hoy);
+    final avisoHoy = 'Hoy, ${nombreDelDia(hoy).toLowerCase()}: ${delDia.nombre.toLowerCase()}';
     final relleno = EdgeInsets.fromLTRB(
       AppTokens.espacioM + margen,
       AppTokens.espacioM,
@@ -216,6 +269,22 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
               puedeDuplicar: !lleno,
               onEditar: () => _editar(partes[i]),
               onAccion: (accion) => _alElegir(rosario, i, accion),
+              misterios: switch (partes[i]) {
+                final BloqueMisterios b => nombresMisterios(b, delDia),
+                ParteLibre() => const [],
+              },
+              avisoHoy: switch (partes[i]) {
+                BloqueMisterios(anuncio: AnuncioDelDia()) => avisoHoy,
+                _ => null,
+              },
+              onAgregarMisterio: switch (partes[i]) {
+                final BloqueMisterios b when editable => () => _agregarMisterio(b.id),
+                _ => null,
+              },
+              maximoMisterios: switch (partes[i]) {
+                final BloqueMisterios b => b.cantidad >= LimitesBiblioteca.misterios,
+                ParteLibre() => false,
+              },
             ),
           ],
         );
@@ -261,7 +330,12 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
               buildDefaultDragHandles: false,
               padding: relleno,
               header: aviso,
-              footer: _Agregar(lleno: lleno, onMisterios: _agregarMisterios, onOraciones: _agregarOraciones),
+              footer: _Agregar(
+                lleno: lleno,
+                tieneMisterios: partes.any((p) => p is BloqueMisterios),
+                onMisterios: _agregarMisterios,
+                onOraciones: _agregarOraciones,
+              ),
               itemCount: partes.length,
               onReorderItem: (desde, hasta) => _aplicar(moverParte(rosario, desde, hasta)),
               // Mantener presionada la tarjeta la arrastra; el asa y el menú son las otras dos formas.
@@ -327,6 +401,10 @@ class _TarjetaParte extends StatelessWidget {
     required this.puedeDuplicar,
     required this.onEditar,
     required this.onAccion,
+    this.misterios = const [],
+    this.avisoHoy,
+    this.onAgregarMisterio,
+    this.maximoMisterios = false,
   });
 
   final ParteRosario parte;
@@ -337,6 +415,18 @@ class _TarjetaParte extends StatelessWidget {
   final bool puedeDuplicar;
   final VoidCallback onEditar;
   final ValueChanged<_AccionParte> onAccion;
+
+  /// Los misterios de un conjunto, en orden; vacía en una parte libre.
+  final List<String> misterios;
+
+  /// "Hoy, lunes: gozosos" cuando el conjunto anuncia los del día.
+  final String? avisoHoy;
+
+  /// `null` si no se puede agregar (parte libre o rosario protegido).
+  final VoidCallback? onAgregarMisterio;
+
+  /// El conjunto ya tiene 20 misterios.
+  final bool maximoMisterios;
 
   @override
   Widget build(BuildContext context) {
@@ -375,6 +465,36 @@ class _TarjetaParte extends StatelessWidget {
             ),
             const SizedBox(height: AppTokens.espacioS),
             Text(resumen, style: AppTheme.resumen(context)),
+            if (misterios.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.espacioS),
+              if (avisoHoy case final aviso?) Text(aviso, style: AppTheme.resumen(context)),
+              for (var m = 0; m < misterios.length; m++)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppTokens.espacioXS),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${m + 1}.', style: Theme.of(context).textTheme.bodyLarge),
+                      const SizedBox(width: AppTokens.espacioS),
+                      Expanded(child: Text(misterios[m], style: Theme.of(context).textTheme.bodyLarge)),
+                    ],
+                  ),
+                ),
+            ],
+            if (onAgregarMisterio case final agregar?) ...[
+              const SizedBox(height: AppTokens.espacioS),
+              if (maximoMisterios)
+                Text('Llegaste al máximo de ${LimitesBiblioteca.misterios} misterios.', style: AppTheme.resumen(context))
+              else
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: agregar,
+                    icon: const Icon(Icons.add),
+                    label: const EtiquetaBoton('Agregar otro misterio'),
+                  ),
+                ),
+            ],
             if (editable) ...[
               const SizedBox(height: AppTokens.espacioS),
               Align(
@@ -400,11 +520,12 @@ class _TarjetaParte extends StatelessWidget {
   }
 }
 
-/// Al final de la lista: agregar un bloque de misterios o una parte de oraciones.
+/// Al final de la lista: agregar oraciones y, si el rosario no tiene misterios, un conjunto de misterios.
 class _Agregar extends StatelessWidget {
-  const _Agregar({required this.lleno, required this.onMisterios, required this.onOraciones});
+  const _Agregar({required this.lleno, required this.tieneMisterios, required this.onMisterios, required this.onOraciones});
 
   final bool lleno;
+  final bool tieneMisterios;
   final VoidCallback onMisterios;
   final VoidCallback onOraciones;
 
@@ -421,7 +542,8 @@ class _Agregar extends StatelessWidget {
               spacing: AppTokens.espacioS,
               runSpacing: AppTokens.espacioS,
               children: [
-                OutlinedButton.icon(onPressed: onMisterios, icon: const Icon(Icons.add), label: const EtiquetaBoton('Agregar misterios')),
+                if (!tieneMisterios)
+                  OutlinedButton.icon(onPressed: onMisterios, icon: const Icon(Icons.add), label: const EtiquetaBoton('Agregar misterios')),
                 OutlinedButton.icon(onPressed: onOraciones, icon: const Icon(Icons.add), label: const EtiquetaBoton('Agregar oraciones')),
               ],
             ),
