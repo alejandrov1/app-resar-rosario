@@ -29,6 +29,7 @@ class BarraRezo extends StatelessWidget {
     required this.progreso,
     required this.colores,
     required this.onSalir,
+    this.onRezarConVoz,
   });
 
   final PasoRosario paso;
@@ -40,6 +41,9 @@ class BarraRezo extends StatelessWidget {
 
   /// Se llama solo si la persona confirma que quiere salir.
   final VoidCallback onSalir;
+
+  /// La bocina "Rezar con voz". Con `null` (la voz ya está activa) no se muestra.
+  final VoidCallback? onRezarConVoz;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +73,22 @@ class BarraRezo extends StatelessWidget {
                 style: textos.titleSmall?.copyWith(color: colores.acento, fontWeight: FontWeight.w600),
               ),
             ),
+            if (onRezarConVoz != null) ...[
+              const SizedBox(width: AppTokens.espacioXS),
+              IconButton(
+                onPressed: onRezarConVoz,
+                icon: const Icon(Icons.volume_up_outlined),
+                tooltip: 'Rezar con voz',
+                color: colores.acento,
+                // En espejo con la casita: al ras del borde derecho, con 48 dp de área de toque.
+                alignment: AlignmentDirectional.centerEnd,
+                padding: EdgeInsets.zero,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(AppTokens.botonNormal),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: AppTokens.espacioS),

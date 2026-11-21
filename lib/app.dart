@@ -8,6 +8,7 @@ import 'screens/principal_screen.dart';
 import 'services/biblioteca_service.dart';
 import 'services/notification_service.dart';
 import 'services/preferences_service.dart';
+import 'services/rezo_con_voz.dart';
 import 'services/servicios_dispositivo.dart';
 import 'theme/app_theme.dart';
 import 'theme/barras_sistema.dart';
@@ -35,6 +36,17 @@ class SantoRosarioApp extends StatelessWidget {
         ChangeNotifierProvider<BibliotecaService>.value(value: biblioteca),
         Provider<ServiciosDispositivo>.value(value: servicios ?? ServiciosDispositivo.reales()),
         ChangeNotifierProvider<RosarioSession>(create: (_) => RosarioSession(reloj: reloj)),
+        ChangeNotifierProvider<RezoConVoz>(
+          create: (context) {
+            final dispositivo = context.read<ServiciosDispositivo>();
+            return RezoConVoz(
+              sesion: context.read<RosarioSession>(),
+              motor: dispositivo.voz,
+              pantalla: dispositivo.pantalla,
+              preferencias: preferencias,
+            );
+          },
+        ),
       ],
       child: Consumer<PreferencesService>(
         builder: (context, prefs, _) => MaterialApp(

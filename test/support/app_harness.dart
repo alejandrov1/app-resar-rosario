@@ -3,6 +3,7 @@ import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notification_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/services/rezo_con_voz.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -73,14 +74,24 @@ Widget envolver(
   ServiciosDispositivo? servicios,
   ThemeData? tema,
 }) {
+  final laSesion = sesion ?? RosarioSession(reloj: () => lunes);
+  final dispositivo = servicios ?? serviciosDePrueba();
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<PreferencesService>.value(value: preferencias),
-      ChangeNotifierProvider<RosarioSession>.value(value: sesion ?? RosarioSession(reloj: () => lunes)),
+      ChangeNotifierProvider<RosarioSession>.value(value: laSesion),
       ChangeNotifierProvider<BibliotecaService>.value(
         value: biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria()),
       ),
-      Provider<ServiciosDispositivo>.value(value: servicios ?? serviciosDePrueba()),
+      Provider<ServiciosDispositivo>.value(value: dispositivo),
+      ChangeNotifierProvider<RezoConVoz>(
+        create: (_) => RezoConVoz(
+          sesion: laSesion,
+          motor: dispositivo.voz,
+          pantalla: dispositivo.pantalla,
+          preferencias: preferencias,
+        ),
+      ),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
     child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),

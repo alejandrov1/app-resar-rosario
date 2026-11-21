@@ -1,6 +1,9 @@
+import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
+import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/rezo_screen.dart';
+import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/widgets/barra_rezo.dart';
 import 'package:app_resar_rosario/widgets/rosary_beads_widget.dart';
@@ -8,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
+import '../support/servicios_falsos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -149,5 +153,172 @@ void main() {
     final estilo = tester.widget<Text>(find.text('Medita en este misterio.')).style;
     expect(estilo?.fontStyle, FontStyle.italic);
     expect(estilo?.fontSize, AppTokens.textoNormal);
+  });
+
+  group('rezar con voz', () {
+    final senal = oracionesDeLaApp[idDeApp('inicio')]!.texto;
+    Finder principal(String texto) =>
+        find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is FilledButton));
+
+    Future<({RosarioSession sesion, MotorVozFalso motor, PantallaFalsa pantalla, PreferencesService preferencias})>
+        conVoz(WidgetTester tester, {List<VozDisponible>? voces}) async {
+      final sesion = RosarioSession(reloj: () => lunes)..comenzar();
+      final motor = MotorVozFalso();
+      if (voces != null) motor.voces = voces;
+      final pantalla = PantallaFalsa();
+      final preferencias = await preferenciasDePrueba();
+      await tester.pumpWidget(envolver(
+        const RezoScreen(),
+        preferencias: preferencias,
+        sesion: sesion,
+        servicios: serviciosDePrueba(voz: motor, pantalla: pantalla),
+      ));
+      await tester.pumpAndSettle();
+      return (sesion: sesion, motor: motor, pantalla: pantalla, preferencias: preferencias);
+    }
+
+    Future<void> tocarBocina(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('la bocina empieza a rezar desde el paso actual y cambia los botones', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      expect(d.motor.dichos, [senal]);
+      expect(d.pantalla.encendida, isTrue);
+      expect(principal('Pausar'), findsOneWidget);
+      expect(find.text('Velocidad: Normal'), findsOneWidget);
+      expect(find.text('Detener voz'), findsOneWidget);
+      expect(find.byTooltip('Rezar con voz'), findsNothing);
+      expect(find.byTooltip('Continuar'), findsOneWidget);
+      expect(find.text('Continuar'), findsNothing);
+    });
+
+    testWidgets('al terminar la oración, tras un segundo pasa sola al paso siguiente', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      d.motor.terminar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(d.sesion.indice, 1);
+      expect(find.text('Acto de contrición'), findsOneWidget);
+    });
+
+    testWidgets('Pausar y Reanudar', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      await tester.tap(find.text('Pausar'));
+      await tester.pumpAndSettle();
+      expect(principal('Reanudar'), findsOneWidget);
+      expect(d.pantalla.encendida, isFalse);
+      await tester.tap(find.text('Reanudar'));
+      await tester.pumpAndSettle();
+      expect(principal('Pausar'), findsOneWidget);
+      expect(d.motor.dichos, [senal, senal]);
+    });
+
+    testWidgets('Detener voz vuelve a los botones de siempre', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      await tester.tap(find.text('Detener voz'));
+      await tester.pumpAndSettle();
+      expect(principal('Continuar'), findsOneWidget);
+      expect(find.byTooltip('Rezar con voz'), findsOneWidget);
+      expect(find.text('Detener voz'), findsNothing);
+      expect(d.pantalla.encendida, isFalse);
+    });
+
+    testWidgets('Velocidad: elegir Rápida la guarda y la muestra', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      await tester.tap(find.text('Velocidad: Normal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Velocidad de la voz'), findsOneWidget);
+      await tester.tap(find.text('Rápida'));
+      await tester.pumpAndSettle();
+      expect(find.text('Velocidad de la voz'), findsNothing);
+      expect(find.text('Velocidad: Rápida'), findsOneWidget);
+      expect(d.preferencias.velocidadVoz, VelocidadVoz.rapida);
+      expect(d.motor.velocidades.last, VelocidadVoz.rapida);
+    });
+
+    testWidgets('el botón cuadrado de Continuar mueve la voz al paso siguiente', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      await tester.tap(find.byTooltip('Continuar'));
+      await tester.pumpAndSettle();
+      expect(d.sesion.indice, 1);
+      expect(d.motor.dichos.last, oracionesDeLaApp[idDeApp('contricion')]!.texto);
+      expect(principal('Pausar'), findsOneWidget);
+      await tester.tap(find.byTooltip('Paso anterior'));
+      await tester.pumpAndSettle();
+      expect(d.sesion.indice, 0);
+      expect(d.motor.dichos.last, senal);
+    });
+
+    testWidgets('sin voz en español avisa y no empieza', (tester) async {
+      final d = await conVoz(tester, voces: const []);
+      await tocarBocina(tester);
+      expect(find.text(avisoSinVozEnEspanol), findsOneWidget);
+      await tester.tap(find.text('Entendido'));
+      await tester.pumpAndSettle();
+      expect(find.text(avisoSinVozEnEspanol), findsNothing);
+      expect(principal('Continuar'), findsOneWidget);
+      expect(d.motor.dichos, isEmpty);
+    });
+
+    testWidgets('dos toques en la bocina abren un solo aviso', (tester) async {
+      await conVoz(tester, voces: const []);
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    testWidgets('si el motor falla, la voz se detiene y lo avisa', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      d.motor.fallar();
+      await tester.pumpAndSettle();
+      expect(find.text('La voz se detuvo. Toca la bocina para seguir.'), findsOneWidget);
+      expect(find.byTooltip('Rezar con voz'), findsOneWidget);
+    });
+
+    testWidgets('salir del rosario detiene la voz', (tester) async {
+      final d = await conVoz(tester);
+      await tocarBocina(tester);
+      await tester.tap(find.byTooltip('Volver al inicio'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+      expect(d.sesion.enInicio, isTrue);
+      expect(d.pantalla.encendida, isFalse);
+      expect(d.motor.hablando, isFalse);
+    });
+
+    testWidgets('con alto suficiente, Velocidad y Detener voz quedan fijas sobre los botones', (tester) async {
+      await conVoz(tester);
+      await tocarBocina(tester);
+      final enElTexto = find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Detener voz'));
+      expect(enElTexto, findsNothing);
+      expect(tester.getRect(find.text('Detener voz')).bottom, lessThanOrEqualTo(tester.getRect(find.text('Pausar')).top));
+    });
+
+    testWidgets('con poco alto, Velocidad y Detener voz se desplazan con el texto', (tester) async {
+      tester.view.physicalSize = const Size(640, 360) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(() {
+        tester.view.reset();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+      await conVoz(tester);
+      await tocarBocina(tester);
+      final enElTexto = find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Detener voz'));
+      expect(enElTexto, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

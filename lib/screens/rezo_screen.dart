@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -5,26 +7,113 @@ import 'package:provider/provider.dart';
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
 import '../models/rosario.dart';
+import '../models/voz.dart';
+import '../services/rezo_con_voz.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/barra_rezo.dart';
+import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/paso_oracion_layout.dart';
 import '../widgets/rosary_beads_widget.dart';
 
 /// Pantalla única para todo el recorrido del rosario.
-class RezoScreen extends StatelessWidget {
+class RezoScreen extends StatefulWidget {
   const RezoScreen({super.key});
+
+  @override
+  State<RezoScreen> createState() => _RezoScreenState();
+}
+
+class _RezoScreenState extends State<RezoScreen> {
+  StreamSubscription<void>? _fallos;
+
+  /// Evita abrir dos veces el aviso o el diálogo de la velocidad.
+  bool _ocupado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fallos = context.read<RezoConVoz>().fallos.listen((_) => _avisarFallo());
+  }
+
+  @override
+  void dispose() {
+    _fallos?.cancel();
+    super.dispose();
+  }
+
+  void _avisarFallo() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(persist: false, content: Text('La voz se detuvo. Toca la bocina para seguir.')),
+    );
+  }
+
+  Future<void> _rezarConVoz(RezoConVoz voz) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      final inicio = await voz.empezar();
+      if (!mounted || inicio != InicioVoz.sinVozEnEspanol) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogo) => AlertDialog(
+          scrollable: true,
+          content: const Text(avisoSinVozEnEspanol),
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(dialogo), child: const EtiquetaBoton('Entendido')),
+          ],
+        ),
+      );
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  Future<void> _elegirVelocidad(RezoConVoz voz) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      final elegida = await showDialog<VelocidadVoz>(
+        context: context,
+        builder: (dialogo) => AlertDialog(
+          scrollable: true,
+          title: const Text('Velocidad de la voz'),
+          content: RadioGroup<VelocidadVoz>(
+            groupValue: voz.velocidad,
+            onChanged: (valor) => Navigator.pop(dialogo, valor),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final velocidad in VelocidadVoz.values)
+                  RadioListTile<VelocidadVoz>(value: velocidad, title: Text(velocidad.nombre)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogo), child: const EtiquetaBoton('Cancelar')),
+          ],
+        ),
+      );
+      if (!mounted || elegida == null) return;
+      await voz.cambiarVelocidad(elegida);
+    } finally {
+      _ocupado = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final sesion = context.watch<RosarioSession>();
+    final voz = context.watch<RezoConVoz>();
     // Durante la transición de salida la sesión ya volvió al inicio.
     if (sesion.enInicio) return const Scaffold();
 
     final paso = sesion.pasoActual;
     final colores = context.coloresDe(paso.seccion);
+    final enPausa = voz.estado == EstadoVoz.enPausa;
 
     return PopScope(
       canPop: false,
@@ -39,6 +128,7 @@ class RezoScreen extends StatelessWidget {
           progreso: sesion.progreso,
           colores: colores,
           onSalir: sesion.reiniciar,
+          onRezarConVoz: voz.activa ? null : () => _rezarConVoz(voz),
         ),
         cuerpo: _Cuerpo(paso: paso, sesion: sesion, colores: colores),
         claveCuerpo: ValueKey(sesion.indice),
@@ -48,6 +138,15 @@ class RezoScreen extends StatelessWidget {
           sesion.siguiente();
         },
         textoSiguiente: sesion.esUltimo ? 'Terminar Rosario' : 'Continuar',
+        voz: voz.activa
+            ? ControlesVoz(
+                enPausa: enPausa,
+                velocidad: voz.velocidad.nombre,
+                onPausarOReanudar: enPausa ? voz.reanudar : voz.pausar,
+                onVelocidad: () => _elegirVelocidad(voz),
+                onDetener: voz.detener,
+              )
+            : null,
       ),
     );
   }

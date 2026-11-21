@@ -4,6 +4,27 @@ import 'package:flutter/services.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
+import 'etiqueta_boton.dart';
+
+/// Los controles de abajo mientras la voz reza o está en pausa.
+@immutable
+class ControlesVoz {
+  const ControlesVoz({
+    required this.enPausa,
+    required this.velocidad,
+    required this.onPausarOReanudar,
+    required this.onVelocidad,
+    required this.onDetener,
+  });
+
+  final bool enPausa;
+
+  /// La velocidad actual: "Lenta", "Normal" o "Rápida".
+  final String velocidad;
+  final VoidCallback onPausarOReanudar;
+  final VoidCallback onVelocidad;
+  final VoidCallback onDetener;
+}
 
 /// Estructura de cada paso del rezo: el fondo de la sección y una tarjeta con la [barra] arriba,
 /// el [cuerpo] que se desplaza y los botones fijos abajo.
@@ -17,6 +38,7 @@ class PasoOracionLayout extends StatelessWidget {
     this.onAnterior,
     this.textoSiguiente = 'Continuar',
     this.claveCuerpo,
+    this.voz,
   });
 
   /// Con menos alto que esto (horizontal con letra grande), la barra se desplaza junto con el cuerpo
@@ -40,6 +62,10 @@ class PasoOracionLayout extends StatelessWidget {
 
   /// Cambia en cada paso para que el cuerpo empiece arriba.
   final Key? claveCuerpo;
+
+  /// Con la voz activa: "Pausar" o "Reanudar" pasa a ser la acción principal, "Continuar" queda como botón cuadrado y
+  /// aparecen "Velocidad" y "Detener voz".
+  final ControlesVoz? voz;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +94,8 @@ class PasoOracionLayout extends StatelessWidget {
                           final escala = MediaQuery.textScalerOf(context).scale(1);
                           final factor = escala > escalaSinAjusteBarra ? escala / escalaSinAjusteBarra : 1.0;
                           final barraFija = limites.maxHeight >= altoMinimoBarraFija * factor;
+                          final voz = this.voz;
+                          final tira = voz == null ? null : _TiraVoz(colores: colores, voz: voz);
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -79,17 +107,22 @@ class PasoOracionLayout extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
                                       if (!barraFija) ...[barra, const SizedBox(height: AppTokens.espacioM)],
+                                      // Con poco alto, la fila de la voz se desplaza con el texto para que el botón
+                                      // principal siempre quepa.
+                                      if (!barraFija && tira != null) ...[tira, const SizedBox(height: AppTokens.espacioM)],
                                       cuerpo,
                                     ],
                                   ),
                                 ),
                               ),
                               const SizedBox(height: AppTokens.espacioM),
+                              if (barraFija && tira != null) ...[tira, const SizedBox(height: AppTokens.espacioS)],
                               _Botones(
                                 colores: colores,
                                 onAnterior: onAnterior,
                                 onSiguiente: onSiguiente,
                                 texto: textoSiguiente,
+                                voz: voz,
                               ),
                             ],
                           );
@@ -107,21 +140,72 @@ class PasoOracionLayout extends StatelessWidget {
   }
 }
 
+/// "Velocidad" y "Detener voz" en una fila. Si no caben, sus etiquetas se reducen.
+class _TiraVoz extends StatelessWidget {
+  const _TiraVoz({required this.colores, required this.voz});
+
+  final SeccionColores colores;
+  final ControlesVoz voz;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = TextButton.styleFrom(
+      foregroundColor: colores.acento,
+      minimumSize: const Size(AppTokens.botonNormal, AppTokens.botonNormal),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: TextButton.icon(
+            onPressed: voz.onVelocidad,
+            style: estilo,
+            icon: const Icon(Icons.speed),
+            label: EtiquetaBoton('Velocidad: ${voz.velocidad}'),
+          ),
+        ),
+        const SizedBox(width: AppTokens.espacioS),
+        Flexible(
+          child: TextButton.icon(
+            onPressed: voz.onDetener,
+            style: estilo,
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: const EtiquetaBoton('Detener voz'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Botón cuadrado para retroceder y botón principal que ocupa el resto. Las etiquetas no se parten:
-/// si no caben, se reducen.
+/// si no caben, se reducen. Con la voz activa, el principal es "Pausar" o "Reanudar" y "Continuar" queda cuadrado.
 class _Botones extends StatelessWidget {
-  const _Botones({required this.colores, required this.onAnterior, required this.onSiguiente, required this.texto});
+  const _Botones({
+    required this.colores,
+    required this.onAnterior,
+    required this.onSiguiente,
+    required this.texto,
+    required this.voz,
+  });
 
   final SeccionColores colores;
   final VoidCallback? onAnterior;
   final VoidCallback onSiguiente;
   final String texto;
+  final ControlesVoz? voz;
 
   @override
   Widget build(BuildContext context) {
     final alto =
         Theme.of(context).filledButtonTheme.style?.minimumSize?.resolve(const <WidgetState>{})?.height ??
             AppTokens.botonNormal;
+    final cuadrado = IconButton.styleFrom(
+      minimumSize: Size.square(alto),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioM)),
+    );
+    final colorPrincipal = FilledButton.styleFrom(backgroundColor: colores.boton, foregroundColor: colores.sobreBoton);
+    final voz = this.voz;
     return Row(
       children: [
         if (onAnterior != null) ...[
@@ -129,30 +213,43 @@ class _Botones extends StatelessWidget {
             onPressed: onAnterior,
             tooltip: 'Paso anterior',
             icon: const Icon(Icons.chevron_left),
-            style: IconButton.styleFrom(
-              minimumSize: Size.square(alto),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioM)),
-            ),
+            style: cuadrado,
           ),
           const SizedBox(width: AppTokens.espacioM),
         ],
         Expanded(
-          child: FilledButton(
-            onPressed: onSiguiente,
-            style: FilledButton.styleFrom(backgroundColor: colores.boton, foregroundColor: colores.sobreBoton),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(texto, maxLines: 1),
-                  const SizedBox(width: AppTokens.espacioS),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          ),
+          child: voz == null
+              ? FilledButton(
+                  onPressed: onSiguiente,
+                  style: colorPrincipal,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(texto, maxLines: 1),
+                        const SizedBox(width: AppTokens.espacioS),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                  ),
+                )
+              : FilledButton.icon(
+                  onPressed: voz.onPausarOReanudar,
+                  style: colorPrincipal,
+                  icon: Icon(voz.enPausa ? Icons.play_arrow : Icons.pause),
+                  label: EtiquetaBoton(voz.enPausa ? 'Reanudar' : 'Pausar'),
+                ),
         ),
+        if (voz != null) ...[
+          const SizedBox(width: AppTokens.espacioM),
+          IconButton.outlined(
+            onPressed: onSiguiente,
+            tooltip: texto,
+            icon: const Icon(Icons.chevron_right),
+            style: cuadrado,
+          ),
+        ],
       ],
     );
   }
