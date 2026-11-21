@@ -1,7 +1,10 @@
+import 'package:app_resar_rosario/services/almacen_rosarios.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
 
 /// Se llama en cada pantalla que hay que revisar, con un nombre que la identifica.
@@ -9,13 +12,16 @@ typedef Revisar = Future<void> Function(String pantalla);
 
 /// Un camino por la app, desde el inicio recién abierto, que pasa por varias pantallas.
 class Recorrido {
-  const Recorrido(this.nombre, this.recorrer, {this.gateway});
+  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca});
 
   final String nombre;
   final Future<void> Function(WidgetTester tester, Revisar revisar) recorrer;
 
   /// Doble del sistema de notificaciones para este recorrido (p. ej. sin permisos).
   final FakeNotificationsGateway Function()? gateway;
+
+  /// Biblioteca para este recorrido (p. ej. una recién instalada, que agrega los rosarios incluidos).
+  final BibliotecaService Function()? biblioteca;
 }
 
 /// Las 4 variantes de tema como preferencias guardadas (ThemeMode: 1 claro, 2 oscuro).
@@ -322,4 +328,17 @@ final recorridos =<Recorrido>[
     await revisar('eliminar rosario');
     await tocar(tester, find.text('Cancelar'));
   }),
+  Recorrido(
+    'rosarios incluidos',
+    (tester, revisar) async {
+      await _abrirDesdeMenu(tester, 'Mis rosarios');
+      await revisar('mis rosarios con los incluidos');
+      await tester.scrollUntilVisible(find.text('Siete Dolores de María'), 200, scrollable: find.byType(Scrollable).first);
+      await tocar(tester, find.text('Siete Dolores de María'));
+      await revisar('constructor de los siete dolores');
+      await tocar(tester, find.text('Rezar'));
+      await revisar('rezo de los siete dolores');
+    },
+    biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
+  ),
 ];
