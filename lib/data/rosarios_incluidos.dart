@@ -2,7 +2,9 @@ import '../models/oracion.dart';
 import '../models/rosario.dart';
 import 'rosario_tradicional.dart';
 
-/// Versión del conjunto de rosarios incluidos. Al subirla, la app agrega los nuevos una sola vez.
+/// Versión del conjunto de rosarios incluidos. Al subirla, la app agrega una sola vez lo que devuelve
+/// [rosariosIncluidos]: por eso, al pasar a la versión 2, esa función debe devolver solo los rosarios nuevos de esa
+/// versión; si siguiera devolviendo los tres actuales, se agregarían otra vez a quien ya los tiene.
 const int versionRosariosIncluidos = 1;
 
 Oracion _oracion(String tipo, String titulo, String texto) =>

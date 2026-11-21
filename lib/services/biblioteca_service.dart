@@ -63,6 +63,7 @@ class BibliotecaService extends ChangeNotifier {
 
   /// Nunca lanza: si no se puede leer, la app sigue con lo protegido. La primera vez agrega los rosarios incluidos
   /// (una sola vez: si el usuario borra uno, no vuelve). Si no hay datos en los que confiar, no agrega nada.
+  /// Agrega todo lo que devuelve [rosariosIncluidos]: al subir [versionRosariosIncluidos] debe devolver solo los nuevos.
   Future<void> cargar() async {
     try {
       final datos = await _almacen.leer();
