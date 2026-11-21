@@ -1,18 +1,20 @@
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
+import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
+import 'servicios_falsos.dart';
 
 /// Se llama en cada pantalla que hay que revisar, con un nombre que la identifica.
 typedef Revisar = Future<void> Function(String pantalla);
 
 /// Un camino por la app, desde el inicio recién abierto, que pasa por varias pantallas.
 class Recorrido {
-  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca});
+  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca, this.servicios});
 
   final String nombre;
   final Future<void> Function(WidgetTester tester, Revisar revisar) recorrer;
@@ -22,6 +24,9 @@ class Recorrido {
 
   /// Biblioteca para este recorrido (p. ej. una recién instalada, que agrega los rosarios incluidos).
   final BibliotecaService Function()? biblioteca;
+
+  /// Servicios del teléfono para este recorrido (p. ej. sin voces en español).
+  final ServiciosDispositivo Function()? servicios;
 }
 
 /// Las 4 variantes de tema como preferencias guardadas (ThemeMode: 1 claro, 2 oscuro).
@@ -98,6 +103,36 @@ final recorridos =<Recorrido>[
       await tocar(tester, find.text(paso == 92 ? 'Terminar Rosario' : 'Continuar'));
     }
   }),
+  Recorrido('rezo con voz', (tester, revisar) async {
+    await tocar(tester, find.text('Comenzar a Rezar'));
+    await tocar(tester, find.byTooltip('Rezar con voz'));
+    await revisar('rezando con voz');
+    await tocar(tester, find.text('Velocidad: Normal'));
+    await revisar('velocidad de la voz');
+    await tocar(tester, find.text('Lenta'));
+    await tocar(tester, find.byTooltip('Continuar'));
+    await revisar('rezando con voz, segundo paso');
+    await tocar(tester, find.text('Pausar'));
+    await revisar('voz en pausa');
+    await tocar(tester, find.text('Detener voz'));
+    await revisar('voz detenida');
+  }),
+  Recorrido(
+    'sin voz en español',
+    (tester, revisar) async {
+      await tocar(tester, find.text('Comenzar a Rezar'));
+      await tocar(tester, find.byTooltip('Rezar con voz'));
+      await revisar('aviso sin voz en español');
+      await tocar(tester, find.text('Entendido'));
+      await tocar(tester, find.byTooltip('Volver al inicio'));
+      await tocar(tester, find.text('Salir'));
+      await _abrirDesdeMenu(tester, 'Configuración');
+      await tester.scrollUntilVisible(find.text('Voz para rezar'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await revisar('configuración sin voz en español');
+    },
+    servicios: () => serviciosDePrueba(voz: MotorVozFalso()..voces = const []),
+  ),
   Recorrido('recordatorios', (tester, revisar) async {
     await _abrirDesdeMenu(tester, 'Agendar Rosario');
     await revisar('lista vacía');
@@ -159,6 +194,9 @@ final recorridos =<Recorrido>[
     await tester.scrollUntilVisible(find.text('Oscuro'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await revisar('selector de tema');
+    await tester.scrollUntilVisible(find.text('Voz para rezar'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await revisar('voz para rezar');
     await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Restablecer configuración'));

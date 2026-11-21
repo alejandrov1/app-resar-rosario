@@ -21,7 +21,12 @@ void main() {
   for (final MapEntry(key: tema, value: preferencias) in variantesDeTema.entries) {
     for (final recorrido in recorridos) {
       testWidgets('$tema · ${recorrido.nombre}: todo texto se lee', (tester) async {
-        await tester.pumpWidget(await appDePrueba(preferencias: preferencias, gateway: recorrido.gateway?.call(), biblioteca: recorrido.biblioteca?.call()));
+        await tester.pumpWidget(await appDePrueba(
+          preferencias: preferencias,
+          gateway: recorrido.gateway?.call(),
+          biblioteca: recorrido.biblioteca?.call(),
+          servicios: recorrido.servicios?.call(),
+        ));
         await tester.pumpAndSettle();
         final fallas = <String>[];
         await recorrido.recorrer(tester, (pantalla) async => fallas.addAll(fallasDeContraste(tester, pantalla)));

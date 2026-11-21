@@ -70,7 +70,12 @@ void main() {
           // y un manejador pendiente taparía la causa real.
           try {
             await tester.pumpWidget(
-              await appDePrueba(preferencias: {'pref_text_scale': escalaApp}, gateway: recorrido.gateway?.call(), biblioteca: recorrido.biblioteca?.call()),
+              await appDePrueba(
+                preferencias: {'pref_text_scale': escalaApp},
+                gateway: recorrido.gateway?.call(),
+                biblioteca: recorrido.biblioteca?.call(),
+                servicios: recorrido.servicios?.call(),
+              ),
             );
             await tester.pumpAndSettle();
             final areaUtil = Rect.fromLTRB(0, 24, tamano.width, tamano.height - 48);
@@ -78,7 +83,7 @@ void main() {
             await recorrido.recorrer(tester, (pantalla) async {
               expect(tester.takeException(), isNull, reason: pantalla);
               _etiquetasEnUnaLinea(tester, pantalla);
-              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar']) {
+              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar']) {
                 final boton = find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
                 if (boton.evaluate().isEmpty) continue;
                 final rect = tester.getRect(boton.first);
