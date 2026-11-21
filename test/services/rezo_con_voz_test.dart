@@ -131,6 +131,31 @@ void main() {
     expect(pantalla.encendida, isFalse);
   });
 
+  test('si la pantalla se cierra mientras se prepara la voz, no empieza a rezar', () async {
+    final otra = crear();
+    final inicio = otra.empezar();
+    otra.dispose();
+    await expectLater(inicio, completes);
+    await pumpEventQueue();
+    expect(motor.dichos, isEmpty);
+    expect(pantalla.encendida, isFalse);
+  });
+
+  test('si la app deja de verse mientras se prepara la voz, queda en pausa sin hablar', () async {
+    final inicio = voz.empezar();
+    voz.alCambiarCicloDeVida(AppLifecycleState.hidden);
+    await inicio;
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.enPausa);
+    expect(motor.dichos, isEmpty);
+    expect(pantalla.encendida, isFalse);
+    voz.alCambiarCicloDeVida(AppLifecycleState.resumed);
+    await voz.reanudar();
+    await pumpEventQueue();
+    expect(motor.dichos, [senal]);
+    expect(voz.estado, EstadoVoz.rezando);
+  });
+
   test('dos toques seguidos en la bocina empiezan una sola vez', () async {
     await Future.wait([voz.empezar(), voz.empezar()]);
     await pumpEventQueue();

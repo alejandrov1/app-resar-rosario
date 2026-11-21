@@ -58,6 +58,12 @@ class RezoConVoz extends ChangeNotifier {
   /// Mientras se preparan la voz y la velocidad, otro toque en la bocina no hace nada.
   bool _preparando = false;
 
+  /// Se vuelve verdadera al desechar el controlador: nada de lo que quedó pendiente debe tocar el estado.
+  bool _desechado = false;
+
+  /// Falso mientras la app no se ve: si la voz termina de prepararse en ese momento, queda en pausa sin hablar.
+  bool _enPrimerPlano = true;
+
   EstadoVoz get estado => _estado;
   bool get activa => _estado != EstadoVoz.apagada;
   VelocidadVoz get velocidad => _preferencias.velocidadVoz;
@@ -79,7 +85,12 @@ class RezoConVoz extends ChangeNotifier {
     } finally {
       _preparando = false;
     }
-    if (activa || _sesion.enInicio) return InicioVoz.empezo;
+    if (_desechado || activa || _sesion.enInicio) return InicioVoz.empezo;
+    if (!_enPrimerPlano) {
+      _estado = EstadoVoz.enPausa;
+      notifyListeners();
+      return InicioVoz.empezo;
+    }
     _estado = EstadoVoz.rezando;
     notifyListeners();
     _arrancar();
@@ -127,7 +138,10 @@ class RezoConVoz extends ChangeNotifier {
   @visibleForTesting
   void alCambiarCicloDeVida(AppLifecycleState estado) {
     if (estado == AppLifecycleState.hidden || estado == AppLifecycleState.paused || estado == AppLifecycleState.detached) {
+      _enPrimerPlano = false;
       unawaited(pausar());
+    } else if (estado == AppLifecycleState.resumed) {
+      _enPrimerPlano = true;
     }
   }
 
@@ -143,7 +157,7 @@ class RezoConVoz extends ChangeNotifier {
     await _pantalla.soltar();
   }
 
-  bool _vigente(int turno) => turno == _turno && _estado == EstadoVoz.rezando && !_sesion.enInicio;
+  bool _vigente(int turno) => !_desechado && turno == _turno && _estado == EstadoVoz.rezando && !_sesion.enInicio;
 
   /// Dice el paso, guarda el silencio y avanza, hasta que se acaba el rosario o cambia el turno.
   Future<void> _rezar(int turno) async {
@@ -201,6 +215,7 @@ class RezoConVoz extends ChangeNotifier {
 
   @override
   void dispose() {
+    _desechado = true;
     _sesion.removeListener(_alCambiarSesion);
     _ciclo.dispose();
     _turno++;
