@@ -260,9 +260,9 @@ void main() {
 
     testWidgets('con meditaciones se agregan y se quitan campos, y siempre queda uno', (tester) async {
       await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos'])));
-      expect(find.text('Misterio 2 de 2'), findsOneWidget);
+      expect(find.text('Misterio 2\u00A0de\u00A02'), findsOneWidget);
       await tocar(tester, find.text('Agregar otro misterio'));
-      expect(find.text('Misterio 3 de 3'), findsOneWidget);
+      expect(find.text('Misterio 3\u00A0de\u00A03'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).at(2), 'Tres');
       await tocar(tester, find.byTooltip('Quitar el misterio 1'));
       await tocar(tester, find.byTooltip('Quitar el misterio 1'));
@@ -274,7 +274,7 @@ void main() {
     testWidgets('al pasar a mis meditaciones aparecen tantos campos como misterios', (tester) async {
       await abrir(tester, BloqueMisterios(id: 'b', cantidad: 7));
       await tocar(tester, find.text('Mis meditaciones'));
-      expect(find.text('Misterio 7 de 7'), findsOneWidget);
+      expect(find.text('Misterio 7\u00A0de\u00A07'), findsOneWidget);
     });
 
     testWidgets('el nombre de los misterios se guarda con mis meditaciones', (tester) async {
