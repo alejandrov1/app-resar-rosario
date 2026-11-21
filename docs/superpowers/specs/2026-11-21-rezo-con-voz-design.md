@@ -75,7 +75,7 @@ Unidades pequeñas y probables por separado:
 - **Pantallas:**
   - `rezo_screen.dart` y `paso_oracion_layout.dart`: la bocina y los controles.
   - `configuracion_screen.dart`: la tarjeta "Voz para rezar".
-  - Se diseñan con Frontend Design y las reglas del proyecto: 48 dp, `EtiquetaBoton`, una sola acción principal, colores solo de `lib/theme/` y espacios duros con la secuencia ` `.
+  - Se diseñan con Frontend Design y las reglas del proyecto: 48 dp, `EtiquetaBoton`, una sola acción principal, colores solo de `lib/theme/` y espacios duros con la secuencia de escape de Dart (barra invertida seguida de u00A0).
 - **El Rosario tradicional sigue dando exactamente 93 pasos:** la voz no cambia el motor.
 
 ## 5. Pruebas
