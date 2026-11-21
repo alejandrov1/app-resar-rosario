@@ -60,11 +60,14 @@
             android:value="2" />
     </application>
 
-    <!-- Requerido por el motor de Flutter para el menú "procesar texto". -->
+    <!-- Requerido por el motor de Flutter para el menú "procesar texto" y por la voz para rezar (Android 11+). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 </manifest>
