@@ -1,0 +1,272 @@
+import 'dart:async';
+
+import 'package:app_resar_rosario/data/rosario_tradicional.dart';
+import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/models/prayer_models.dart';
+import 'package:app_resar_rosario/models/rosario.dart';
+import 'package:app_resar_rosario/models/voz.dart';
+import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/services/rezo_con_voz.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/app_harness.dart';
+import '../support/servicios_falsos.dart';
+
+/// Un rosario corto de 6 pasos: la Señal de la Cruz y un misterio glorioso con dos Ave Marías.
+final Rosario _corto = Rosario(
+  id: 'corto',
+  nombre: 'Corto',
+  tipo: TipoRosario.propio,
+  partes: [
+    ParteLibre(
+      id: 'inicio',
+      nombre: 'Inicio',
+      elementos: [ElementoParte(id: 'e1', oracionId: idDeApp('inicio'))],
+      misterios: const SinMisterios(),
+    ),
+    BloqueMisterios(id: 'misterios', anuncio: const AnuncioGrupo(TipoMisterio.gloriosos), cantidad: 1, avesMarias: 2),
+  ],
+);
+
+const String _anuncio = 'Primer misterio glorioso. La Resurrección del Hijo de Dios.';
+
+List<String> _lineas(String tipo) => oracionesDeLaApp[idDeApp(tipo)]!.texto.split('\n');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final senal = oracionesDeLaApp[idDeApp('inicio')]!.texto;
+  late MotorVozFalso motor;
+  late PantallaFalsa pantalla;
+  late PreferencesService preferencias;
+  late RosarioSession sesion;
+  late List<Duration> esperas;
+  late RezoConVoz voz;
+
+  RezoConVoz crear({Future<void> Function(Duration duracion)? esperar}) => RezoConVoz(
+        sesion: sesion,
+        motor: motor,
+        pantalla: pantalla,
+        preferencias: preferencias,
+        esperar: esperar ?? ((duracion) async => esperas.add(duracion)),
+      );
+
+  setUp(() async {
+    motor = MotorVozFalso();
+    pantalla = PantallaFalsa();
+    preferencias = await preferenciasDePrueba();
+    sesion = RosarioSession(reloj: () => lunes)..comenzar(rosario: _corto);
+    esperas = [];
+    voz = crear();
+  });
+
+  tearDown(() => voz.dispose());
+
+  test('reza el rosario completo en orden, con 1 s entre oraciones y 3 s tras el anuncio', () async {
+    motor.hablaSola = true;
+    expect(await voz.empezar(), InicioVoz.empezo);
+    await pumpEventQueue();
+    expect(motor.dichos, [
+      ..._lineas('inicio'),
+      _anuncio,
+      ..._lineas('padrenuestro'),
+      ..._lineas('avemaria'),
+      ..._lineas('avemaria'),
+      ..._lineas('gloria'),
+    ]);
+    expect(esperas, const [
+      Duration(seconds: 1),
+      Duration(seconds: 3),
+      Duration(seconds: 1),
+      Duration(seconds: 1),
+      Duration(seconds: 1),
+    ]);
+    expect(sesion.indice, 5, reason: 'después del último paso la pantalla se queda en ese paso');
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+  });
+
+  test('empieza en el paso donde está la persona y mantiene la pantalla encendida', () async {
+    sesion.siguiente(); // el anuncio
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(motor.dichos, [_anuncio]);
+    expect(voz.estado, EstadoVoz.rezando);
+    expect(pantalla.encendida, isTrue);
+  });
+
+  test('cuando termina la oración pasa sola al paso siguiente', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    motor.terminar();
+    await pumpEventQueue();
+    expect(sesion.indice, 1);
+    expect(motor.dichos.last, _anuncio);
+  });
+
+  test('usa la voz y la velocidad guardadas', () async {
+    final femenina = motor.voces[1];
+    preferencias
+      ..elegirVoz(femenina)
+      ..cambiarVelocidadVoz(VelocidadVoz.rapida);
+    await voz.empezar();
+    expect(motor.usadas.last, femenina);
+    expect(motor.velocidades.last, VelocidadVoz.rapida);
+  });
+
+  test('si la voz guardada ya no está en el teléfono, reza con la del teléfono', () async {
+    preferencias.elegirVoz(const VozDisponible(nombre: 'ya-no-existe', idioma: 'es-AR'));
+    await voz.empezar();
+    expect(motor.usadas.last, isNull);
+    expect(voz.estado, EstadoVoz.rezando);
+  });
+
+  test('sin voz en español no empieza', () async {
+    motor.voces = const [];
+    expect(await voz.empezar(), InicioVoz.sinVozEnEspanol);
+    await pumpEventQueue();
+    expect(motor.dichos, isEmpty);
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+  });
+
+  test('dos toques seguidos en la bocina empiezan una sola vez', () async {
+    await Future.wait([voz.empezar(), voz.empezar()]);
+    await pumpEventQueue();
+    expect(motor.dichos, [senal]);
+  });
+
+  test('pausar calla y suelta la pantalla; reanudar repite el paso desde el principio', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.pausar();
+    expect(voz.estado, EstadoVoz.enPausa);
+    expect(pantalla.encendida, isFalse);
+    expect(motor.hablando, isFalse);
+    await voz.reanudar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.rezando);
+    expect(pantalla.encendida, isTrue);
+    expect(motor.dichos, [senal, senal]);
+  });
+
+  test('detener apaga la voz y la persona sigue sin ella', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.detener();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+    sesion.siguiente();
+    await pumpEventQueue();
+    expect(motor.dichos, [senal]);
+  });
+
+  test('Continuar y Paso anterior cortan lo que se dice y la voz sigue desde el nuevo paso', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    sesion.siguiente();
+    await pumpEventQueue();
+    expect(motor.dichos.last, _anuncio);
+    expect(motor.detenciones, greaterThan(0));
+    sesion.anterior();
+    await pumpEventQueue();
+    expect(motor.dichos.last, senal);
+    expect(voz.estado, EstadoVoz.rezando);
+  });
+
+  test('en pausa, saltar mueve el paso y sigue en pausa', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.pausar();
+    sesion.siguiente();
+    await pumpEventQueue();
+    expect(motor.dichos, [senal]);
+    expect(voz.estado, EstadoVoz.enPausa);
+    await voz.reanudar();
+    await pumpEventQueue();
+    expect(motor.dichos.last, _anuncio);
+  });
+
+  test('si la persona salta durante el silencio, la voz no se salta otro paso', () async {
+    final silencio = Completer<void>();
+    final otra = crear(esperar: (_) => silencio.future);
+    addTearDown(otra.dispose);
+    await otra.empezar();
+    await pumpEventQueue();
+    motor.terminar(); // acaba la Señal de la Cruz y empieza el silencio de 1 s
+    await pumpEventQueue();
+    sesion.siguiente(); // la persona toca Continuar durante el silencio
+    await pumpEventQueue();
+    silencio.complete();
+    await pumpEventQueue();
+    expect(sesion.indice, 1);
+    expect(motor.dichos.last, _anuncio);
+  });
+
+  test('salir del rosario detiene la voz', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    sesion.reiniciar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+    expect(motor.hablando, isFalse);
+  });
+
+  test('si la app deja de verse, la voz queda en pausa; al volver sigue en pausa', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    voz.alCambiarCicloDeVida(AppLifecycleState.inactive);
+    expect(voz.estado, EstadoVoz.rezando, reason: 'bajar la cortina de notificaciones no pausa');
+    voz.alCambiarCicloDeVida(AppLifecycleState.hidden);
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.enPausa);
+    expect(pantalla.encendida, isFalse);
+    voz.alCambiarCicloDeVida(AppLifecycleState.resumed);
+    expect(voz.estado, EstadoVoz.enPausa);
+  });
+
+  test('si el teléfono calla la voz sin que se pida, queda en pausa', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    motor.interrumpir();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.enPausa);
+  });
+
+  test('si el motor falla, la voz se detiene y avisa', () async {
+    var avisos = 0;
+    final suscripcion = voz.fallos.listen((_) => avisos++);
+    addTearDown(suscripcion.cancel);
+    await voz.empezar();
+    await pumpEventQueue();
+    motor.fallar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+    expect(avisos, 1);
+  });
+
+  test('cambiar la velocidad la guarda y repite el paso con la nueva velocidad', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.cambiarVelocidad(VelocidadVoz.lenta);
+    await pumpEventQueue();
+    expect(preferencias.velocidadVoz, VelocidadVoz.lenta);
+    expect(voz.velocidad, VelocidadVoz.lenta);
+    expect(motor.velocidades.last, VelocidadVoz.lenta);
+    expect(motor.dichos, [senal, senal]);
+  });
+
+  test('en pausa, cambiar la velocidad la guarda sin hablar', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.pausar();
+    await voz.cambiarVelocidad(VelocidadVoz.rapida);
+    await pumpEventQueue();
+    expect(preferencias.velocidadVoz, VelocidadVoz.rapida);
+    expect(motor.dichos, [senal]);
+    expect(voz.estado, EstadoVoz.enPausa);
+  });
+}
