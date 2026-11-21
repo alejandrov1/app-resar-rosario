@@ -150,7 +150,7 @@ void main() {
     await tocar(tester, find.text('Agregar jaculatoria'));
     await tester.enterText(find.byType(TextField).first, 'confio');
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Jesús, en ti confío'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('Jesús, en ti confío'), 200, scrollable: find.byType(Scrollable).last);
     await tocar(tester, find.text('Jesús, en ti confío'));
     await guardar(tester);
     expect(resultados.single!.jaculatorias, [propia.id]);

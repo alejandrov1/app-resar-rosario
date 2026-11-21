@@ -16,8 +16,8 @@ import 'oracion_form_screen.dart';
 
 enum _Filtro { todas, app, mias }
 
-/// Las tres formas de crear una oración.
-enum _Origen { escribir, pegar, foto }
+/// Las dos formas de crear una oración desde la hoja.
+enum _Origen { escribir, foto }
 
 /// Para buscar sin importar acentos ni mayúsculas.
 String _normalizar(String texto) {
@@ -57,6 +57,14 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
   /// Hay una oración nueva en camino: un segundo toque no abre otra hoja ni otro formulario.
   bool _creando = false;
 
+  final _buscador = TextEditingController();
+
+  @override
+  void dispose() {
+    _buscador.dispose();
+    super.dispose();
+  }
+
   Future<void> _nuevaOracion() async {
     if (_creando) return;
     _creando = true;
@@ -68,7 +76,6 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
   }
 
   Future<void> _flujoNueva() async {
-    final servicios = context.read<ServiciosDispositivo>();
     final navegador = Navigator.of(context);
     final origen = await showModalBottomSheet<_Origen>(
       context: context,
@@ -83,12 +90,6 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
                 leading: const Icon(Icons.edit_outlined),
                 title: const Text('Escribir'),
                 onTap: () => Navigator.pop(hoja, _Origen.escribir),
-              ),
-              ListTile(
-                leading: const Icon(Icons.content_paste),
-                title: const Text('Pegar'),
-                subtitle: const Text('Usa el texto que copiaste'),
-                onTap: () => Navigator.pop(hoja, _Origen.pegar),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
@@ -106,9 +107,7 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
     if (origen == _Origen.foto) {
       guardada = await LeerOracionScreen.abrir(context);
     } else {
-      final texto = origen == _Origen.pegar ? (await servicios.compartir.pegar())?.trim() ?? '' : '';
-      if (!mounted) return;
-      guardada = await OracionFormScreen.abrir(context, textoInicial: texto);
+      guardada = await OracionFormScreen.abrir(context);
     }
     if (guardada == null || !mounted || !widget.elegir) return;
     navegador.pop(guardada);
@@ -144,6 +143,49 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
           ],
         ];
 
+    final cabecera = <Widget>[
+      TextField(
+        controller: _buscador,
+        onChanged: (valor) => setState(() => _busqueda = valor),
+        decoration: const InputDecoration(
+          labelText: 'Buscar oración',
+          prefixIcon: Icon(Icons.search),
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: AppTokens.espacioM),
+      SegmentedButton<_Filtro>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: _Filtro.todas, label: EtiquetaBoton('Todas')),
+          ButtonSegment(value: _Filtro.app, label: EtiquetaBoton('De la app')),
+          ButtonSegment(value: _Filtro.mias, label: EtiquetaBoton('Mías')),
+        ],
+        selected: {_filtro},
+        onSelectionChanged: (seleccion) => setState(() => _filtro = seleccion.first),
+      ),
+    ];
+    final lista = <Widget>[
+      if (destacadas.isNotEmpty) ...[
+        const TituloSeccion('Del Rosario tradicional'),
+        ...tarjetas(destacadas),
+        const SizedBox(height: AppTokens.entreTarjetas),
+        const TituloSeccion('Todas las oraciones'),
+      ],
+      if (oraciones.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioXL),
+          child: Text(
+            _filtro == _Filtro.mias && consulta.isEmpty
+                ? 'Todavía no tienes oraciones propias.'
+                : 'No se encontraron oraciones. Prueba con otra palabra o crea una oración nueva.',
+            textAlign: TextAlign.center,
+            style: AppTheme.resumen(context),
+          ),
+        ),
+      ...tarjetas(oraciones),
+    ];
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.jaculatoria ? 'Elegir jaculatoria' : widget.elegir ? 'Elegir oración' : 'Mis oraciones')),
       floatingActionButton: FloatingActionButton.extended(
@@ -151,53 +193,35 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
         icon: const Icon(Icons.add),
         label: const EtiquetaBoton('Crear oración'),
       ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppTokens.espacioM + margen,
-          AppTokens.espacioM,
-          AppTokens.espacioM + margen,
-          MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          if (destacadas.isNotEmpty) ...[
-            const TituloSeccion('Del Rosario tradicional'),
-            ...tarjetas(destacadas),
-            const SizedBox(height: AppTokens.entreTarjetas),
-            const TituloSeccion('Todas las oraciones'),
-          ],
-          TextField(
-            onChanged: (valor) => setState(() => _busqueda = valor),
-            decoration: const InputDecoration(
-              labelText: 'Buscar oración',
-              prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: AppTokens.espacioM),
-          SegmentedButton<_Filtro>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: _Filtro.todas, label: EtiquetaBoton('Todas')),
-              ButtonSegment(value: _Filtro.app, label: EtiquetaBoton('De la app')),
-              ButtonSegment(value: _Filtro.mias, label: EtiquetaBoton('Mías')),
-            ],
-            selected: {_filtro},
-            onSelectionChanged: (seleccion) => setState(() => _filtro = seleccion.first),
-          ),
-          const SizedBox(height: AppTokens.entreTarjetas),
-          if (oraciones.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioXL),
-              child: Text(
-                _filtro == _Filtro.mias && consulta.isEmpty
-                    ? 'Todavía no tienes oraciones propias.'
-                    : 'No se encontraron oraciones. Prueba con otra palabra o crea una oración nueva.',
-                textAlign: TextAlign.center,
-                style: AppTheme.resumen(context),
+      body: LayoutBuilder(
+        builder: (context, restricciones) {
+          final lateral = AppTokens.espacioM + margen;
+          final inferior =
+              MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom;
+          // Fija solo si no tapa más de la mitad del alto: con letra muy grande se desplaza con la lista.
+          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 <= restricciones.maxHeight / 2;
+          if (!fija) {
+            return ListView(
+              padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioM, lateral, inferior),
+              children: [...cabecera, const SizedBox(height: AppTokens.entreTarjetas), ...lista],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioM, lateral, AppTokens.espacioM),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
               ),
-            ),
-          ...tarjetas(oraciones),
-        ],
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioS, lateral, inferior),
+                  children: lista,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

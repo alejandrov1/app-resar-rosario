@@ -105,15 +105,14 @@ void main() {
     expect(biblioteca.oracionesPropias, isEmpty);
   });
 
-  testWidgets('Crear oración ofrece escribir, pegar y desde una foto', (tester) async {
+  testWidgets('Crear oración ofrece escribir y desde una foto, sin pegar', (tester) async {
     await mostrar(tester);
     await tester.tap(find.text('Crear oración'));
     await tester.pumpAndSettle();
     expect(find.text('Escribir'), findsOneWidget);
-    expect(find.text('Pegar'), findsOneWidget);
     expect(find.text('Desde una foto'), findsOneWidget);
     expect(find.text('Toma una foto o elige una imagen'), findsOneWidget);
-    expect(find.text('Con la cámara'), findsNothing);
+    expect(find.text('Pegar'), findsNothing);
   });
 
   testWidgets('Desde una foto abre la lectura de la oración', (tester) async {
@@ -174,6 +173,10 @@ void main() {
   });
 
   testWidgets('al elegir una jaculatoria arriba están las tres del Rosario tradicional', (tester) async {
+    // Con la cabecera fija la lista queda más baja: una pantalla alta deja ver las dos secciones.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     Oracion? elegida;
     await tester.pumpWidget(envolver(
       Builder(
@@ -214,5 +217,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Elegir oración'), findsOneWidget);
     expect(find.text('Del Rosario tradicional'), findsNothing);
+  });
+
+  testWidgets('el buscador y el filtro siguen a la vista al desplazar la lista', (tester) async {
+    await mostrar(tester);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(find.text('De la app').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('la búsqueda se conserva al cambiar el filtro', (tester) async {
+    await mostrar(tester);
+    await tester.enterText(find.byType(TextField), 'credo');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('De la app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Credo'), findsOneWidget);
+  });
+
+  testWidgets('con letra muy grande en una pantalla baja, la cabecera se desplaza con la lista', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await mostrar(tester);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).hitTestable(), findsNothing);
   });
 }

@@ -285,7 +285,8 @@ final recorridos =<Recorrido>[
     await tester.scrollUntilVisible(
       find.text('Oh, Jesús mío'),
       200,
-      scrollable: find.byType(Scrollable).first,
+      // Con la cabecera fija el buscador también tiene un Scrollable: se usa el de la lista.
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
     );
     await tocar(tester, find.text('Oh, Jesús mío').first);
     await revisar('misterios con una jaculatoria');
