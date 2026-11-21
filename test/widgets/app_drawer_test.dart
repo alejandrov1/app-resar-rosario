@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../support/app_harness.dart';
+import '../support/recorridos_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,8 +45,7 @@ void main() {
 
   testWidgets('Acerca de muestra versión y compilación', (tester) async {
     await abrirMenu(tester);
-    await tester.tap(find.text('Acerca de'));
-    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Acerca de'));
     expect(find.text('1.2.3 (4)'), findsOneWidget);
   });
 }

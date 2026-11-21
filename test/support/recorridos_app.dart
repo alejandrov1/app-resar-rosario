@@ -76,6 +76,10 @@ final recorridos =<Recorrido>[
     await revisar('misterios del día');
     await tocar(tester, find.text('Entendido'));
   }),
+  Recorrido('misterios de la semana', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Misterios de la semana');
+    await revisar('misterios de la semana');
+  }),
   Recorrido('rezo completo', (tester, revisar) async {
     await tocar(tester, find.text('Comenzar a Rezar'));
     for (var paso = 0; paso < 93; paso++) {

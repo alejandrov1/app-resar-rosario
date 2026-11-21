@@ -6,6 +6,7 @@ import '../screens/agendar_rosario_screen.dart';
 import '../screens/configuracion_screen.dart';
 import '../screens/mis_oraciones_screen.dart';
 import '../screens/mis_rosarios_screen.dart';
+import '../screens/misterios_semana_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
@@ -76,6 +77,12 @@ class AppDrawer extends StatelessWidget {
               title: const Text('Mis oraciones'),
               subtitle: const Text('Crear, copiar y compartir'),
               onTap: () => abrirDesdeMenu(context, (_) => const MisOracionesScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_view_week_outlined),
+              title: const Text('Misterios de la semana'),
+              subtitle: const Text('Qué se medita cada día'),
+              onTap: () => abrirDesdeMenu(context, (_) => const MisteriosSemanaScreen()),
             ),
             ListTile(
               leading: const Icon(Icons.schedule),
