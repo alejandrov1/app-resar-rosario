@@ -28,7 +28,7 @@ void main() {
 
     // El bloque: 9 Ave Marías y una jaculatoria del tradicional.
     await tocar(tester, find.text('Editar'));
-    await tocar(tester, find.byTooltip('Menos'));
+    await tocar(tester, find.descendant(of: find.byKey(const ValueKey('selector-aves')), matching: find.byTooltip('Menos')));
     await tocar(tester, find.text('Agregar jaculatoria'));
     await tocar(tester, find.text('Oh, Jesús mío').first);
     await tocar(tester, find.text('Guardar'));
@@ -62,7 +62,7 @@ void main() {
     await tocar(tester, find.text('Editar').last);
     await tocar(tester, find.text('Un grupo fijo'));
     await tocar(tester, find.text('Dolorosos'));
-    await tocar(tester, find.byTooltip('Más'));
+    await tocar(tester, find.descendant(of: find.byKey(const ValueKey('selector-aves')), matching: find.byTooltip('Más')));
     await tocar(tester, find.byTooltip('Opciones de Oh, Jesús mío'));
     await tocar(tester, find.text('Quitar'));
     await tocar(tester, find.text('Guardar'));

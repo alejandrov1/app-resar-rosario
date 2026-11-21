@@ -40,8 +40,11 @@ void main() {
 
   Future<void> guardar(WidgetTester tester) => tocar(tester, find.text('Guardar'));
 
-  IconButton boton(WidgetTester tester, String tooltip) =>
-      tester.widget<IconButton>(find.ancestor(of: find.byTooltip(tooltip), matching: find.byType(IconButton)));
+  Finder enSelector(String clave, String tooltip) =>
+      find.descendant(of: find.byKey(ValueKey(clave)), matching: find.byTooltip(tooltip));
+
+  IconButton boton(WidgetTester tester, String tooltip, {String selector = 'selector-aves'}) =>
+      tester.widget<IconButton>(find.ancestor(of: enSelector(selector, tooltip), matching: find.byType(IconButton)));
 
   testWidgets('sin cambios se cierra sin preguntar y no devuelve nada', (tester) async {
     await abrir(tester);
@@ -73,7 +76,7 @@ void main() {
   testWidgets('Mis meditaciones pide un texto para cada uno de los 5 misterios', (tester) async {
     await abrir(tester);
     await tocar(tester, find.text('Mis meditaciones'));
-    expect(find.byType(TextFormField), findsNWidgets(5));
+    expect(find.byType(TextFormField), findsNWidgets(6)); // 5 meditaciones y el nombre
     expect(find.text('Misterio 1\u00A0de\u00A05'), findsOneWidget);
     await guardar(tester);
     expect(find.text('Escribe qué se medita en este misterio'), findsNWidgets(5));
@@ -115,7 +118,7 @@ void main() {
   testWidgets('las Ave Marías van de 1 a 99 y valen para los 5 misterios', (tester) async {
     await abrir(tester, BloqueMisterios(id: 'b', avesMarias: 1));
     expect(boton(tester, 'Menos').onPressed, isNull);
-    await tocar(tester, find.byTooltip('Más'));
+    await tocar(tester, enSelector('selector-aves', 'Más'));
     await guardar(tester);
     expect(resultados.single!.avesMarias, 2);
   });
@@ -172,7 +175,7 @@ void main() {
 
   testWidgets('cerrar con cambios pregunta antes de descartar', (tester) async {
     await abrir(tester);
-    await tocar(tester, find.byTooltip('Más'));
+    await tocar(tester, enSelector('selector-aves', 'Más'));
     await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
     expect(find.text('¿Descartar los cambios?'), findsOneWidget);
@@ -219,7 +222,7 @@ void main() {
     ));
     await tocar(tester, find.text('Base'));
     await tocar(tester, find.text('Abrir'));
-    await tocar(tester, find.byTooltip('Más'));
+    await tocar(tester, enSelector('selector-aves', 'Más'));
     final alGuardar = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar')).onPressed!;
     alGuardar();
     await tester.pump(const Duration(milliseconds: 50));
@@ -228,5 +231,65 @@ void main() {
     expect(find.text('Abrir'), findsOneWidget);
     expect(resultados, hasLength(1));
     expect(resultados.single!.avesMarias, 11);
+  });
+
+  group('cuántos misterios', () {
+    testWidgets('sin anuncio se eligen de 1 a 20', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', cantidad: 19));
+      await tocar(tester, enSelector('selector-misterios', 'Más'));
+      expect(boton(tester, 'Más', selector: 'selector-misterios').onPressed, isNull);
+      await guardar(tester);
+      expect(resultados.single!.cantidad, 20);
+    });
+
+    testWidgets('con los del día el máximo es 5', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: const AnuncioDelDia()));
+      expect(boton(tester, 'Más', selector: 'selector-misterios').onPressed, isNull);
+      await tocar(tester, enSelector('selector-misterios', 'Menos'));
+      await guardar(tester);
+      expect(resultados.single!.cantidad, 4);
+    });
+
+    testWidgets('al pasar de 8 sin anuncio a los del día baja a 5 y lo avisa', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', cantidad: 8));
+      await tocar(tester, find.text('Los del día'));
+      expect(find.text('Estos misterios son 5: se rezarán 5.'), findsOneWidget);
+      await guardar(tester);
+      expect(resultados.single!.cantidad, 5);
+    });
+
+    testWidgets('con meditaciones se agregan y se quitan campos, y siempre queda uno', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos'])));
+      expect(find.text('Misterio 2 de 2'), findsOneWidget);
+      await tocar(tester, find.text('Agregar otro misterio'));
+      expect(find.text('Misterio 3 de 3'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).at(2), 'Tres');
+      await tocar(tester, find.byTooltip('Quitar el misterio 1'));
+      await tocar(tester, find.byTooltip('Quitar el misterio 1'));
+      expect(find.byTooltip('Quitar el misterio 1'), findsNothing);
+      await guardar(tester);
+      expect((resultados.single!.anuncio as AnuncioMeditaciones).textos, ['Tres']);
+    });
+
+    testWidgets('al pasar a mis meditaciones aparecen tantos campos como misterios', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', cantidad: 7));
+      await tocar(tester, find.text('Mis meditaciones'));
+      expect(find.text('Misterio 7 de 7'), findsOneWidget);
+    });
+
+    testWidgets('el nombre de los misterios se guarda con mis meditaciones', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno'])));
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nombre de los misterios'), 'Los siete dolores');
+      await guardar(tester);
+      expect(resultados.single!.nombre, 'Los siete dolores');
+    });
+
+    testWidgets('sin meditaciones no hay nombre propio', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno']), nombrePropio: 'Mío'));
+      await tocar(tester, find.text('No'));
+      expect(find.text('Nombre de los misterios'), findsNothing);
+      await guardar(tester);
+      expect(resultados.single!.nombrePropio, isNull);
+    });
   });
 }

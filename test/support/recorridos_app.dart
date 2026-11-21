@@ -278,7 +278,7 @@ final recorridos =<Recorrido>[
     await tocar(tester, find.text('Guardar'));
     await revisar('meditaciones sin escribir');
     await tocar(tester, find.text('Los del día'));
-    await tocar(tester, find.byTooltip('Menos'));
+    await tocar(tester, find.descendant(of: find.byKey(const ValueKey('selector-aves')), matching: find.byTooltip('Menos')));
     await tocar(tester, find.text('Agregar jaculatoria'));
     await revisar('elegir jaculatoria');
     // Con letra grande las jaculatorias de arriba no caben en lo que la lista construye.

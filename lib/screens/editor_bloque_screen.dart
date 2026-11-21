@@ -23,7 +23,7 @@ enum _AccionJaculatoria { subir, bajar, quitar }
 /// Aumento máximo del texto en la barra superior (título y "Guardar").
 const double _escalaMaximaBarra = 1.3;
 
-/// Anuncio, Ave Marías y jaculatorias de un bloque de 5 misterios. Devuelve el bloque editado o `null`; no guarda.
+/// Anuncio, misterios, Ave Marías y jaculatorias de un conjunto. Devuelve el conjunto editado o `null`; no guarda.
 class EditorBloqueScreen extends StatefulWidget {
   const EditorBloqueScreen({super.key, required this.bloque, this.nuevo = false});
 
@@ -55,17 +55,29 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
     AnuncioGrupo(:final tipo) => tipo,
     _ => TipoMisterio.gozosos,
   };
+  /// Cuántos misterios hay con un anuncio que no es de meditaciones.
+  late int _cantidad = widget.bloque.cantidad;
+
+  /// Un campo por misterio con "Mis meditaciones"; con otro anuncio guarda lo escrito por si se vuelve.
   late final List<TextEditingController> _meditaciones = [
-    for (var i = 0; i < misteriosPorGrupo; i++)
-      TextEditingController(
-        text: switch (widget.bloque.anuncio) {
-          AnuncioMeditaciones(:final textos) => textos[i],
-          _ => '',
-        },
-      )..addListener(_redibujar),
+    for (final texto in switch (widget.bloque.anuncio) {
+      AnuncioMeditaciones(:final textos) => textos,
+      _ => List.filled(widget.bloque.cantidad, ''),
+    })
+      _campo(texto),
   ];
+
   /// Una llave por campo de meditación, para llevar a la vista el primero que falte.
-  final List<GlobalKey> _llavesMeditaciones = [for (var i = 0; i < misteriosPorGrupo; i++) GlobalKey()];
+  final List<GlobalKey> _llavesMeditaciones = [];
+
+  late final TextEditingController _nombre = TextEditingController(text: widget.bloque.nombrePropio ?? '')
+    ..addListener(_redibujar);
+
+  /// La cantidad bajó a 5 al elegir un grupo: se avisa hasta guardar o cambiar el número.
+  bool _recortado = false;
+
+  TextEditingController _campo(String texto) => TextEditingController(text: texto)..addListener(_redibujar);
+
   late BloqueMisterios _bloque = widget.bloque;
 
   /// Ya se guardó o se confirmó el descarte: se puede cerrar sin preguntar.
@@ -75,14 +87,67 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
   bool _eligiendo = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Se crean juntas con los campos: así las dos listas siempre tienen el mismo largo.
+    _llavesMeditaciones.addAll([for (final _ in _meditaciones) GlobalKey()]);
+  }
+
+  @override
   void dispose() {
     for (final c in _meditaciones) {
       c.dispose();
     }
+    _nombre.dispose();
     super.dispose();
   }
 
   void _redibujar() => setState(() {});
+
+  int _maximoDe(_Anuncio anuncio) => switch (anuncio) {
+        _Anuncio.delDia || _Anuncio.grupo => misteriosPorGrupo,
+        _Anuncio.no || _Anuncio.meditaciones => LimitesBiblioteca.misterios,
+      };
+
+  /// Los misterios que hay ahora, con el anuncio elegido.
+  int get _cantidadActual => _anuncio == _Anuncio.meditaciones ? _meditaciones.length : _cantidad;
+
+  void _cambiarAnuncio(_Anuncio nuevo) => setState(() {
+        final actual = _cantidadActual;
+        _anuncio = nuevo;
+        _recortado = false;
+        if (nuevo == _Anuncio.meditaciones) {
+          _ajustarCampos(actual);
+        } else {
+          _cantidad = actual.clamp(1, _maximoDe(nuevo));
+          _recortado = actual > _maximoDe(nuevo);
+        }
+      });
+
+  /// Deja [cantidad] campos de meditación: agrega vacíos al final o quita los últimos.
+  void _ajustarCampos(int cantidad) {
+    while (_meditaciones.length < cantidad) {
+      _meditaciones.add(_campo(''));
+      _llavesMeditaciones.add(GlobalKey());
+    }
+    while (_meditaciones.length > cantidad) {
+      _quitarCampo(_meditaciones.length - 1);
+    }
+  }
+
+  /// El campo sigue dibujado hasta el próximo cuadro: se libera después.
+  void _quitarCampo(int i) {
+    final quitado = _meditaciones.removeAt(i);
+    _llavesMeditaciones.removeAt(i);
+    WidgetsBinding.instance.addPostFrameCallback((_) => quitado.dispose());
+  }
+
+  void _agregarMeditacion() => setState(() {
+        _meditaciones.add(_campo(''));
+        _llavesMeditaciones.add(GlobalKey());
+      });
+
+  void _quitarMeditacion(int i) => setState(() => _quitarCampo(i));
 
   AnuncioMisterios get _anuncioElegido => switch (_anuncio) {
         _Anuncio.no => const SinAnuncio(),
@@ -91,7 +156,11 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
         _Anuncio.meditaciones => AnuncioMeditaciones([for (final c in _meditaciones) c.text.trim()]),
       };
 
-  BloqueMisterios get _resultado => _bloque.copyWith(anuncio: _anuncioElegido);
+  BloqueMisterios get _resultado => _bloque.copyWith(
+        anuncio: _anuncioElegido,
+        cantidad: _cantidad,
+        nombrePropio: _anuncio == _Anuncio.meditaciones ? _nombre.text : '',
+      );
 
   bool get _hayCambios => jsonEncode(_resultado.toJson()) != jsonEncode(widget.bloque.toJson());
 
@@ -188,7 +257,7 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
                     children: [
                       Text(
                         'Cada misterio se reza con un Padre Nuestro, las Ave Marías y el Gloria. '
-                        'Lo que elijas aquí vale para los 5 misterios.',
+                        'Lo que elijas aquí vale para todos los misterios.',
                         style: apoyo,
                       ),
                       const SizedBox(height: AppTokens.entreTarjetas),
@@ -197,7 +266,7 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
                         margin: EdgeInsets.zero,
                         child: RadioGroup<_Anuncio>(
                           groupValue: _anuncio,
-                          onChanged: (valor) => setState(() => _anuncio = valor!),
+                          onChanged: (valor) => _cambiarAnuncio(valor!),
                           child: const Column(
                             children: [
                               RadioListTile<_Anuncio>(value: _Anuncio.no, title: Text('No')),
@@ -209,9 +278,11 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
                         ),
                       ),
                       ..._detalleDelAnuncio(),
+                      ..._misterios(apoyo),
                       const SizedBox(height: AppTokens.entreTarjetas),
                       const TituloSeccion('Ave Marías por misterio'),
                       SelectorNumero(
+                        key: const ValueKey('selector-aves'),
                         valor: _bloque.avesMarias,
                         minimo: 1,
                         maximo: LimitesBiblioteca.avesMarias,
@@ -262,7 +333,7 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
 
   /// Lo que se pregunta además según el anuncio elegido.
   List<Widget> _detalleDelAnuncio() => switch (_anuncio) {
-        _Anuncio.no || _Anuncio.delDia => const [],
+        _Anuncio.no || _Anuncio.delDia || _Anuncio.meditaciones => const [],
         _Anuncio.grupo => [
             const SizedBox(height: AppTokens.espacioM),
             const TituloSeccion('¿Qué misterios?'),
@@ -279,26 +350,84 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
               ),
             ),
           ],
-        _Anuncio.meditaciones => [
-            const SizedBox(height: AppTokens.espacioM),
-            const TituloSeccion('Una meditación para cada misterio'),
-            for (var i = 0; i < misteriosPorGrupo; i++) ...[
-              if (i > 0) const SizedBox(height: AppTokens.espacioM),
-              TextFormField(
-                key: _llavesMeditaciones[i],
-                controller: _meditaciones[i],
-                minLines: 1,
-                maxLines: null,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: 'Misterio ${i + 1}\u00A0de\u00A0$misteriosPorGrupo',
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe qué se medita en este misterio' : null,
-              ),
-            ],
-          ],
       };
+
+  /// Cuántos misterios hay o, con meditaciones, un campo por misterio y el nombre del conjunto.
+  List<Widget> _misterios(TextStyle? apoyo) => [
+        const SizedBox(height: AppTokens.entreTarjetas),
+        const TituloSeccion('Misterios'),
+        if (_anuncio == _Anuncio.meditaciones) ...[
+          for (var i = 0; i < _meditaciones.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppTokens.espacioM),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    key: _llavesMeditaciones[i],
+                    controller: _meditaciones[i],
+                    minLines: 1,
+                    maxLines: null,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: 'Misterio ${i + 1}\u00A0de\u00A0${_meditaciones.length}',
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe qué se medita en este misterio' : null,
+                  ),
+                ),
+                if (_meditaciones.length > 1)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Quitar el misterio ${i + 1}',
+                    onPressed: () => _quitarMeditacion(i),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppTokens.espacioM),
+          if (_meditaciones.length < LimitesBiblioteca.misterios)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _agregarMeditacion,
+                icon: const Icon(Icons.add),
+                label: const EtiquetaBoton('Agregar otro misterio'),
+              ),
+            )
+          else
+            Text('Llegaste al máximo de ${LimitesBiblioteca.misterios} misterios.', style: apoyo),
+          const SizedBox(height: AppTokens.espacioM),
+          TextFormField(
+            controller: _nombre,
+            maxLength: LimitesBiblioteca.nombre,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Nombre de los misterios',
+              hintText: 'Mis meditaciones',
+              helperText: 'Si lo dejas vacío, se llaman «Mis meditaciones».',
+              border: OutlineInputBorder(),
+              counterText: '',
+            ),
+          ),
+        ] else ...[
+          SelectorNumero(
+            key: const ValueKey('selector-misterios'),
+            valor: _cantidad,
+            minimo: 1,
+            maximo: _maximoDe(_anuncio),
+            etiqueta: 'Misterios',
+            onCambio: (valor) => setState(() {
+              _cantidad = valor;
+              _recortado = false;
+            }),
+          ),
+          if (_recortado) ...[
+            const SizedBox(height: AppTokens.espacioS),
+            Text('Estos misterios son 5: se rezarán 5.', style: apoyo),
+          ],
+        ],
+      ];
 }
 
 /// Una jaculatoria elegida, con su menú para moverla o quitarla.
