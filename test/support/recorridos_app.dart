@@ -159,6 +159,8 @@ final recorridos =<Recorrido>[
     await tester.scrollUntilVisible(find.text('Oscuro'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await revisar('selector de tema');
+    await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tocar(tester, find.text('Restablecer configuración'));
     await revisar('¿Restablecer configuración?');
     await tocar(tester, find.text('Cancelar'));
