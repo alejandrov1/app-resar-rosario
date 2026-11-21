@@ -24,4 +24,4 @@ Las capturas están en `.superpowers/evidencias/ronda-3c/` (fuera de git).
 
 ## Revisión del usuario
 
-Pendiente.
+El 21 de noviembre de 2026 el usuario vio el resumen y las capturas y pidió continuar, sin cambios.
