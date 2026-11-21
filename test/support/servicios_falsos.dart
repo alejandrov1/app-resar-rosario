@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/services/compartir_texto.dart';
 import 'package:app_resar_rosario/services/lector_texto.dart';
+import 'package:app_resar_rosario/services/motor_voz.dart';
+import 'package:app_resar_rosario/services/pantalla_encendida.dart';
 import 'package:app_resar_rosario/services/selector_imagen.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/services/texto_recibido.dart';
@@ -65,15 +68,87 @@ class TextoRecibidoFalso implements TextoRecibido {
   Future<void> limpiar() async => limpiezas++;
 }
 
+/// Un motor de voz que no suena. Cada frase queda "hablando" hasta que la prueba llama a [terminar], [fallar] o
+/// [interrumpir], o hasta [detener]; con [hablaSola], termina en cuanto empieza.
+class MotorVozFalso implements MotorVoz {
+  List<VozDisponible> voces = const [
+    VozDisponible(nombre: 'es-mx-x-voz1-local', idioma: 'es-MX'),
+    VozDisponible(nombre: 'es-es-x-voz2-local', idioma: 'es-ES', tipo: TipoVoz.femenina),
+  ];
+
+  final List<String> dichos = [];
+  final List<VozDisponible?> usadas = [];
+  final List<VelocidadVoz> velocidades = [];
+  int detenciones = 0;
+  bool hablaSola = false;
+  Completer<ResultadoVoz>? _actual;
+
+  /// Si hay una frase sin terminar.
+  bool get hablando => _actual != null;
+
+  @override
+  Future<List<VozDisponible>> vocesEnEspanol() async => voces;
+
+  @override
+  Future<void> usarVoz(VozDisponible? voz) async => usadas.add(voz);
+
+  @override
+  Future<void> fijarVelocidad(VelocidadVoz velocidad) async => velocidades.add(velocidad);
+
+  @override
+  Future<ResultadoVoz> hablar(String texto) {
+    _cerrar(ResultadoVoz.detenida);
+    dichos.add(texto);
+    if (hablaSola) return Future.value(ResultadoVoz.termino);
+    final frase = _actual = Completer<ResultadoVoz>();
+    return frase.future;
+  }
+
+  @override
+  Future<void> detener() async {
+    detenciones++;
+    _cerrar(ResultadoVoz.detenida);
+  }
+
+  /// La frase actual termina completa.
+  void terminar() => _cerrar(ResultadoVoz.termino);
+
+  /// El motor falla en la frase actual.
+  void fallar() => _cerrar(ResultadoVoz.fallo);
+
+  /// El teléfono calla la frase sin que la app lo pida.
+  void interrumpir() => _cerrar(ResultadoVoz.detenida);
+
+  void _cerrar(ResultadoVoz resultado) {
+    final frase = _actual;
+    _actual = null;
+    if (frase != null && !frase.isCompleted) frase.complete(resultado);
+  }
+}
+
+class PantallaFalsa implements PantallaEncendida {
+  bool encendida = false;
+
+  @override
+  Future<void> mantener() async => encendida = true;
+
+  @override
+  Future<void> soltar() async => encendida = false;
+}
+
 ServiciosDispositivo serviciosDePrueba({
   CompartirFalso? compartir,
   LectorFalso? lector,
   SelectorFalso? selector,
   TextoRecibidoFalso? textoRecibido,
+  MotorVozFalso? voz,
+  PantallaFalsa? pantalla,
 }) =>
     ServiciosDispositivo(
       compartir: compartir ?? CompartirFalso(),
       lector: lector ?? LectorFalso(),
       selectorImagen: selector ?? SelectorFalso(),
       textoRecibido: textoRecibido ?? TextoRecibidoFalso(),
+      voz: voz ?? MotorVozFalso(),
+      pantalla: pantalla ?? PantallaFalsa(),
     );

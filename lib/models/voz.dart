@@ -1,0 +1,46 @@
+import 'package:flutter/foundation.dart';
+
+/// El tipo de voz, si el teléfono lo informa.
+enum TipoVoz { femenina, masculina, desconocida }
+
+/// Una voz de texto a voz instalada en el teléfono.
+@immutable
+class VozDisponible {
+  const VozDisponible({required this.nombre, required this.idioma, this.tipo = TipoVoz.desconocida});
+
+  /// Identificador que usa el motor de voz del teléfono. No se muestra.
+  final String nombre;
+
+  /// Idioma y región, como `es-MX`.
+  final String idioma;
+  final TipoVoz tipo;
+
+  /// Lo que se guarda en las preferencias para reconocerla después.
+  ({String nombre, String idioma}) get clave => (nombre: nombre, idioma: idioma);
+
+  @override
+  bool operator ==(Object other) =>
+      other is VozDisponible && other.nombre == nombre && other.idioma == idioma && other.tipo == tipo;
+
+  @override
+  int get hashCode => Object.hash(nombre, idioma, tipo);
+
+  @override
+  String toString() => 'VozDisponible($nombre, $idioma, ${tipo.name})';
+}
+
+/// La velocidad de la voz: una fracción de la velocidad normal del motor de voz del teléfono.
+enum VelocidadVoz {
+  lenta('Lenta', 0.8),
+  normal('Normal', 1.0),
+  rapida('Rápida', 1.2);
+
+  const VelocidadVoz(this.nombre, this.factor);
+
+  final String nombre;
+  final double factor;
+}
+
+/// El aviso cuando el teléfono no tiene ninguna voz en español, en el rezo y en Configuración.
+const String avisoSinVozEnEspanol =
+    'Tu teléfono no tiene una voz en español. Puedes instalarla en los ajustes del teléfono, en «Texto a voz».';
