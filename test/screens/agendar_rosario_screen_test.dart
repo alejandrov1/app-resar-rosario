@@ -1,5 +1,7 @@
 import 'package:app_resar_rosario/screens/agendar_rosario_screen.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/etiqueta_boton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,5 +108,19 @@ void main() {
     await tester.tap(find.text('Permitir'));
     await tester.pumpAndSettle();
     expect(gateway.requestExactAlarmsCalls, 1);
+  });
+
+  testWidgets('la tarjeta de un recordatorio usa el título del tema y no tiene margen propio', (tester) async {
+    await mostrar(tester);
+    await crearRecordatorioDelLunes(tester);
+    final tarjeta = find.byType(Card).last;
+    final textos = tester.widgetList<Text>(find.descendant(of: tarjeta, matching: find.byType(Text)));
+    expect(textos.any((t) => t.style?.fontSize == AppTokens.tituloTarjeta), isTrue);
+    expect(tester.widget<Card>(tarjeta).margin, EdgeInsets.zero);
+  });
+
+  testWidgets('el botón Nuevo usa la etiqueta que no se parte', (tester) async {
+    await mostrar(tester);
+    expect(find.descendant(of: find.byType(FloatingActionButton), matching: find.byType(EtiquetaBoton)), findsOneWidget);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/models/reminder_model.dart';
 import 'package:app_resar_rosario/screens/recordatorio_form_screen.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
+import 'package:app_resar_rosario/widgets/titulo_seccion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -177,5 +178,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TimePickerDialog), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('los encabezados del formulario son encabezados de sección', (tester) async {
+    await abrir(tester);
+    expect(find.descendant(of: find.byType(TituloSeccion), matching: find.text('Plantillas')), findsOneWidget);
   });
 }

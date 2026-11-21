@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/reminder_model.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/titulo_seccion.dart';
 
 const _diasSemana = [
   (1, 'L', 'Lunes'),
@@ -243,7 +245,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (nuevo) ...[
-                        const _Titulo('Plantillas'),
+                        const TituloSeccion('Plantillas'),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -260,11 +262,11 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: AppTokens.espacioL),
+                        const SizedBox(height: AppTokens.entreTarjetas),
                       ],
                       _SelectorHora(hora: _hora, onTap: _elegirHora),
-                      const SizedBox(height: AppTokens.espacioL),
-                      const _Titulo('Repetir'),
+                      const SizedBox(height: AppTokens.entreTarjetas),
+                      const TituloSeccion('Repetir'),
                       _SelectorDias(
                         dias: _dias,
                         onCambio: (dia, marcado) => _cambiarDias(marcado ? {..._dias, dia} : ({..._dias}..remove(dia))),
@@ -286,8 +288,8 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                         const SizedBox(height: AppTokens.espacioS),
                         Text('Elige al menos un día', key: _claveErrorDias, style: textos.bodyMedium?.copyWith(color: esquema.error)),
                       ],
-                      const SizedBox(height: AppTokens.espacioL),
-                      const _Titulo('Tipo'),
+                      const SizedBox(height: AppTokens.entreTarjetas),
+                      const TituloSeccion('Tipo'),
                       SegmentedButton<ReminderType>(
                         segments: [
                           for (final tipo in ReminderType.values)
@@ -301,8 +303,8 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                         onSelectionChanged: (seleccion) => setState(() => _tipo = seleccion.first),
                       ),
                       const SizedBox(height: AppTokens.espacioS),
-                      Text(_tipo.description, style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant)),
-                      const SizedBox(height: AppTokens.espacioL),
+                      Text(_tipo.description, style: AppTheme.resumen(context)),
+                      const SizedBox(height: AppTokens.entreTarjetas),
                       TextFormField(
                         key: _claveTitulo,
                         controller: _titulo,
@@ -323,23 +325,6 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Titulo extends StatelessWidget {
-  const _Titulo(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.espacioS),
-      child: Text(
-        texto,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -367,16 +352,16 @@ class _SelectorHora extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppTokens.espacioM),
+            padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
             child: Column(
               children: [
-                Text('Hora', style: textos.titleSmall?.copyWith(color: esquema.primary)),
+                Text('Hora', style: AppTheme.encabezado(context)),
                 const SizedBox(height: AppTokens.espacioXS),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(texto, maxLines: 1, style: textos.displayMedium?.copyWith(color: esquema.onSurface)),
                 ),
-                Text('Toca para cambiarla', style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant)),
+                Text('Toca para cambiarla', style: AppTheme.resumen(context)),
               ],
             ),
           ),

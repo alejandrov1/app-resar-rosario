@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/reminder_model.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
 import 'recordatorio_form_screen.dart';
@@ -88,13 +89,13 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirFormulario,
         icon: const Icon(Icons.add),
-        label: const Text('Nuevo'),
+        label: const EtiquetaBoton('Nuevo'),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           AppTokens.espacioS,
-          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           MediaQuery.textScalerOf(context).scale(56) +
               AppTokens.espacioXL +
               AppTokens.espacioM +
@@ -105,13 +106,15 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
           if (recordatorios.isEmpty)
             const _SinRecordatorios()
           else
-            for (final r in recordatorios)
+            for (var i = 0; i < recordatorios.length; i++) ...[
+              if (i > 0) const SizedBox(height: AppTokens.entreTarjetas),
               _TarjetaRecordatorio(
-                recordatorio: r,
-                onCambiar: () => _avisar(servicio.toggleReminder(r.id)),
-                onEditar: () => _abrirFormulario(recordatorio: r),
-                onEliminar: () => _confirmarEliminar(r),
+                recordatorio: recordatorios[i],
+                onCambiar: () => _avisar(servicio.toggleReminder(recordatorios[i].id)),
+                onEditar: () => _abrirFormulario(recordatorio: recordatorios[i]),
+                onEliminar: () => _confirmarEliminar(recordatorios[i]),
               ),
+            ],
         ],
       ),
     );
@@ -170,7 +173,7 @@ class _Aviso extends StatelessWidget {
     return Card(
       color: esquema.secondaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(AppTokens.espacioM),
+        padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -206,19 +209,18 @@ class _SinRecordatorios extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
-    final textos = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioXL * 2, horizontal: AppTokens.espacioL),
       child: Column(
         children: [
           Icon(Icons.alarm_add, size: 80, color: esquema.onSurfaceVariant),
           const SizedBox(height: AppTokens.espacioL),
-          Text('No hay recordatorios', style: textos.titleLarge, textAlign: TextAlign.center),
+          Text('No hay recordatorios', style: AppTheme.tituloTarjeta(context), textAlign: TextAlign.center),
           const SizedBox(height: AppTokens.espacioS),
           Text(
             'Toca «Nuevo» para programar tu primer recordatorio del Santo Rosario.',
             textAlign: TextAlign.center,
-            style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant),
+            style: AppTheme.resumen(context),
           ),
         ],
       ),
@@ -246,13 +248,13 @@ class _TarjetaRecordatorio extends StatelessWidget {
     final activo = recordatorio.isActive;
 
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: AppTokens.espacioS),
+      margin: EdgeInsets.zero,
       child: Semantics(
         onTapHint: 'Editar ${recordatorio.title}',
         child: InkWell(
           onTap: onEditar,
           child: Padding(
-            padding: const EdgeInsets.all(AppTokens.espacioM),
+            padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -260,7 +262,7 @@ class _TarjetaRecordatorio extends StatelessWidget {
                   children: [
                     Icon(recordatorio.type.icon, color: esquema.primary),
                     const SizedBox(width: AppTokens.espacioS),
-                    Expanded(child: Text(recordatorio.title, style: textos.titleMedium)),
+                    Expanded(child: Text(recordatorio.title, style: AppTheme.tituloTarjeta(context))),
                     Semantics(
                       label: activo ? 'Desactivar ${recordatorio.title}' : 'Activar ${recordatorio.title}',
                       child: Switch(value: activo, onChanged: (_) => onCambiar()),
@@ -276,7 +278,7 @@ class _TarjetaRecordatorio extends StatelessWidget {
                     style: textos.displaySmall?.copyWith(color: activo ? esquema.onSurface : esquema.onSurfaceVariant),
                   ),
                 ),
-                Text(recordatorio.daysText, style: textos.bodyMedium),
+                Text(recordatorio.daysText, style: AppTheme.resumen(context)),
                 const SizedBox(height: AppTokens.espacioS),
                 Wrap(
                   alignment: WrapAlignment.end,
