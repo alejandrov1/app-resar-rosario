@@ -97,7 +97,7 @@ Copiadas de `docs/superpowers/plans/2026-11-19-rediseno-constructor.md` (líneas
 El spec no fija estos puntos; el plan los resuelve así:
 
 1. **Línea por línea:** la voz dice cada línea con texto de la oración por separado; el corte entre líneas es la pausa natural (así se leen las letanías). Las líneas vacías se saltan. Una línea de más de 1 000 letras se parte al final de una frase o entre palabras (Android no acepta textos de más de 4 000).
-2. **"solo/a":** la voz dice "solo o sola" (y "hijos/as", "hijos o hijas"). El texto escrito no cambia. *Pendiente de confirmar con el usuario al entregar el plan.*
+2. **"solo/a":** la voz dice "solo o sola" (y "hijos/as", "hijos o hijas"). El texto escrito no cambia. Confirmado por el usuario (opción A).
 3. **Saltos:** `RezoConVoz` escucha a `RosarioSession`; cualquier cambio de paso que no haga la voz (botones, "Atrás" del sistema) corta lo que se dice y sigue desde el nuevo paso. Por eso no hay métodos `irAnterior` ni `irSiguiente`: la pantalla sigue llamando a la sesión.
 4. **Velocidad:** se elige en un diálogo "Velocidad de la voz" con Lenta, Normal y Rápida. Si la voz está rezando, el paso actual vuelve a empezar con la nueva velocidad para que se note el cambio.
 5. **Con la voz activa:** la bocina se oculta; "Velocidad: Normal" y "Detener voz" van en una fila sobre los botones; abajo quedan "Paso anterior" (cuadrado), "Pausar"/"Reanudar" (principal) y "Continuar" (cuadrado, con su tooltip; en el último paso, "Terminar Rosario"). Con poco alto (la misma regla que ya mueve la barra), la fila de la voz se desplaza con el texto.
