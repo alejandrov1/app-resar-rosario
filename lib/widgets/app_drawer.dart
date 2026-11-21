@@ -130,15 +130,28 @@ Future<void> mostrarAcercaDe(BuildContext context) async {
     context: context,
     builder: (_) => MediaQuery.withClampedTextScaling(
       maxScaleFactor: escalaMaximaAcercaDe,
-      child: AboutDialog(
-        applicationName: 'Santo Rosario',
-        applicationVersion: '${info.version} (${info.buildNumber})',
-        applicationIcon: Image.asset('assets/icons/icono-rosario.png', width: 48, height: 48),
-        children: const [
-          Text('Una aplicación para rezar el Santo Rosario de manera guiada.'),
-          SizedBox(height: AppTokens.espacioM),
-          Text('Desarrollada con amor y devoción.'),
-        ],
+      child: Builder(
+        builder: (contexto) {
+          final tema = Theme.of(contexto);
+          // El diálogo de Flutter escribe el nombre de la app con headlineSmall: ahí se pone la letra de las oraciones.
+          return Theme(
+            data: tema.copyWith(
+              textTheme: tema.textTheme.copyWith(
+                headlineSmall: tema.textTheme.headlineSmall?.copyWith(fontFamily: AppTheme.letraOraciones),
+              ),
+            ),
+            child: AboutDialog(
+              applicationName: 'Santo Rosario',
+              applicationVersion: '${info.version} (${info.buildNumber})',
+              applicationIcon: Image.asset('assets/icons/icono-rosario.png', width: 48, height: 48),
+              children: [
+                Text('Una aplicación para rezar el Santo Rosario de manera guiada.', style: tema.textTheme.bodyLarge),
+                const SizedBox(height: AppTokens.espacioM),
+                Text('Desarrollada con amor y devoción.', style: AppTheme.resumen(contexto)),
+              ],
+            ),
+          );
+        },
       ),
     ),
   );

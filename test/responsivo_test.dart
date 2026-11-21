@@ -136,7 +136,7 @@ void main() {
       );
       await tester.drag(find.byType(ListView), const Offset(0, -2000));
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.widgetWithText(ListTile, 'Restablecer configuración')).bottom, lessThanOrEqualTo(640 - 48));
+      expect(tester.getRect(find.widgetWithText(TextButton, 'Restablecer configuración')).bottom, lessThanOrEqualTo(640 - 48));
     });
 
     Future<void> abrirMisRosarios(WidgetTester tester, Size tamano) async {
