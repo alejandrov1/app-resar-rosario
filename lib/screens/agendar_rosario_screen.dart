@@ -170,33 +170,37 @@ class _Aviso extends StatelessWidget {
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
     final textos = Theme.of(context).textTheme;
-    return Card(
-      color: esquema.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icono, color: esquema.onSecondaryContainer),
-                const SizedBox(width: AppTokens.espacioM),
-                Expanded(
-                  child: Text(texto, style: textos.bodyMedium?.copyWith(color: esquema.onSecondaryContainer)),
-                ),
-              ],
-            ),
-            if (accion != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: onAccion,
-                  style: TextButton.styleFrom(foregroundColor: esquema.onSecondaryContainer),
-                  child: EtiquetaBoton(accion!),
-                ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.entreTarjetas),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: esquema.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icono, color: esquema.onSecondaryContainer),
+                  const SizedBox(width: AppTokens.espacioM),
+                  Expanded(
+                    child: Text(texto, style: textos.bodyMedium?.copyWith(color: esquema.onSecondaryContainer)),
+                  ),
+                ],
               ),
-          ],
+              if (accion != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: onAccion,
+                    style: TextButton.styleFrom(foregroundColor: esquema.onSecondaryContainer),
+                    child: EtiquetaBoton(accion!),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

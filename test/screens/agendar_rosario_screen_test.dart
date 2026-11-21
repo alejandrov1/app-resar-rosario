@@ -100,6 +100,27 @@ void main() {
     expect(gateway.openSettingsCalls, 1);
   });
 
+  testWidgets('el aviso no tiene margen propio y deja entreTarjetas antes de la primera tarjeta', (tester) async {
+    final gateway = FakeNotificationsGateway()
+      ..permissions = NotificationPermissions.none
+      ..permissionsAfterRequest = NotificationPermissions.none;
+    await mostrar(tester, gateway: gateway);
+    await crearRecordatorioDelLunes(tester);
+
+    final aviso = tester.widget<Card>(find.ancestor(
+      of: find.textContaining('notificaciones están desactivadas'),
+      matching: find.byType(Card),
+    ));
+    expect(aviso.margin, EdgeInsets.zero);
+
+    final avisoRect = tester.getRect(find.ancestor(
+      of: find.textContaining('notificaciones están desactivadas'),
+      matching: find.byType(Card),
+    ));
+    final primeraTarjeta = tester.getRect(find.byType(Card).last);
+    expect(primeraTarjeta.top - avisoRect.bottom, AppTokens.entreTarjetas);
+  });
+
   testWidgets('sin alarmas exactas ofrece permitirlas', (tester) async {
     final gateway = FakeNotificationsGateway()
       ..permissions = const NotificationPermissions(notifications: true, exactAlarms: false);
