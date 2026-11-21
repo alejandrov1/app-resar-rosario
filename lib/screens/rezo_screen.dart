@@ -77,8 +77,7 @@ class _Cuerpo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textos = Theme.of(context).textTheme;
-    final titulo = textos.titleLarge?.copyWith(fontWeight: FontWeight.w600);
+    final titulo = AppTheme.tituloTarjeta(context);
 
     if (paso.esAnuncioDeMisterio) {
       return Column(
@@ -90,7 +89,7 @@ class _Cuerpo extends StatelessWidget {
           Text(
             tituloAnuncio(paso, sesion.tipoMisterio),
             textAlign: TextAlign.center,
-            style: titulo?.copyWith(color: colores.acento),
+            style: titulo.copyWith(color: colores.acento),
           ),
           const SizedBox(height: AppTokens.espacioL),
           Text(
@@ -102,10 +101,7 @@ class _Cuerpo extends StatelessWidget {
           Text(
             paso.fuente is MeditacionesPropias ? 'Dedica un momento a meditar.' : 'Medita en este misterio.',
             textAlign: TextAlign.center,
-            style: textos.bodyLarge?.copyWith(
-              fontStyle: FontStyle.italic,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: AppTheme.resumen(context).copyWith(fontStyle: FontStyle.italic),
           ),
         ],
       );
@@ -148,7 +144,7 @@ class _RecordatorioMisterio extends StatelessWidget {
         Icon(Icons.auto_awesome, size: 18, color: colores.acento),
         const SizedBox(width: AppTokens.espacioS),
         Expanded(
-          child: Text(nombre, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colores.acento)),
+          child: Text(nombre, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colores.acento)),
         ),
       ],
     );

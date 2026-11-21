@@ -61,7 +61,8 @@ class PasoOracionLayout extends StatelessWidget {
                   child: Card(
                     margin: EdgeInsets.zero,
                     child: Padding(
-                      padding: const EdgeInsets.all(AppTokens.espacioL),
+                      key: const ValueKey('relleno-tarjeta-rezo'),
+                      padding: const EdgeInsets.symmetric(horizontal: AppTokens.dentroDeTarjeta, vertical: AppTokens.espacioL),
                       child: LayoutBuilder(
                         builder: (context, limites) {
                           final escala = MediaQuery.textScalerOf(context).scale(1);

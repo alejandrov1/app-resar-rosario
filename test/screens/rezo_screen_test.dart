@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/screens/rezo_screen.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/widgets/barra_rezo.dart';
 import 'package:app_resar_rosario/widgets/rosary_beads_widget.dart';
 import 'package:flutter/material.dart';
@@ -128,5 +129,25 @@ void main() {
     await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
     await tester.pumpAndSettle();
     expect(sesion.indice, 1);
+  });
+
+  testWidgets('el título de la oración usa el título de tarjeta del tema', (tester) async {
+    await mostrarEnPaso(tester, 0); // Señal de la Cruz
+    final estilo = tester.widget<Text>(find.text('Señal de la Cruz').last).style;
+    expect(estilo?.fontSize, AppTokens.tituloTarjeta);
+    expect(estilo?.fontWeight, FontWeight.w600);
+  });
+
+  testWidgets('la tarjeta del rezo deja 16 a los lados y 24 arriba y abajo', (tester) async {
+    await mostrarEnPaso(tester, 0);
+    final relleno = tester.widget<Padding>(find.byKey(const ValueKey('relleno-tarjeta-rezo')));
+    expect(relleno.padding, const EdgeInsets.symmetric(horizontal: AppTokens.dentroDeTarjeta, vertical: AppTokens.espacioL));
+  });
+
+  testWidgets('en el anuncio, la invitación a meditar usa el estilo de resumen en cursiva', (tester) async {
+    await mostrarEnPaso(tester, 3); // tras Señal de la Cruz, Acto de contrición e Invocaciones: el 1.er misterio
+    final estilo = tester.widget<Text>(find.text('Medita en este misterio.')).style;
+    expect(estilo?.fontStyle, FontStyle.italic);
+    expect(estilo?.fontSize, AppTokens.textoNormal);
   });
 }
