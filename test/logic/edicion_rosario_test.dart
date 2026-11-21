@@ -83,7 +83,7 @@ void main() {
     expect(agregarJaculatoria(lleno, idDeApp('oh_jesus')).jaculatorias, hasLength(50));
   });
 
-  test('una parte libre se repite de 1 a 20 veces y una de plantilla conserva sus misterios', () {
+  test('una parte libre se repite de 1 a 20 veces y una que anuncia misterios los conserva', () {
     expect((cambiarVueltas(parte('a'), 25).misterios as SinMisterios).vueltas, 20);
     expect((cambiarVueltas(parte('a'), 0).misterios as SinMisterios).vueltas, 1);
     final conMeditaciones = parte('a').copyWith(misterios: const MeditacionesPropias(['Una', 'Dos']));
@@ -126,7 +126,7 @@ void main() {
       expect(resumenParte(parte('a'), oraciones), 'Sin oraciones todavía');
     });
 
-    test('una parte de una plantilla dice lo que anuncia', () {
+    test('una parte que anuncia misterios dice lo que anuncia', () {
       expect(
         resumenParte(parte('a', ['1']).copyWith(misterios: const GrupoMisterios(TipoMisterio.dolorosos)), oraciones),
         'Gloria · Anuncia los misterios dolorosos',

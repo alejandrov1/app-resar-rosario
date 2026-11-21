@@ -16,7 +16,7 @@ import 'constructor_rosario_screen.dart';
 
 enum _AccionRosario { duplicar, eliminar }
 
-/// El tradicional, las plantillas y los rosarios propios.
+/// El tradicional y los rosarios propios.
 class MisRosariosScreen extends StatefulWidget {
   const MisRosariosScreen({super.key});
 
@@ -59,7 +59,7 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.copy_all_outlined),
-                title: const Text('Partir de una plantilla o del tradicional'),
+                title: const Text('A partir de un rosario existente'),
                 subtitle: const Text('Haz tu versión de un rosario que ya existe'),
                 onTap: () => Navigator.pop(hoja, true),
               ),
@@ -75,9 +75,9 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
       final base = await showDialog<Rosario>(
         context: context,
         builder: (dialogo) => SimpleDialog(
-          title: const Text('Partir de'),
+          title: const Text('A partir de'),
           children: [
-            for (final r in [rosarioTradicional, ...biblioteca.plantillas])
+            for (final r in [rosarioTradicional, ...biblioteca.rosariosPropios])
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(dialogo, r),
                 child: Padding(
@@ -107,7 +107,6 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
   Widget build(BuildContext context) {
     final biblioteca = context.watch<BibliotecaService>();
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
-    final plantillas = biblioteca.plantillas;
     final propios = biblioteca.rosariosPropios;
 
     List<Widget> tarjetas(List<Rosario> rosarios) => [
@@ -139,11 +138,6 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
           if (biblioteca.errorAlGuardar)
             const _Aviso('No se pudieron guardar tus últimos cambios. Revisa el espacio libre de tu teléfono.'),
           _TarjetaRosario(rosario: rosarioTradicional),
-          if (plantillas.isNotEmpty) ...[
-            const SizedBox(height: AppTokens.entreTarjetas),
-            const TituloSeccion('Plantillas'),
-            ...tarjetas(plantillas),
-          ],
           const SizedBox(height: AppTokens.entreTarjetas),
           const TituloSeccion('Mis rosarios'),
           if (propios.isEmpty)

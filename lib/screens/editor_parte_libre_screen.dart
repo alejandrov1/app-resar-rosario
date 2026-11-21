@@ -20,7 +20,7 @@ enum _AccionOracion { ver, subir, bajar, quitar }
 /// Aumento máximo del texto en la barra superior (título y "Guardar").
 const double _escalaMaximaBarra = 1.3;
 
-/// Qué anuncia en cada vuelta una parte que viene de una plantilla. Las que crea el usuario no anuncian nada.
+/// Qué anuncia en cada vuelta una parte de un archivo viejo. Las que crea el usuario no anuncian nada.
 String _descripcionMisterios(FuenteMisterios fuente) => switch (fuente) {
       SinMisterios() => '',
       MisteriosDelDia(:final vueltas) => 'En cada una de sus $vueltas vueltas se anuncia el misterio del día.',

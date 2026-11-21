@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
+import 'package:app_resar_rosario/data/rosarios_incluidos.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
@@ -114,7 +115,7 @@ void main() {
   });
 
   test('avisa si los datos se recuperaron de un respaldo', () async {
-    final b = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario(recuperado: true)));
+    final b = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario(recuperado: true, incluidos: versionRosariosIncluidos)));
     await b.cargar();
     expect(b.datosRecuperados, isTrue);
   });
@@ -249,5 +250,55 @@ void main() {
     await b.cargar();
     await b.guardarOracion(titulo: 'Por la paz', texto: 'Señor, danos tu paz.');
     expect(conMarca.datos.incluidos, 7);
+  });
+
+  group('rosarios incluidos', () {
+    test('se agregan una sola vez al final de los propios', () async {
+      final almacen = AlmacenEnMemoria(
+        inicial: const DatosUsuario(rosarios: [Rosario(id: 'mio', nombre: 'Mío', tipo: TipoRosario.propio, partes: [])]),
+      );
+      final b = BibliotecaService(almacen: almacen);
+      await b.cargar();
+      expect(b.rosariosPropios.map((r) => r.nombre), ['Mío', 'Divina Misericordia', 'Siete Dolores de María', 'Por los difuntos']);
+      expect(almacen.datos.incluidos, versionRosariosIncluidos);
+      expect(almacen.datos.rosarios, hasLength(4));
+      final otra = BibliotecaService(almacen: almacen);
+      await otra.cargar();
+      expect(otra.rosariosPropios, hasLength(4));
+    });
+
+    test('uno borrado no vuelve', () async {
+      final almacen = AlmacenEnMemoria(inicial: const DatosUsuario());
+      final b = BibliotecaService(almacen: almacen);
+      await b.cargar();
+      await b.eliminarRosario(b.rosariosPropios.first.id);
+      final otra = BibliotecaService(almacen: almacen);
+      await otra.cargar();
+      expect(otra.rosariosPropios.map((r) => r.nombre), ['Siete Dolores de María', 'Por los difuntos']);
+    });
+
+    test('si no se pudo leer nada, no se agregan', () async {
+      final b = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario(recuperado: true, legible: false)));
+      await b.cargar();
+      expect(b.rosariosPropios, isEmpty);
+      expect(b.datosRecuperados, isTrue);
+    });
+
+    test('se editan y se duplican como cualquier rosario propio', () async {
+      final b = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario()));
+      await b.cargar();
+      final divina = b.rosariosPropios.first;
+      await b.guardarRosario(divina.copyWith(nombre: 'Mi coronilla'));
+      expect(b.rosarioPorId(divina.id)!.nombre, 'Mi coronilla');
+      final copia = await b.duplicarRosario(divina.id);
+      expect(copia.nombre, 'Mi coronilla (copia)');
+    });
+
+    test('sus oraciones se ven en De la app y están protegidas', () async {
+      expect(biblioteca.oracionesApp.map((o) => o.id), containsAll(oracionesIncluidas.keys));
+      expect(biblioteca.mapaOraciones[idDeApp('credo')]!.titulo, 'Credo');
+      await expectLater(biblioteca.guardarOracion(id: idDeApp('credo'), titulo: 'x', texto: 'y'), throwsStateError);
+      expect(() => biblioteca.eliminarOracion(idDeApp('credo')), throwsStateError);
+    });
   });
 }

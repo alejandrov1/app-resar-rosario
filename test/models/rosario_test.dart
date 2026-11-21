@@ -71,11 +71,10 @@ void main() {
     expect((copia.partes.first as ParteLibre).elementos.first.veces, 10);
   });
 
-  test('el tradicional y las plantillas están protegidos', () {
+  test('solo el tradicional está protegido', () {
     const base = Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.tradicional, partes: []);
     expect(base.esProtegido, isTrue);
     expect(base.copyWith().esProtegido, isTrue);
-    expect(const Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.plantilla, partes: []).esProtegido, isTrue);
     expect(const Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.propio, partes: []).esProtegido, isFalse);
   });
 
@@ -252,5 +251,11 @@ void main() {
     expect(FuenteMisterios.fromJson(const MisteriosDelDia(vueltas: 3).toJson()).vueltas, 3);
     expect(FuenteMisterios.fromJson(const GrupoMisterios(TipoMisterio.luminosos, vueltas: 2).toJson()).vueltas, 2);
     expect(FuenteMisterios.fromJson({'fuente': 'grupo', 'grupo': 'gozosos', 'vueltas': 9}).vueltas, 5);
+  });
+  test('un rosario guardado como plantilla se lee como propio', () {
+    final json = const Rosario(id: 'x', nombre: 'x', tipo: TipoRosario.propio, partes: []).toJson()..['tipo'] = 'plantilla';
+    final leido = Rosario.fromJson(json);
+    expect(leido.tipo, TipoRosario.propio);
+    expect(leido.esProtegido, isFalse);
   });
 }

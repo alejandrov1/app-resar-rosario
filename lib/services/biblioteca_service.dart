@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/plantillas_rosario.dart';
+import '../data/rosarios_incluidos.dart';
 import '../data/rosario_tradicional.dart';
 import '../models/oracion.dart';
 import '../models/rosario.dart';
@@ -8,12 +8,10 @@ import 'almacen_rosarios.dart';
 
 /// Oraciones y rosarios del usuario, junto con lo protegido que trae la app.
 class BibliotecaService extends ChangeNotifier {
-  BibliotecaService({required this._almacen, String Function()? nuevoId, this._mostrarSinValidar = kDebugMode})
-      : _generarId = nuevoId;
+  BibliotecaService({required this._almacen, String Function()? nuevoId}) : _generarId = nuevoId;
 
   final AlmacenRosarios _almacen;
   final String Function()? _generarId;
-  final bool _mostrarSinValidar;
 
   List<Oracion> _oraciones = const [];
   List<Rosario> _rosarios = const [];
@@ -30,20 +28,11 @@ class BibliotecaService extends ChangeNotifier {
   List<Oracion> get oracionesPropias => List.unmodifiable(_oraciones);
   List<Rosario> get rosariosPropios => List.unmodifiable(_rosarios);
 
-  /// Oraciones de las plantillas que el usuario puede ver.
-  Iterable<Oracion> get _oracionesDePlantillasVisibles {
-    final ids = {
-      for (final r in plantillas)
-        for (final p in r.partes) ...p.oracionesElegidas,
-    };
-    return oracionesDePlantillas.values.where((o) => ids.contains(o.id));
-  }
-
   /// Oraciones de la app sin repetir: varias partes del rosario rezan la misma oración.
   List<Oracion> get oracionesApp {
     final vistas = <String>{};
     return [
-      for (final o in [...oracionesDeLaApp.values, ..._oracionesDePlantillasVisibles])
+      for (final o in [...oracionesDeLaApp.values, ...oracionesIncluidas.values])
         if (vistas.add('${o.titulo}\n${o.texto}')) o,
     ];
   }
@@ -52,18 +41,13 @@ class BibliotecaService extends ChangeNotifier {
         for (final o in _oraciones) o.id: o,
         // Lo protegido va al final: una oración guardada con un id de la app nunca la sustituye.
         ...oracionesDeLaApp,
-        ...oracionesDePlantillas,
+        ...oracionesIncluidas,
       };
 
-  bool _esProtegida(String id) => oracionesDeLaApp.containsKey(id) || oracionesDePlantillas.containsKey(id);
-
-  List<Rosario> get plantillas => [
-        for (final p in plantillasRosario)
-          if (p.textosValidados || _mostrarSinValidar) p.rosario,
-      ];
+  bool _esProtegida(String id) => oracionesDeLaApp.containsKey(id) || oracionesIncluidas.containsKey(id);
 
   Rosario? rosarioPorId(String id) {
-    for (final r in [rosarioTradicional, ...plantillas, ..._rosarios]) {
+    for (final r in [rosarioTradicional, ..._rosarios]) {
       if (r.id == id) return r;
     }
     return null;
@@ -77,7 +61,8 @@ class BibliotecaService extends ChangeNotifier {
 
   String nuevoId() => _generarId?.call() ?? '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_contador++}';
 
-  /// Nunca lanza: si no se puede leer, la app sigue con lo protegido.
+  /// Nunca lanza: si no se puede leer, la app sigue con lo protegido. La primera vez agrega los rosarios incluidos
+  /// (una sola vez: si el usuario borra uno, no vuelve). Si no hay datos en los que confiar, no agrega nada.
   Future<void> cargar() async {
     try {
       final datos = await _almacen.leer();
@@ -85,6 +70,11 @@ class BibliotecaService extends ChangeNotifier {
       _rosarios = datos.rosarios;
       _incluidos = datos.incluidos;
       _datosRecuperados = datos.recuperado;
+      if (datos.legible && _incluidos < versionRosariosIncluidos) {
+        _rosarios = [..._rosarios, ...rosariosIncluidos(nuevoId)];
+        _incluidos = versionRosariosIncluidos;
+        await _persistir();
+      }
     } catch (error) {
       debugPrint('No se pudo cargar la biblioteca: $error');
       _datosRecuperados = true;

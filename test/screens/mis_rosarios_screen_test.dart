@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/data/rosarios_incluidos.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
@@ -114,21 +115,13 @@ void main() {
   testWidgets('crear desde el tradicional hace una copia editable', (tester) async {
     await mostrar(tester);
     await tocar(tester, find.text('Crear rosario'));
-    await tocar(tester, find.text('Partir de una plantilla o del tradicional'));
+    await tocar(tester, find.text('A partir de un rosario existente'));
     await tocar(tester, find.text('Rosario tradicional').last);
     await tester.enterText(find.byType(TextField), 'Mi versión');
     await tocar(tester, find.text('Crear'));
     expect(biblioteca.rosariosPropios.single.partes, hasLength(3));
   });
 
-  testWidgets('partir de una plantilla no ofrece los rosarios propios', (tester) async {
-    await biblioteca.crearRosario('Solo mío');
-    await mostrar(tester);
-    await tocar(tester, find.text('Crear rosario'));
-    await tocar(tester, find.text('Partir de una plantilla o del tradicional'));
-    expect(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Solo mío')), findsNothing);
-    expect(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Rosario tradicional')), findsOneWidget);
-  });
 
   testWidgets('duplicar y eliminar un rosario propio desde su menú', (tester) async {
     await biblioteca.crearRosario('Mío');
@@ -146,7 +139,7 @@ void main() {
   });
 
   testWidgets('avisa si los datos se recuperaron de un respaldo', (tester) async {
-    biblioteca = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario(recuperado: true)));
+    biblioteca = BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario(recuperado: true, incluidos: versionRosariosIncluidos)));
     await biblioteca.cargar();
     await mostrar(tester);
     expect(find.textContaining('dañados'), findsOneWidget);
@@ -159,5 +152,22 @@ void main() {
     await biblioteca.crearRosario('Mío');
     await mostrar(tester);
     expect(find.textContaining('No se pudieron guardar'), findsOneWidget);
+  });
+
+  testWidgets('A partir de un rosario existente lista el tradicional y todos los propios', (tester) async {
+    await biblioteca.crearRosario('De mi familia');
+    await mostrar(tester);
+    await tocar(tester, find.text('Crear rosario'));
+    await tocar(tester, find.text('A partir de un rosario existente'));
+    final dialogo = find.byType(SimpleDialog);
+    expect(find.descendant(of: dialogo, matching: find.text('A partir de')), findsOneWidget);
+    expect(find.descendant(of: dialogo, matching: find.text('Rosario tradicional')), findsOneWidget);
+    expect(find.descendant(of: dialogo, matching: find.text('De mi familia')), findsOneWidget);
+  });
+
+  testWidgets('ya no hay sección de plantillas', (tester) async {
+    await mostrar(tester);
+    expect(find.text('Plantillas'), findsNothing);
+    expect(find.text('Partir de una plantilla o del tradicional'), findsNothing);
   });
 }

@@ -157,7 +157,7 @@ void main() {
     expect(boton(tester, enRepetir(find.byTooltip('Más'))).onPressed, isNull);
   });
 
-  testWidgets('una parte de una plantilla muestra lo que anuncia y lo conserva', (tester) async {
+  testWidgets('una parte que anuncia misterios lo muestra y lo conserva', (tester) async {
     const meditaciones = MeditacionesPropias(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete']);
     await abrir(tester, parte: base.copyWith(misterios: meditaciones));
     expect(find.byKey(const ValueKey('repetir')), findsNothing);

@@ -44,7 +44,7 @@ ParteLibre cambiarVeces(ParteLibre p, String id, int veces) => p.copyWith(elemen
       for (final e in p.elementos) e.id == id ? e.copyWith(veces: veces.clamp(1, LimitesBiblioteca.veces)) : e,
     ]);
 
-/// Cuántas veces se repite una parte libre, de 1 a 20. Una parte que anuncia misterios (de una plantilla)
+/// Cuántas veces se repite una parte libre, de 1 a 20. Una parte que anuncia misterios (de un archivo viejo)
 /// conserva los suyos.
 ParteLibre cambiarVueltas(ParteLibre p, int vueltas) => switch (p.misterios) {
       SinMisterios() => p.copyWith(misterios: SinMisterios(vueltas: vueltas.clamp(1, LimitesBiblioteca.vueltas))),

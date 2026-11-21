@@ -1,4 +1,3 @@
-import 'package:app_resar_rosario/data/plantillas_rosario.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
@@ -323,14 +322,6 @@ void main() {
     expect(find.byIcon(Icons.drag_indicator), findsNothing);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(find.text('Agregar misterios'), findsNothing);
-    expect(find.text('Crear mi versión'), findsOneWidget);
-  });
-
-  testWidgets('una plantilla también se ve de solo lectura', (tester) async {
-    await mostrar(tester, plantillasRosario.first.rosario.id);
-    expect(find.text('Decenas'), findsOneWidget);
-    expect(find.text('Padre Eterno, Por su dolorosa Pasión (10 veces) · Se repite 5 veces'), findsOneWidget);
-    expect(find.text('Editar'), findsNothing);
     expect(find.text('Crear mi versión'), findsOneWidget);
   });
 

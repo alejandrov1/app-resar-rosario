@@ -144,7 +144,7 @@ class ParteLibre extends ParteRosario {
 
   final List<ElementoParte> elementos;
 
-  /// Lo que crea el usuario es siempre `SinMisterios`. Las plantillas y sus copias pueden anunciar misterios.
+  /// Lo que crea el usuario es siempre `SinMisterios`. Las partes de archivos viejos pueden anunciar misterios.
   final FuenteMisterios misterios;
 
   @override
@@ -346,7 +346,7 @@ class BloqueMisterios extends ParteRosario {
       };
 }
 
-enum TipoRosario { tradicional, plantilla, propio }
+enum TipoRosario { tradicional, propio }
 
 /// Un rosario: su nombre y sus partes en orden.
 @immutable
@@ -356,7 +356,8 @@ class Rosario {
   factory Rosario.fromJson(Map<String, dynamic> json) => Rosario(
         id: json['id'] as String,
         nombre: json['nombre'] as String,
-        tipo: TipoRosario.values.byName(json['tipo'] as String),
+        // Las plantillas ya no existen: un rosario guardado con ese tipo es del usuario.
+        tipo: json['tipo'] == 'plantilla' ? TipoRosario.propio : TipoRosario.values.byName(json['tipo'] as String),
         partes: List<ParteRosario>.unmodifiable([
           for (final p in json['partes'] as List) ParteRosario.fromJson(p as Map<String, dynamic>),
         ]),
@@ -367,7 +368,7 @@ class Rosario {
   final TipoRosario tipo;
   final List<ParteRosario> partes;
 
-  bool get esProtegido => tipo != TipoRosario.propio;
+  bool get esProtegido => tipo == TipoRosario.tradicional;
 
   Rosario copyWith({String? nombre, List<ParteRosario>? partes}) => Rosario(
         id: id,
