@@ -279,7 +279,9 @@ class BloqueMisterios extends ParteRosario {
           AnuncioMeditaciones(:final textos) => textos.length,
           _ => cantidad.clamp(1, anuncio.maximo),
         },
-        nombrePropio = anuncio is AnuncioMeditaciones && (nombrePropio?.trim().isNotEmpty ?? false) ? nombrePropio!.trim() : null,
+        nombrePropio = anuncio is AnuncioMeditaciones && (nombrePropio?.trim().isNotEmpty ?? false)
+            ? _limitarNombre(nombrePropio!.trim())
+            : null,
         jaculatorias = List<String>.unmodifiable(jaculatorias);
 
   /// Un archivo de la versión 2 no guardaba la cantidad: sus conjuntos tienen 5 misterios.
@@ -293,6 +295,10 @@ class BloqueMisterios extends ParteRosario {
       );
 
   static const int avesMariasPorOmision = 10;
+
+  /// Un archivo editado a mano puede traer un nombre más largo que el límite: se recorta al leer.
+  static String _limitarNombre(String nombre) =>
+      nombre.length <= LimitesBiblioteca.nombre ? nombre : nombre.substring(0, LimitesBiblioteca.nombre);
 
   @override
   final String id;

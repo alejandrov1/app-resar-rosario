@@ -215,6 +215,12 @@ void main() {
     expect(BloqueMisterios(id: 'b', cantidad: 7).copyWith(anuncio: const AnuncioDelDia()).cantidad, 5);
   });
 
+  test('un nombre de conjunto de 80 caracteres se lee con 60', () {
+    final json = BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1'])).toJson();
+    json['nombre'] = 'a' * 80;
+    expect(BloqueMisterios.fromJson(json).nombrePropio, 'a' * 60);
+  });
+
   test('el nombre propio solo vale con mis meditaciones', () {
     final dolores = BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['1']), nombrePropio: '  Los siete dolores ');
     expect(dolores.nombrePropio, 'Los siete dolores');
