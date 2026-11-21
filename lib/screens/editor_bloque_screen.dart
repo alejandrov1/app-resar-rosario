@@ -58,7 +58,8 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
   /// Cuántos misterios hay con un anuncio que no es de meditaciones.
   late int _cantidad = widget.bloque.cantidad;
 
-  /// Un campo por misterio con "Mis meditaciones"; con otro anuncio guarda lo escrito por si se vuelve.
+  /// Un campo por misterio con "Mis meditaciones"; con otro anuncio quedan los que había y [_ajustarCampos] los
+  /// recorta o completa al volver, así que no se guarda lo que sobraba.
   late final List<TextEditingController> _meditaciones = [
     for (final texto in switch (widget.bloque.anuncio) {
       AnuncioMeditaciones(:final textos) => textos,
@@ -147,7 +148,15 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
         _llavesMeditaciones.add(GlobalKey());
       });
 
-  void _quitarMeditacion(int i) => setState(() => _quitarCampo(i));
+  /// Tras quitar un campo, el de abajo queda bajo el dedo: se ignora otro toque hasta el próximo cuadro.
+  bool _quitando = false;
+
+  void _quitarMeditacion(int i) {
+    if (_quitando) return;
+    _quitando = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _quitando = false);
+    setState(() => _quitarCampo(i));
+  }
 
   AnuncioMisterios get _anuncioElegido => switch (_anuncio) {
         _Anuncio.no => const SinAnuncio(),

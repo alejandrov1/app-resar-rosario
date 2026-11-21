@@ -271,6 +271,15 @@ void main() {
       expect((resultados.single!.anuncio as AnuncioMeditaciones).textos, ['Tres']);
     });
 
+    testWidgets('un doble toque en Quitar el misterio quita un solo campo', (tester) async {
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno', 'Dos', 'Tres'])));
+      final quitar = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete_outline).first);
+      quitar.onPressed!();
+      quitar.onPressed!();
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNWidgets(3)); // 2 campos de meditación y el nombre
+    });
+
     testWidgets('al pasar a mis meditaciones aparecen tantos campos como misterios', (tester) async {
       await abrir(tester, BloqueMisterios(id: 'b', cantidad: 7));
       await tocar(tester, find.text('Mis meditaciones'));
