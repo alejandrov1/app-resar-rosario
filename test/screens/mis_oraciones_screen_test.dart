@@ -247,4 +247,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField).hitTestable(), findsNothing);
   });
+
+  for (final escala in [1.0, 2.0]) {
+    testWidgets('con letra $escala y el teclado abierto el buscador conserva el foco y busca', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = escala;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await mostrar(tester);
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      // El teclado ocupa unos 300 dp.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+      final editable = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(editable.widget.focusNode.hasFocus, isTrue);
+      await tester.enterText(find.byType(TextField), 'AVE MARIA');
+      await tester.pumpAndSettle();
+      expect(tester.state<EditableTextState>(find.byType(EditableText)).widget.focusNode.hasFocus, isTrue);
+      expect(find.text('Ave María', skipOffstage: false), findsOneWidget);
+    });
+  }
 }

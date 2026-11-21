@@ -58,9 +58,11 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
   bool _creando = false;
 
   final _buscador = TextEditingController();
+  final _focoBuscador = FocusNode();
 
   @override
   void dispose() {
+    _focoBuscador.dispose();
     _buscador.dispose();
     super.dispose();
   }
@@ -146,6 +148,7 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
     final cabecera = <Widget>[
       TextField(
         controller: _buscador,
+        focusNode: _focoBuscador,
         onChanged: (valor) => setState(() => _busqueda = valor),
         decoration: const InputDecoration(
           labelText: 'Buscar oración',
@@ -199,7 +202,9 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
           final inferior =
               MediaQuery.textScalerOf(context).scale(56) + AppTokens.espacioXL + MediaQuery.paddingOf(context).bottom;
           // Fija solo si no tapa más de la mitad del alto: con letra muy grande se desplaza con la lista.
-          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 <= restricciones.maxHeight / 2;
+          // El alto se cuenta sin el teclado, para que abrirlo no cambie la decisión y el campo no pierda el foco.
+          final altoSinTeclado = restricciones.maxHeight + MediaQuery.viewInsetsOf(context).bottom;
+          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 <= altoSinTeclado / 2;
           if (!fija) {
             return ListView(
               padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioM, lateral, inferior),
