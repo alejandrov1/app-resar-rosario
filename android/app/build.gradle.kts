@@ -47,6 +47,10 @@ android {
     }
 
     buildTypes {
+        // La versión de prueba se instala junto a la de verdad, sin tocarla.
+        debug {
+            applicationIdSuffix = ".prueba"
+        }
         release {
             // Sin key.properties (por ejemplo en CI) se firma con la clave de depuración.
             signingConfig = if (keystorePropertiesFile.exists()) {

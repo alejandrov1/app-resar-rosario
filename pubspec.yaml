@@ -24,6 +24,9 @@ dependencies:
   receive_sharing_intent: ^1.9.0
   flutter_tts: ^4.2.5
   wakelock_plus: ^1.8.2
+  sherpa_onnx: ^2.0.2
+  audioplayers: ^6.8.1
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +40,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/fonts/OFL.txt
+    - assets/licencias/openrail-m-supertonic.txt
   fonts:
     - family: Lora
       fonts:

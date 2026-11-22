@@ -61,6 +61,14 @@ void main() {
     );
   });
 
+  test('la versión de prueba se instala aparte y solo ella acepta HTTP sin cifrar', () {
+    final depuracion = File('android/app/src/debug/AndroidManifest.xml').readAsStringSync();
+    expect(gradle, matches(RegExp(r'debug \{[\s\S]*applicationIdSuffix = "\.prueba"')));
+    expect(depuracion, contains('android:usesCleartextTraffic="true"'));
+    expect(depuracion, contains('android:label="Rosario (prueba)"'));
+    expect(manifest, isNot(contains('usesCleartextTraffic')));
+  });
+
   test('la firma de release se lee de key.properties, que no está en git', () {
     expect(gradle, contains('rootProject.file("key.properties")'));
     expect(gradle, contains('signingConfigs.getByName("release")'));
