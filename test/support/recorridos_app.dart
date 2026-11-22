@@ -107,7 +107,7 @@ final recorridos =<Recorrido>[
     await tocar(tester, find.text('Comenzar a Rezar'));
     await tocar(tester, find.byTooltip('Rezar con voz'));
     await revisar('rezando con voz');
-    await tocar(tester, find.text('Velocidad: Normal'));
+    await tocar(tester, find.byKey(const ValueKey('velocidad-voz')));
     await revisar('velocidad de la voz');
     await tocar(tester, find.text('Lenta'));
     await tocar(tester, find.byTooltip('Continuar'));

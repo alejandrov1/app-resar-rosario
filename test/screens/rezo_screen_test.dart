@@ -188,7 +188,7 @@ void main() {
       expect(d.motor.dichos, [senal]);
       expect(d.pantalla.encendida, isTrue);
       expect(principal('Pausar'), findsOneWidget);
-      expect(find.text('Velocidad: Normal'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('velocidad-voz')), matching: find.text('Normal')), findsOneWidget);
       expect(find.text('Detener voz'), findsOneWidget);
       expect(find.byTooltip('Rezar con voz'), findsNothing);
       expect(find.byTooltip('Continuar'), findsOneWidget);
@@ -230,18 +230,44 @@ void main() {
       expect(d.pantalla.encendida, isFalse);
     });
 
-    testWidgets('Velocidad: elegir Rápida la guarda y la muestra', (tester) async {
+    testWidgets('Velocidad: elegir Rápida la guarda y la muestra; el diálogo explica cuándo se oye', (tester) async {
       final d = await conVoz(tester);
       await tocarBocina(tester);
-      await tester.tap(find.text('Velocidad: Normal'));
+      await tester.tap(find.byKey(const ValueKey('velocidad-voz')));
       await tester.pumpAndSettle();
       expect(find.text('Velocidad de la voz'), findsOneWidget);
+      expect(find.text('El cambio se oye desde la siguiente frase.'), findsOneWidget);
       await tester.tap(find.text('Rápida'));
       await tester.pumpAndSettle();
       expect(find.text('Velocidad de la voz'), findsNothing);
-      expect(find.text('Velocidad: Rápida'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('velocidad-voz')), matching: find.text('Rápida')), findsOneWidget);
       expect(d.preferencias.velocidadVoz, VelocidadVoz.rapida);
       expect(d.motor.velocidades.last, VelocidadVoz.rapida);
+      expect(d.motor.dichos, [senal], reason: 'cambiar la velocidad no repite la oración');
+    });
+
+    testWidgets('el lector de pantalla oye "Velocidad: Normal" y puede abrir el diálogo', (tester) async {
+      final semantica = tester.ensureSemantics();
+      try {
+        await conVoz(tester);
+        await tocarBocina(tester);
+        expect(find.bySemanticsLabel('Velocidad: Normal'), findsOneWidget);
+        tester.semantics.tap(find.semantics.byLabel('Velocidad: Normal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Velocidad de la voz'), findsOneWidget);
+      } finally {
+        semantica.dispose();
+      }
+    });
+
+    testWidgets('Velocidad y Detener voz tienen el mismo tamaño de letra', (tester) async {
+      await conVoz(tester);
+      await tocarBocina(tester);
+      final velocidad = find.descendant(of: find.byKey(const ValueKey('velocidad-voz')), matching: find.text('Normal'));
+      expect(
+        tester.getRect(velocidad).height,
+        moreOrLessEquals(tester.getRect(find.text('Detener voz')).height, epsilon: 0.5),
+      );
     });
 
     testWidgets('el botón cuadrado de Continuar mueve la voz al paso siguiente', (tester) async {

@@ -273,15 +273,21 @@ void main() {
     expect(avisos, 1);
   });
 
-  test('cambiar la velocidad la guarda y repite el paso con la nueva velocidad', () async {
+  test('cambiar la velocidad la guarda sin cortar la frase: se oye desde la siguiente', () async {
     await voz.empezar();
     await pumpEventQueue();
+    final detenciones = motor.detenciones;
     await voz.cambiarVelocidad(VelocidadVoz.lenta);
     await pumpEventQueue();
     expect(preferencias.velocidadVoz, VelocidadVoz.lenta);
     expect(voz.velocidad, VelocidadVoz.lenta);
     expect(motor.velocidades.last, VelocidadVoz.lenta);
-    expect(motor.dichos, [senal, senal]);
+    expect(motor.detenciones, detenciones, reason: 'la frase que suena no se corta');
+    expect(motor.dichos, [senal], reason: 'el paso no vuelve a empezar');
+    expect(motor.hablando, isTrue);
+    motor.terminar();
+    await pumpEventQueue();
+    expect(motor.dichos.last, _anuncio, reason: 'la voz sigue con el paso siguiente');
   });
 
   test('en pausa, cambiar la velocidad la guarda sin hablar', () async {

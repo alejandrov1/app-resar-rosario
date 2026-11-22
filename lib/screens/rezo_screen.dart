@@ -86,9 +86,12 @@ class _RezoScreenState extends State<RezoScreen> {
             onChanged: (valor) => Navigator.pop(dialogo, valor),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final velocidad in VelocidadVoz.values)
                   RadioListTile<VelocidadVoz>(value: velocidad, title: Text(velocidad.nombre)),
+                const SizedBox(height: AppTokens.espacioS),
+                Text('El cambio se oye desde la siguiente frase.', style: AppTheme.resumen(dialogo)),
               ],
             ),
           ),

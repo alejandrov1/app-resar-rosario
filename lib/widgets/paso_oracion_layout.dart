@@ -140,7 +140,8 @@ class PasoOracionLayout extends StatelessWidget {
   }
 }
 
-/// "Velocidad" y "Detener voz" en una fila. Si no caben, sus etiquetas se reducen.
+/// "Velocidad" y "Detener voz" en una fila, con el mismo tamaño de letra: el botón de velocidad muestra solo "Lenta",
+/// "Normal" o "Rápida", y el lector de pantalla oye "Velocidad: Normal".
 class _TiraVoz extends StatelessWidget {
   const _TiraVoz({required this.colores, required this.voz});
 
@@ -157,11 +158,19 @@ class _TiraVoz extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: TextButton.icon(
-            onPressed: voz.onVelocidad,
-            style: estilo,
-            icon: const Icon(Icons.speed),
-            label: EtiquetaBoton('Velocidad: ${voz.velocidad}'),
+          child: Semantics(
+            label: 'Velocidad: ${voz.velocidad}',
+            container: true,
+            button: true,
+            excludeSemantics: true,
+            onTap: voz.onVelocidad,
+            child: TextButton.icon(
+              key: const ValueKey('velocidad-voz'),
+              onPressed: voz.onVelocidad,
+              style: estilo,
+              icon: const Icon(Icons.speed),
+              label: EtiquetaBoton(voz.velocidad),
+            ),
           ),
         ),
         const SizedBox(width: AppTokens.espacioS),

@@ -29,9 +29,9 @@ class VozDisponible {
   String toString() => 'VozDisponible($nombre, $idioma, ${tipo.name})';
 }
 
-/// La velocidad de la voz: una fracción de la velocidad normal del motor de voz del teléfono.
+/// La velocidad de la voz: una fracción de la velocidad normal del motor de voz. Lenta se nota claramente.
 enum VelocidadVoz {
-  lenta('Lenta', 0.8),
+  lenta('Lenta', 0.7),
   normal('Normal', 1.0),
   rapida('Rápida', 1.2);
 

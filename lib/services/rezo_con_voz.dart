@@ -121,16 +121,13 @@ class RezoConVoz extends ChangeNotifier {
     await _callar();
   }
 
-  /// Guarda la velocidad. Si la voz está rezando, el paso actual vuelve a empezar para que se oiga el cambio.
+  /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye desde
+  /// la siguiente frase.
   Future<void> cambiarVelocidad(VelocidadVoz nueva) async {
     if (nueva == velocidad) return;
     _preferencias.cambiarVelocidadVoz(nueva);
     notifyListeners();
     await _motor.fijarVelocidad(nueva);
-    if (_estado != EstadoVoz.rezando) return;
-    _turno++;
-    await _motor.detener();
-    if (_estado == EstadoVoz.rezando) _arrancar();
   }
 
   /// La app dejó de verse (otra app, la pantalla bloqueada, una llamada): la voz queda en pausa. `inactive` no
