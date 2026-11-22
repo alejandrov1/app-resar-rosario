@@ -26,7 +26,9 @@ class RezoConVoz extends ChangeNotifier {
     required this._pantalla,
     required this._preferencias,
     Future<void> Function(Duration duracion)? esperar,
-  }) : _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion)) {
+    Timer Function(Duration duracion, void Function() alVencer)? temporizador,
+  })  : _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion)),
+        _temporizador = temporizador ?? Timer.new {
     _sesion.addListener(_alCambiarSesion);
     _ciclo = AppLifecycleListener(onStateChange: alCambiarCicloDeVida);
   }
@@ -37,11 +39,15 @@ class RezoConVoz extends ChangeNotifier {
   /// Silencio después del anuncio de un misterio, para meditar.
   static const Duration silencioTrasAnuncio = Duration(seconds: 3);
 
+  /// Lo que una frase espera su voz antes de que aparezca "Preparando la voz…".
+  static const Duration esperaAntesDePreparando = Duration(milliseconds: 500);
+
   final RosarioSession _sesion;
   final MotorVoz _motor;
   final PantallaEncendida _pantalla;
   final PreferencesService _preferencias;
   final Future<void> Function(Duration duracion) _esperar;
+  final Timer Function(Duration duracion, void Function() alVencer) _temporizador;
   late final AppLifecycleListener _ciclo;
   final StreamController<void> _fallos = StreamController<void>.broadcast();
 
@@ -63,10 +69,17 @@ class RezoConVoz extends ChangeNotifier {
 
   /// Falso mientras la app no se ve: si la voz termina de prepararse en ese momento, queda en pausa sin hablar.
   bool _enPrimerPlano = true;
+  bool _preparandoVoz = false;
+
+  /// La frase que viene, ya pedida al motor; si cambia la velocidad, se vuelve a pedir.
+  String? _siguiente;
 
   EstadoVoz get estado => _estado;
   bool get activa => _estado != EstadoVoz.apagada;
   VelocidadVoz get velocidad => _preferencias.velocidadVoz;
+
+  /// Una frase lleva más de medio segundo esperando su voz (la voz natural se está generando).
+  bool get preparandoVoz => _preparandoVoz;
 
   /// Avisa cada vez que el motor de voz falla mientras reza.
   Stream<void> get fallos => _fallos.stream;
@@ -119,6 +132,7 @@ class RezoConVoz extends ChangeNotifier {
     _turno++;
     notifyListeners();
     await _callar();
+    await _soltarModelo();
   }
 
   /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye desde
@@ -128,6 +142,8 @@ class RezoConVoz extends ChangeNotifier {
     _preferencias.cambiarVelocidadVoz(nueva);
     notifyListeners();
     await _motor.fijarVelocidad(nueva);
+    final siguiente = _siguiente;
+    if (_estado == EstadoVoz.rezando && siguiente != null) unawaited(_motor.preparar(siguiente));
   }
 
   /// La app dejó de verse (otra app, la pantalla bloqueada, una llamada): la voz queda en pausa. `inactive` no
@@ -157,12 +173,15 @@ class RezoConVoz extends ChangeNotifier {
 
   bool _vigente(int turno) => !_desechado && turno == _turno && _estado == EstadoVoz.rezando && !_sesion.enInicio;
 
-  /// Dice el paso, guarda el silencio y avanza, hasta que se acaba el rosario o cambia el turno.
+  /// Dice el paso, guarda el silencio y avanza, hasta que se acaba el rosario o cambia el turno. Mientras dice una
+  /// frase, pide al motor que prepare la siguiente.
   Future<void> _rezar(int turno) async {
     while (_vigente(turno)) {
       final paso = _sesion.pasoActual;
-      for (final fragmento in fragmentosParaVoz(textoParaVoz(paso, _sesion.tipoMisterio))) {
-        final resultado = await _motor.hablar(fragmento);
+      final fragmentos = fragmentosParaVoz(textoParaVoz(paso, _sesion.tipoMisterio));
+      for (var i = 0; i < fragmentos.length; i++) {
+        _prepararSiguiente(i + 1 < fragmentos.length ? fragmentos[i + 1] : _primeraDelPasoSiguiente());
+        final resultado = await _hablar(turno, fragmentos[i]);
         if (!_vigente(turno)) return;
         if (resultado == ResultadoVoz.fallo) return _fallar();
         // El teléfono la calló sin que la app lo pidiera: queda en pausa y la persona decide.
@@ -181,11 +200,53 @@ class RezoConVoz extends ChangeNotifier {
     }
   }
 
+  /// La primera frase del paso que viene; en el último paso, ninguna.
+  String? _primeraDelPasoSiguiente() {
+    final siguiente = _sesion.indice + 1;
+    if (siguiente >= _sesion.pasos.length) return null;
+    final fragmentos = fragmentosParaVoz(textoParaVoz(_sesion.pasos[siguiente], _sesion.tipoMisterio));
+    return fragmentos.isEmpty ? null : fragmentos.first;
+  }
+
+  void _prepararSiguiente(String? texto) {
+    _siguiente = texto;
+    if (texto != null) unawaited(_motor.preparar(texto));
+  }
+
+  /// Dice [texto]. Si tarda más de [esperaAntesDePreparando] en empezar a sonar, avisa "Preparando la voz…".
+  Future<ResultadoVoz> _hablar(int turno, String texto) async {
+    final aviso = _temporizador(esperaAntesDePreparando, () {
+      if (_vigente(turno)) _cambiarPreparando(true);
+    });
+    try {
+      return await _motor.hablar(texto, alEmpezar: () {
+        aviso.cancel();
+        _cambiarPreparando(false);
+      });
+    } finally {
+      aviso.cancel();
+      _cambiarPreparando(false);
+    }
+  }
+
+  void _cambiarPreparando(bool valor) {
+    if (_desechado || _preparandoVoz == valor) return;
+    _preparandoVoz = valor;
+    notifyListeners();
+  }
+
+  /// La voz se apagó: el modelo de las voces naturales se suelta (en pausa se conserva).
+  Future<void> _soltarModelo() async {
+    _siguiente = null;
+    await _motor.soltar();
+  }
+
   Future<void> _terminar() async {
     _estado = EstadoVoz.apagada;
     _turno++;
     notifyListeners();
     await _pantalla.soltar();
+    await _soltarModelo();
   }
 
   Future<void> _fallar() async {
@@ -194,6 +255,7 @@ class RezoConVoz extends ChangeNotifier {
     notifyListeners();
     _fallos.add(null);
     await _callar();
+    await _soltarModelo();
   }
 
   void _alCambiarSesion() {
@@ -220,6 +282,7 @@ class RezoConVoz extends ChangeNotifier {
     if (activa) {
       _estado = EstadoVoz.apagada;
       unawaited(_callar());
+      unawaited(_motor.soltar());
     }
     unawaited(_fallos.close());
     super.dispose();

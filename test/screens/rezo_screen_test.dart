@@ -1,8 +1,10 @@
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/rezo_screen.dart';
+import 'package:app_resar_rosario/services/descarga_voces.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/widgets/barra_rezo.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/servicios_falsos.dart';
+import '../support/voz_natural_falsa.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -161,17 +164,17 @@ void main() {
         find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is FilledButton));
 
     Future<({RosarioSession sesion, MotorVozFalso motor, PantallaFalsa pantalla, PreferencesService preferencias})>
-        conVoz(WidgetTester tester, {List<VozDisponible>? voces}) async {
+        conVoz(WidgetTester tester, {List<VozDisponible>? voces, bool avisoVisto = true, DescargaVoces? descarga}) async {
       final sesion = RosarioSession(reloj: () => lunes)..comenzar();
       final motor = MotorVozFalso();
       if (voces != null) motor.voces = voces;
       final pantalla = PantallaFalsa();
-      final preferencias = await preferenciasDePrueba();
+      final preferencias = await preferenciasDePrueba(avisoVisto ? {'pref_aviso_voces_naturales': true} : const {});
       await tester.pumpWidget(envolver(
         const RezoScreen(),
         preferencias: preferencias,
         sesion: sesion,
-        servicios: serviciosDePrueba(voz: motor, pantalla: pantalla),
+        servicios: serviciosDePrueba(voz: motor, pantalla: pantalla, descargaVoces: descarga),
       ));
       await tester.pumpAndSettle();
       return (sesion: sesion, motor: motor, pantalla: pantalla, preferencias: preferencias);
@@ -346,6 +349,69 @@ void main() {
       final enElTexto = find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Detener voz'));
       expect(enElTexto, findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('la primera vez, la bocina ofrece las voces naturales; Rezar ahora empieza la voz', (tester) async {
+      final d = await conVoz(tester, avisoVisto: false);
+      await tocarBocina(tester);
+      expect(find.text('Voces más naturales'), findsOneWidget);
+      expect(
+        find.text('Hay voces más naturales para rezar. Puedes descargarlas en Configuración (145 MB, mejor con Wi-Fi).'),
+        findsOneWidget,
+      );
+      expect(d.motor.dichos, isEmpty);
+      await tester.tap(find.text('Rezar ahora'));
+      await tester.pumpAndSettle();
+      expect(d.motor.dichos, [senal]);
+      expect(d.preferencias.avisoVocesNaturalesVisto, isTrue);
+      await tester.tap(find.text('Detener voz'));
+      await tester.pumpAndSettle();
+      await tocarBocina(tester);
+      expect(find.text('Voces más naturales'), findsNothing, reason: 'sale una sola vez');
+    });
+
+    testWidgets('Ir a Configuración la abre encima del rezo, sin voz; al volver sigue en el mismo paso', (tester) async {
+      final d = await conVoz(tester, avisoVisto: false);
+      await tocarBocina(tester);
+      await tester.tap(find.text('Ir a Configuración'));
+      await tester.pumpAndSettle();
+      expect(find.text('Configuración'), findsOneWidget);
+      expect(d.motor.dichos, isEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(d.sesion.indice, 0);
+      expect(find.byTooltip('Rezar con voz'), findsOneWidget);
+      expect(d.preferencias.avisoVocesNaturalesVisto, isTrue);
+    });
+
+    testWidgets('con las voces naturales descargadas o descargándose no ofrece nada', (tester) async {
+      final d = await conVoz(tester, avisoVisto: false, descarga: DescargaVocesFalsa(estado: EstadoDescarga.listas));
+      await tocarBocina(tester);
+      expect(find.text('Voces más naturales'), findsNothing);
+      expect(d.motor.dichos, [senal]);
+    });
+
+    testWidgets('mientras se prepara la voz dice "Preparando la voz…"', (tester) async {
+      final d = await conVoz(tester);
+      d.motor.empiezaAlHablar = false;
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Preparando la voz…'), findsNothing, reason: 'medio segundo de gracia');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Preparando la voz…'), findsOneWidget);
+      expect(find.text('Pausar'), findsOneWidget, reason: 'los controles siguen');
+      d.motor.empezar();
+      await tester.pump();
+      expect(find.text('Preparando la voz…'), findsNothing);
+    });
+
+    testWidgets('un aviso del motor sale como mensaje', (tester) async {
+      final d = await conVoz(tester);
+      d.motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
   });
 }

@@ -33,6 +33,29 @@ const String _anuncio = 'Primer misterio glorioso. La Resurrección del Hijo de 
 
 List<String> _lineas(String tipo) => oracionesDeLaApp[idDeApp(tipo)]!.texto.split('\n');
 
+/// Un temporizador que la prueba vence a mano.
+class _TemporizadorFalso implements Timer {
+  _TemporizadorFalso(this._alVencer);
+
+  final void Function() _alVencer;
+  bool _activo = true;
+
+  @override
+  void cancel() => _activo = false;
+
+  @override
+  bool get isActive => _activo;
+
+  @override
+  int get tick => 0;
+
+  void vencer() {
+    if (!_activo) return;
+    _activo = false;
+    _alVencer();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -44,12 +67,17 @@ void main() {
   late List<Duration> esperas;
   late RezoConVoz voz;
 
-  RezoConVoz crear({Future<void> Function(Duration duracion)? esperar}) => RezoConVoz(
+  RezoConVoz crear({
+    Future<void> Function(Duration duracion)? esperar,
+    Timer Function(Duration duracion, void Function() alVencer)? temporizador,
+  }) =>
+      RezoConVoz(
         sesion: sesion,
         motor: motor,
         pantalla: pantalla,
         preferencias: preferencias,
         esperar: esperar ?? ((duracion) async => esperas.add(duracion)),
+        temporizador: temporizador,
       );
 
   setUp(() async {
@@ -314,5 +342,80 @@ void main() {
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.rezando);
     expect(pantalla.encendida, isTrue);
+  });
+
+  test('mientras dice una frase prepara la siguiente; en la última del paso, la primera del paso que viene', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(motor.preparados, [_anuncio], reason: 'la Señal de la Cruz es una sola frase: sigue el anuncio');
+    motor.terminar();
+    await pumpEventQueue();
+    expect(motor.dichos.last, _anuncio);
+    expect(motor.preparados.last, _lineas('padrenuestro').first);
+  });
+
+  test('después de la última frase del rosario no prepara nada', () async {
+    motor.hablaSola = true;
+    await voz.empezar();
+    await pumpEventQueue();
+    final gloria = _lineas('gloria');
+    expect(motor.preparados.last, gloria.length > 1 ? gloria.last : gloria.first);
+    expect(motor.preparados.where((p) => p == gloria.last), hasLength(1));
+  });
+
+  test('cambiar la velocidad vuelve a preparar la frase siguiente', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.cambiarVelocidad(VelocidadVoz.lenta);
+    expect(motor.preparados, [_anuncio, _anuncio]);
+  });
+
+  test('si la frase tarda más de medio segundo en sonar, avisa que prepara la voz hasta que suena', () async {
+    final temporizadores = <_TemporizadorFalso>[];
+    voz.dispose();
+    voz = crear(temporizador: (duracion, alVencer) {
+      expect(duracion, RezoConVoz.esperaAntesDePreparando);
+      final temporizador = _TemporizadorFalso(alVencer);
+      temporizadores.add(temporizador);
+      return temporizador;
+    });
+    motor.empiezaAlHablar = false;
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(voz.preparandoVoz, isFalse);
+    temporizadores.last.vencer();
+    expect(voz.preparandoVoz, isTrue);
+    motor.empezar();
+    expect(voz.preparandoVoz, isFalse);
+  });
+
+  test('si la frase suena enseguida, no avisa', () async {
+    final temporizadores = <_TemporizadorFalso>[];
+    voz.dispose();
+    voz = crear(temporizador: (duracion, alVencer) {
+      final temporizador = _TemporizadorFalso(alVencer);
+      temporizadores.add(temporizador);
+      return temporizador;
+    });
+    await voz.empezar();
+    await pumpEventQueue();
+    temporizadores.last.vencer();
+    expect(voz.preparandoVoz, isFalse);
+  });
+
+  test('detener y terminar sueltan el modelo; pausar no', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    await voz.pausar();
+    expect(motor.soltadas, 0);
+    await voz.reanudar();
+    await pumpEventQueue();
+    await voz.detener();
+    expect(motor.soltadas, 1);
+    motor.hablaSola = true;
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(motor.soltadas, 2);
   });
 }

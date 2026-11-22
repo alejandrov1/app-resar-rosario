@@ -15,6 +15,7 @@ class ControlesVoz {
     required this.onPausarOReanudar,
     required this.onVelocidad,
     required this.onDetener,
+    this.preparando = false,
   });
 
   final bool enPausa;
@@ -24,6 +25,9 @@ class ControlesVoz {
   final VoidCallback onPausarOReanudar;
   final VoidCallback onVelocidad;
   final VoidCallback onDetener;
+
+  /// La voz se está generando: arriba de la fila aparece "Preparando la voz…".
+  final bool preparando;
 }
 
 /// Estructura de cada paso del rezo: el fondo de la sección y una tarjeta con la [barra] arriba,
@@ -154,7 +158,7 @@ class _TiraVoz extends StatelessWidget {
       foregroundColor: colores.acento,
       minimumSize: const Size(AppTokens.botonNormal, AppTokens.botonNormal),
     );
-    return Row(
+    final fila = Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
@@ -182,6 +186,31 @@ class _TiraVoz extends StatelessWidget {
             label: const EtiquetaBoton('Detener voz'),
           ),
         ),
+      ],
+    );
+    if (!voz.preparando) return fila;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colores.acento)),
+              const SizedBox(width: AppTokens.espacioS),
+              Flexible(
+                child: Text(
+                  'Preparando la voz…',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colores.acento),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppTokens.espacioS),
+        fila,
       ],
     );
   }

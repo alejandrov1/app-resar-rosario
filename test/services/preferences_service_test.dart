@@ -124,5 +124,15 @@ void main() {
         ..cambiarVelocidadVoz(VelocidadVoz.rapida);
       expect(avisos, 2);
     });
+    test('el aviso de las voces naturales se recuerda y restablecer no lo borra', () async {
+      final preferencias = await preferenciasDePrueba();
+      expect(preferencias.avisoVocesNaturalesVisto, isFalse);
+      preferencias.marcarAvisoVocesNaturales();
+      expect(preferencias.avisoVocesNaturalesVisto, isTrue);
+      preferencias.resetToDefaults();
+      expect(preferencias.avisoVocesNaturalesVisto, isTrue);
+      final reabierta = await preferenciasDePrueba({'pref_aviso_voces_naturales': true});
+      expect(reabierta.avisoVocesNaturalesVisto, isTrue);
+    });
   });
 }

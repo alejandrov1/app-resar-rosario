@@ -5,10 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../logic/rosario_session.dart';
+import '../logic/voces_naturales.dart';
 import '../models/prayer_models.dart';
 import '../models/rosario.dart';
 import '../models/voz.dart';
+import '../services/descarga_voces.dart';
+import '../services/preferences_service.dart';
 import '../services/rezo_con_voz.dart';
+import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
@@ -17,6 +21,7 @@ import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/paso_oracion_layout.dart';
 import '../widgets/rosary_beads_widget.dart';
+import 'configuracion_screen.dart';
 
 /// Pantalla única para todo el recorrido del rosario.
 class RezoScreen extends StatefulWidget {
@@ -28,6 +33,7 @@ class RezoScreen extends StatefulWidget {
 
 class _RezoScreenState extends State<RezoScreen> {
   StreamSubscription<void>? _fallos;
+  StreamSubscription<String>? _avisos;
 
   /// Evita abrir dos veces el aviso o el diálogo de la velocidad.
   bool _ocupado = false;
@@ -36,11 +42,13 @@ class _RezoScreenState extends State<RezoScreen> {
   void initState() {
     super.initState();
     _fallos = context.read<RezoConVoz>().fallos.listen((_) => _avisarFallo());
+    _avisos = context.read<ServiciosDispositivo>().voz.avisos.listen(_mostrarAviso);
   }
 
   @override
   void dispose() {
     _fallos?.cancel();
+    _avisos?.cancel();
     super.dispose();
   }
 
@@ -51,10 +59,46 @@ class _RezoScreenState extends State<RezoScreen> {
     );
   }
 
+  void _mostrarAviso(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
+  }
+
+  /// La primera vez que se toca la bocina, si las voces naturales no están ni se están descargando, las ofrece.
+  /// Devuelve verdadero solo si la persona eligió "Rezar ahora".
+  Future<bool> _ofrecerVocesNaturales() async {
+    final prefs = context.read<PreferencesService>();
+    final descarga = context.read<DescargaVoces>();
+    if (prefs.avisoVocesNaturalesVisto || descarga.listas || descarga.estado == EstadoDescarga.descargando) return true;
+    final rezarAhora = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        scrollable: true,
+        title: const Text('Voces más naturales'),
+        content: Text(
+          'Hay voces más naturales para rezar. Puedes descargarlas en Configuración '
+          '(${megabytes(bytesDelModelo)} MB, mejor con Wi-Fi).',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Ir a Configuración')),
+          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Rezar ahora')),
+        ],
+      ),
+    );
+    prefs.marcarAvisoVocesNaturales();
+    if (!mounted) return false;
+    if (rezarAhora == false) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConfiguracionScreen()));
+      return false;
+    }
+    return rezarAhora ?? false;
+  }
+
   Future<void> _rezarConVoz(RezoConVoz voz) async {
     if (_ocupado) return;
     _ocupado = true;
     try {
+      if (!await _ofrecerVocesNaturales() || !mounted) return;
       final inicio = await voz.empezar();
       if (!mounted || inicio != InicioVoz.sinVozEnEspanol) return;
       await showDialog<void>(
@@ -148,6 +192,7 @@ class _RezoScreenState extends State<RezoScreen> {
                 onPausarOReanudar: enPausa ? voz.reanudar : voz.pausar,
                 onVelocidad: () => _elegirVelocidad(voz),
                 onDetener: voz.detener,
+                preparando: voz.preparandoVoz,
               )
             : null,
       ),

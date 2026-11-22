@@ -13,7 +13,8 @@ class PreferencesService extends ChangeNotifier {
         _useLargeButtons = _prefs.getBool(_kBotones) ?? false,
         _themeMode = _leerTema(_prefs),
         _voz = _leerVoz(_prefs),
-        _velocidadVoz = _leerVelocidad(_prefs);
+        _velocidadVoz = _leerVelocidad(_prefs),
+        _avisoVocesNaturales = _prefs.get(_kAvisoVocesNaturales) == true;
 
   static const double minTextScale = 0.8;
   static const double maxTextScale = 2.0;
@@ -24,6 +25,7 @@ class PreferencesService extends ChangeNotifier {
   static const String _kTema = 'pref_theme_mode';
   static const String _kVoz = 'pref_voz';
   static const String _kVelocidadVoz = 'pref_voz_velocidad';
+  static const String _kAvisoVocesNaturales = 'pref_aviso_voces_naturales';
 
   final SharedPreferences _prefs;
   double _textScaleFactor;
@@ -32,6 +34,7 @@ class PreferencesService extends ChangeNotifier {
   ThemeMode _themeMode;
   ({String nombre, String idioma})? _voz;
   VelocidadVoz _velocidadVoz;
+  bool _avisoVocesNaturales;
 
   double get textScaleFactor => _textScaleFactor;
   bool get useHighContrast => _useHighContrast;
@@ -57,6 +60,16 @@ class PreferencesService extends ChangeNotifier {
   void cambiarVelocidadVoz(VelocidadVoz velocidad) {
     _velocidadVoz = velocidad;
     unawaited(_prefs.setString(_kVelocidadVoz, velocidad.name));
+    notifyListeners();
+  }
+
+  /// Si ya se mostró el aviso de las voces naturales al tocar la bocina. "Restablecer configuración" no lo borra.
+  bool get avisoVocesNaturalesVisto => _avisoVocesNaturales;
+
+  void marcarAvisoVocesNaturales() {
+    if (_avisoVocesNaturales) return;
+    _avisoVocesNaturales = true;
+    unawaited(_prefs.setBool(_kAvisoVocesNaturales, true));
     notifyListeners();
   }
 
