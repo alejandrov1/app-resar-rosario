@@ -5,7 +5,9 @@ import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/logic/wav.dart';
 import 'package:app_resar_rosario/services/descarga_voces.dart';
 import 'package:app_resar_rosario/services/generador_voz.dart';
+import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/services/motor_voz.dart';
+import 'package:app_resar_rosario/services/muestras_voz.dart';
 import 'package:app_resar_rosario/services/reproductor_voz.dart';
 import 'package:flutter/foundation.dart';
 
@@ -170,10 +172,33 @@ class GeneradorVozFalso implements GeneradorVoz {
   Future<void> soltar() async => sueltas++;
 }
 
+/// Muestras grabadas de mentira: entrega [bytes] para toda voz natural, salvo las de [sinMuestra]. Anota lo que se le
+/// pide.
+class MuestrasVozFalsas implements MuestrasVoz {
+  MuestrasVozFalsas({Uint8List? bytes}) : bytes = bytes ?? Uint8List.fromList(List.filled(6000, 1));
+
+  final Uint8List bytes;
+
+  /// Si es true, ninguna voz tiene muestra.
+  bool sinMuestra = false;
+
+  /// Cada petición como `voz|velocidad`.
+  final List<String> pedidas = [];
+
+  @override
+  Future<Uint8List?> leer(VozDisponible voz, VelocidadVoz velocidad) async {
+    pedidas.add('${voz.nombre}|${velocidad.name}');
+    return sinMuestra ? null : bytes;
+  }
+}
+
 /// Un reproductor que no suena: cada audio queda "sonando" hasta que la prueba llama a [terminar] o [fallar], o
 /// hasta [detener].
 class ReproductorVozFalso implements ReproductorVoz {
   final List<Uint8List> tocados = [];
+
+  /// El tipo de cada audio de [tocados], en el mismo orden.
+  final List<String> tipos = [];
   int detenciones = 0;
   int sueltas = 0;
   Completer<ResultadoVoz>? _actual;
@@ -181,9 +206,10 @@ class ReproductorVozFalso implements ReproductorVoz {
   bool get tocando => _actual != null;
 
   @override
-  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar}) {
+  Future<ResultadoVoz> tocar(Uint8List audio, {String tipo = 'audio/wav', void Function()? alEmpezar}) {
     _cerrar(ResultadoVoz.detenida);
-    tocados.add(wav);
+    tocados.add(audio);
+    tipos.add(tipo);
     final frase = _actual = Completer<ResultadoVoz>();
     alEmpezar?.call();
     return frase.future;

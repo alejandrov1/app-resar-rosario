@@ -7,9 +7,9 @@ import 'motor_voz.dart';
 
 /// Toca la voz natural ya generada.
 abstract interface class ReproductorVoz {
-  /// Toca [wav]. Termina cuando acaba de sonar ([ResultadoVoz.termino]), cuando se llama a [detener] (`detenida`) o
-  /// si falla (`fallo`). Llama a [alEmpezar] cuando empieza a sonar.
-  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar});
+  /// Toca [audio] (un WAV, o lo que diga [tipo]). Termina cuando acaba de sonar ([ResultadoVoz.termino]), cuando se
+  /// llama a [detener] (`detenida`) o si falla (`fallo`). Llama a [alEmpezar] cuando empieza a sonar.
+  Future<ResultadoVoz> tocar(Uint8List audio, {String tipo = 'audio/wav', void Function()? alEmpezar});
 
   Future<void> detener();
 
@@ -30,13 +30,13 @@ class ReproductorAudioplayers implements ReproductorVoz {
   }
 
   @override
-  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar}) async {
+  Future<ResultadoVoz> tocar(Uint8List audio, {String tipo = 'audio/wav', void Function()? alEmpezar}) async {
     _completar(_pendiente, ResultadoVoz.detenida);
     final frase = _pendiente = Completer<ResultadoVoz>();
     try {
       final reproductor = _reproductor ??= _crear();
       await reproductor.setReleaseMode(ReleaseMode.stop);
-      await reproductor.play(BytesSource(wav));
+      await reproductor.play(BytesSource(audio, mimeType: tipo));
       if (identical(frase, _pendiente)) {
         alEmpezar?.call();
       } else {

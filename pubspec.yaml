@@ -41,6 +41,7 @@ flutter:
     - assets/icons/
     - assets/fonts/OFL.txt
     - assets/licencias/openrail-m-supertonic.txt
+    - assets/voces/muestras/
   fonts:
     - family: Lora
       fonts:

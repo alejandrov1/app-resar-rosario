@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/services/motor_voz.dart';
 import 'package:app_resar_rosario/services/motor_voz_natural.dart';
+import 'package:app_resar_rosario/services/muestras_voz.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/voz_natural_falsa.dart';
@@ -14,8 +16,14 @@ void main() {
   late DescargaVocesFalsa descarga;
   late MotorVozNatural motor;
 
-  MotorVozNatural crear({Duration Function(String texto)? limiteParaGenerar, Duration? margenAlSonar}) => MotorVozNatural(
+  MotorVozNatural crear({
+    Duration Function(String texto)? limiteParaGenerar,
+    Duration? margenAlSonar,
+    MuestrasVoz? muestras,
+  }) =>
+      MotorVozNatural(
         generador: generador,
+        muestras: muestras,
         reproductor: reproductor,
         descarga: descarga,
         limiteParaGenerar: limiteParaGenerar,
@@ -99,7 +107,7 @@ void main() {
     await motor.preparar('Amén.');
     await motor.usarVoz(vocesNaturales[1]);
     await motor.preparar('Amén.');
-    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0', 'Amén.|0|1.2', 'Amén.|1|1.2']);
+    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0', 'Amén.|0|1.25', 'Amén.|1|1.25']);
   });
 
   test('detener mientras se genera: no suena y la frase da detenida', () async {
@@ -237,5 +245,77 @@ void main() {
     await motor.detener();
     generador.esperaAlCargar!.complete();
     expect(await frase, ResultadoVoz.detenida);
+  });
+
+  group('muestras grabadas', () {
+    late MuestrasVozFalsas muestras;
+
+    setUp(() {
+      muestras = MuestrasVozFalsas();
+      motor = crear(muestras: muestras);
+    });
+
+    test('la muestra de Escuchar suena con la voz y la velocidad, sin cargar el modelo ni generar', () async {
+      await motor.usarVoz(vocesNaturales[1]); // Mujer 2
+      await motor.fijarVelocidad(VelocidadVoz.lenta);
+      var empezo = false;
+      final frase = motor.hablar(muestraDeVoz, alEmpezar: () => empezo = true);
+      await pumpEventQueue();
+      expect(muestras.pedidas, ['natural-mujer-2|lenta']);
+      expect(reproductor.tocados, [muestras.bytes]);
+      expect(reproductor.tipos, ['audio/mpeg']);
+      expect(empezo, isTrue);
+      expect(generador.cargas, 0);
+      expect(generador.generados, isEmpty);
+      reproductor.terminar();
+      expect(await frase, ResultadoVoz.termino);
+    });
+
+    test('detener mientras suena la muestra la calla', () async {
+      final frase = motor.hablar(muestraDeVoz);
+      await pumpEventQueue();
+      await motor.detener();
+      expect(await frase, ResultadoVoz.detenida);
+      expect(reproductor.tocando, isFalse);
+    });
+
+    test('detener mientras se lee la muestra: no suena', () async {
+      final frase = motor.hablar(muestraDeVoz);
+      await motor.detener();
+      expect(await frase, ResultadoVoz.detenida);
+      expect(reproductor.tocados, isEmpty);
+    });
+
+    test('si no hay muestra, se genera como siempre', () async {
+      muestras.sinMuestra = true;
+      final frase = motor.hablar(muestraDeVoz);
+      await pumpEventQueue();
+      expect(generador.generados, ['$muestraDeVoz|0|1.0']);
+      expect(reproductor.tipos, ['audio/wav']);
+      reproductor.terminar();
+      expect(await frase, ResultadoVoz.termino);
+    });
+
+    test('otro texto se genera como siempre', () async {
+      final frase = motor.hablar('Amén.');
+      await pumpEventQueue();
+      expect(generador.generados, ['Amén.|0|1.0']);
+      expect(muestras.pedidas, isEmpty);
+      reproductor.terminar();
+      expect(await frase, ResultadoVoz.termino);
+    });
+
+    test('preparar la muestra no genera nada', () async {
+      await motor.preparar(muestraDeVoz);
+      expect(generador.cargas, 0);
+      expect(generador.generados, isEmpty);
+    });
+
+    test('si la muestra no avisa que terminó, el vigilante la da por fallida', () async {
+      // 480 bytes a 48 kbps son 80 ms.
+      motor = crear(muestras: MuestrasVozFalsas(bytes: Uint8List(480)), margenAlSonar: Duration.zero);
+      expect(await motor.hablar(muestraDeVoz), ResultadoVoz.fallo);
+      expect(reproductor.detenciones, greaterThan(1));
+    });
   });
 }

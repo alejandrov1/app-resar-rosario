@@ -8,6 +8,7 @@ import 'lector_texto.dart';
 import 'motor_voz.dart';
 import 'motor_voz_elegido.dart';
 import 'motor_voz_natural.dart';
+import 'muestras_voz.dart';
 import 'pantalla_encendida.dart';
 import 'preferences_service.dart';
 import 'reproductor_voz.dart';
@@ -43,6 +44,7 @@ class ServiciosDispositivo {
           generador: GeneradorSupertonic(),
           reproductor: ReproductorAudioplayers(),
           descarga: descarga,
+          muestras: MuestrasDeLaApp(),
         ),
       ),
       pantalla: PantallaEncendidaDelTelefono(),

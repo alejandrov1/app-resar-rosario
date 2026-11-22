@@ -376,6 +376,40 @@ void main() {
       expect(find.text('La del teléfono'), findsOneWidget);
     });
 
+    testWidgets('sin voces naturales, la leyenda del teléfono sale al final de sus voces', (tester) async {
+      await abrir(tester);
+      await verTexto(tester, 'Vienen instaladas en tu teléfono.');
+      expect(find.text('Vienen instaladas en tu teléfono.'), findsOneWidget);
+      final leyenda = tester.getTopLeft(find.text('Vienen instaladas en tu teléfono.')).dy;
+      expect(leyenda, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(RadioListTile<String>).last).dy));
+    });
+
+    testWidgets('con voces naturales, la leyenda sale al abrir las voces del teléfono, con el estilo de la nota', (tester) async {
+      await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'natural-mujer-1|es'});
+      expect(find.text('Vienen instaladas en tu teléfono.'), findsNothing);
+      await verTexto(tester, 'Ver voces del teléfono (3)');
+      await tester.tap(find.text('Ver voces del teléfono (3)'));
+      await tester.pumpAndSettle();
+      await verTexto(tester, 'Vienen instaladas en tu teléfono.');
+      final leyenda = tester.widget<Text>(find.text('Vienen instaladas en tu teléfono.'));
+      final nota = tester.widget<Text>(find.text('Generadas por computadora.'));
+      expect(leyenda.style?.fontSize, nota.style?.fontSize);
+      expect(leyenda.style?.color, nota.style?.color);
+      expect(leyenda.style?.color, isNotNull);
+    });
+
+    testWidgets('sin voz en español no sale la leyenda', (tester) async {
+      final motor = MotorVozFalso()..voces = const [];
+      await tester.pumpWidget(envolver(
+        const ConfiguracionScreen(),
+        preferencias: await preferenciasDePrueba(),
+        servicios: serviciosDePrueba(voz: motor, descargaVoces: DescargaVocesFalsa()),
+      ));
+      await tester.pumpAndSettle();
+      await verTexto(tester, avisoSinVozEnEspanol);
+      expect(find.text('Vienen instaladas en tu teléfono.'), findsNothing);
+    });
+
     testWidgets('si la voz elegida es del teléfono, sus voces se ven abiertas', (tester) async {
       await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'es-mx-x-voz1-local|es-MX'});
       await verTexto(tester, 'Voz 1');

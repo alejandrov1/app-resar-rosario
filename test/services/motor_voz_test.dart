@@ -130,13 +130,13 @@ void main() {
     expect(metodos(), isNot(contains('setVoice')));
   });
 
-  test('la velocidad normal del plugin es 0.5; lenta 0.35 y rápida 0.6', () async {
+  test('la velocidad normal del plugin es 0.5; lenta 0.35 y rápida 0.625', () async {
     final motor = MotorVozDelTelefono();
     for (final velocidad in VelocidadVoz.values) {
       await motor.fijarVelocidad(velocidad);
     }
     final valores = [for (final l in llamadas.where((l) => l.method == 'setSpeechRate')) l.arguments as double];
-    expect(valores, [closeTo(0.35, 1e-9), closeTo(0.5, 1e-9), closeTo(0.6, 1e-9)]);
+    expect(valores, [closeTo(0.35, 1e-9), closeTo(0.5, 1e-9), closeTo(0.625, 1e-9)]);
   });
 
   test('detener sin haber hablado no prepara el motor de voz', () async {

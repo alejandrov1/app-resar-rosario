@@ -68,7 +68,7 @@ void main() {
 
   test('las tres velocidades', () {
     expect(VelocidadVoz.values.map((v) => v.nombre), ['Lenta', 'Normal', 'Rápida']);
-    expect(VelocidadVoz.values.map((v) => v.factor), [0.7, 1.0, 1.2]);
+    expect(VelocidadVoz.values.map((v) => v.factor), [0.7, 1.0, 1.25]);
     expect(VelocidadVoz.values.map((v) => v.name), ['lenta', 'normal', 'rapida']);
   });
 }

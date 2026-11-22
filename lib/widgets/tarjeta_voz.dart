@@ -18,6 +18,10 @@ import 'etiqueta_boton.dart';
 /// Clave de "La del teléfono" en el grupo de opciones.
 const String _delTelefono = '';
 
+/// La letra chica y discreta de las notas de la tarjeta.
+TextStyle? _estiloDeNota(BuildContext context) =>
+    Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+
 String _claveDe(({String nombre, String idioma}) voz) => '${voz.nombre}|${voz.idioma}';
 
 /// La voz para rezar: las voces naturales (o su descarga), las del teléfono (plegadas si ya están las naturales),
@@ -187,6 +191,10 @@ class _TarjetaVozState extends State<TarjetaVoz> {
       _opcion(null, 'La del teléfono'),
       for (var i = 0; i < delTelefono.length; i++)
         _opcion(delTelefono[i], nombres[i], subtitulo: regionDeVoz(delTelefono[i].idioma)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(AppTokens.dentroDeTarjeta, AppTokens.espacioS, AppTokens.dentroDeTarjeta, 0),
+        child: Text('Vienen instaladas en tu teléfono.', style: _estiloDeNota(context)),
+      ),
     ];
   }
 
@@ -206,7 +214,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     // Mientras se leen las voces se respeta lo guardado; una voz que ya no está marca la del teléfono.
     final marcada =
         guardada == null || (voces != null && !todas.any((v) => v.clave == guardada)) ? _delTelefono : _claveDe(guardada);
-    final nota = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final nota = _estiloDeNota(context);
     return Card(
       margin: EdgeInsets.zero,
       child: RadioGroup<String>(

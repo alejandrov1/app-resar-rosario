@@ -40,7 +40,7 @@ class VozDisponible {
 enum VelocidadVoz {
   lenta('Lenta', 0.7),
   normal('Normal', 1.0),
-  rapida('Rápida', 1.2);
+  rapida('Rápida', 1.25);
 
   const VelocidadVoz(this.nombre, this.factor);
 
