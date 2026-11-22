@@ -61,11 +61,17 @@ void main() {
   });
 
   test('escuchar otra cosa calla la anterior, y la lectura vieja no toca el estado', () async {
+    motor.sigueTrasDetener = true; // como el motor natural: la vieja no vuelve hasta terminar de generar
     await escucha.escucharCon(motor.voces[0], 'Primera.', clave: 'a');
     await pumpEventQueue();
     await escucha.escucharCon(motor.voces[1], 'Segunda.', clave: 'b');
     await pumpEventQueue();
     expect(motor.dichos, ['Primera.', 'Segunda.']);
+    expect(escucha.suena('a'), isFalse);
+    expect(escucha.suena('b'), isTrue);
+    expect(escucha.estado, EstadoEscucha.hablando);
+    motor.liberarViejas(); // ahora sí termina la lectura vieja, ya con la nueva sonando
+    await pumpEventQueue();
     expect(escucha.suena('a'), isFalse);
     expect(escucha.suena('b'), isTrue);
     expect(escucha.estado, EstadoEscucha.hablando);
