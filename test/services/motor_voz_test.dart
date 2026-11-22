@@ -147,4 +147,22 @@ void main() {
     expect(await frase, ResultadoVoz.termino);
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
+
+  test('si la primera lectura de voces falla, vuelve a leer una vez', () async {
+    respuestasDeVoces = [null];
+    final voces = await MotorVozDelTelefono(esperar: (_) async {}).vocesEnEspanol();
+    expect(voces.map((v) => v.nombre), ['es-es-x-eea-local', 'es-us-x-esc-local']);
+    expect(llamadas.where((l) => l.method == 'getVoices'), hasLength(2));
+  });
+
+  test('si no hay voces en español, lee dos veces y devuelve la lista vacía', () async {
+    const ingles = {'name': 'en-us-x-sfg-local', 'locale': 'en-US', 'network_required': '0', 'features': ''};
+    respuestasDeVoces = [
+      [ingles],
+      [ingles],
+    ];
+    final voces = await MotorVozDelTelefono(esperar: (_) async {}).vocesEnEspanol();
+    expect(voces, isEmpty);
+    expect(llamadas.where((l) => l.method == 'getVoices'), hasLength(2));
+  });
 }

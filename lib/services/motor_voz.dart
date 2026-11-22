@@ -31,13 +31,15 @@ const double velocidadNormalDelPlugin = 0.5;
 
 /// El motor de voz del teléfono, con `flutter_tts`. Se prepara la primera vez que se usa, no al abrir la app.
 class MotorVozDelTelefono implements MotorVoz {
-  MotorVozDelTelefono({Duration Function(String texto)? limiteDeFrase})
-      : _limiteDeFrase = limiteDeFrase ?? _limitePorOmision;
+  MotorVozDelTelefono({Duration Function(String texto)? limiteDeFrase, Future<void> Function(Duration duracion)? esperar})
+      : _limiteDeFrase = limiteDeFrase ?? _limitePorOmision,
+        _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion));
 
   /// Lo más que se espera el aviso de fin de una frase: 30 s más 150 ms por letra.
   static Duration _limitePorOmision(String texto) => Duration(milliseconds: 30000 + 150 * texto.length);
 
   final Duration Function(String texto) _limiteDeFrase;
+  final Future<void> Function(Duration duracion) _esperar;
   FlutterTts? _tts;
   Completer<ResultadoVoz>? _pendiente;
 
@@ -63,8 +65,8 @@ class MotorVozDelTelefono implements MotorVoz {
     frase.complete(resultado);
   }
 
-  @override
-  Future<List<VozDisponible>> vocesEnEspanol() async {
+  /// Las voces en español de una lectura; vacía si el plugin lanza o no da lista.
+  Future<List<VozDisponible>> _leerVoces() async {
     try {
       final crudas = await _motor.getVoices;
       return vocesDesdeMotor(crudas is List ? crudas : const []);
@@ -72,6 +74,15 @@ class MotorVozDelTelefono implements MotorVoz {
       debugPrint('No se pudieron leer las voces: $error');
       return const [];
     }
+  }
+
+  @override
+  Future<List<VozDisponible>> vocesEnEspanol() async {
+    final primera = await _leerVoces();
+    if (primera.isNotEmpty) return primera;
+    // Recién creado, el motor de Android puede no haber terminado de enlazarse: se lee una vez más.
+    await _esperar(const Duration(milliseconds: 300));
+    return _leerVoces();
   }
 
   @override
