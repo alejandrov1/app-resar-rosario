@@ -133,8 +133,9 @@ class RezoConVoz extends ChangeNotifier {
     _turno++;
     _preparandoVoz = false;
     notifyListeners();
-    // Detener la voz no suelta el modelo: se suelta al salir del rezo, de Configuración o de la pantalla de la oración.
     await _callar();
+    // Salir del rezo llega aquí (la sesión pasa a inicio) y este controlador vive con la app: se suelta el modelo.
+    await _soltarModelo();
   }
 
   /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye desde

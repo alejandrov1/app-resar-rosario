@@ -446,7 +446,7 @@ void main() {
     expect(voz.preparandoVoz, isFalse);
   });
 
-  test('detener no suelta el modelo; terminar, fallar y desechar sí', () async {
+  test('detener y terminar sueltan el modelo; pausar no', () async {
     await voz.empezar();
     await pumpEventQueue();
     await voz.pausar();
@@ -454,12 +454,22 @@ void main() {
     await voz.reanudar();
     await pumpEventQueue();
     await voz.detener();
-    expect(motor.soltadas, 0, reason: 'detener la voz no suelta el modelo (spec §4)');
+    expect(motor.soltadas, 1);
     motor.hablaSola = true;
     await voz.empezar();
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.apagada);
-    expect(motor.soltadas, 1, reason: 'al terminar el rosario se suelta');
+    expect(motor.soltadas, 2);
+  });
+
+  test('salir del rezo por la sesión con la voz activa suelta el modelo una vez', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.rezando);
+    sesion.reiniciar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(motor.soltadas, 1);
   });
 
   test('si el motor falla, se suelta el modelo; al desechar con la voz activa también', () async {
