@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
 import 'servicios_falsos.dart';
+import 'voz_natural_falsa.dart';
 
 /// Se llama en cada pantalla que hay que revisar, con un nombre que la identifica.
 typedef Revisar = Future<void> Function(String pantalla);
@@ -73,6 +75,13 @@ Future<void> _tocarOracion(WidgetTester tester, String busqueda, String titulo) 
   await tester.enterText(find.byType(TextField).first, busqueda);
   await tester.pumpAndSettle();
   await tocar(tester, find.text(titulo));
+}
+
+/// Abre Configuración y baja hasta [texto] de la tarjeta "Voz para rezar".
+Future<void> _configuracionHasta(WidgetTester tester, String texto) async {
+  await _abrirDesdeMenu(tester, 'Configuración');
+  await tester.scrollUntilVisible(find.text(texto), 200, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
 }
 
 final recorridos =<Recorrido>[
@@ -383,5 +392,69 @@ final recorridos =<Recorrido>[
       await revisar('rezo de los siete dolores');
     },
     biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
+  ),
+  Recorrido('voces naturales sin descargar', (tester, revisar) async {
+    await _configuracionHasta(tester, 'Descargar voces naturales');
+    await revisar('bloque de descarga');
+    await tocar(tester, find.text('Descargar voces naturales'));
+    await revisar('confirmar la descarga');
+    await tocar(tester, find.text('Cancelar'));
+  }),
+  Recorrido(
+    'voces naturales descargando',
+    (tester, revisar) async {
+      await _configuracionHasta(tester, 'Cancelar descarga');
+      await revisar('descargando las voces');
+    },
+    servicios: () => serviciosDePrueba(
+      descargaVoces: DescargaVocesFalsa(estado: EstadoDescarga.descargando, bytesListos: 54000000),
+    ),
+  ),
+  Recorrido(
+    'voces naturales con error',
+    (tester, revisar) async {
+      await _configuracionHasta(tester, 'Reintentar');
+      await revisar('la descarga falló');
+    },
+    servicios: () => serviciosDePrueba(
+      descargaVoces: DescargaVocesFalsa(estado: EstadoDescarga.error, error: ErrorDescarga.sinEspacio),
+    ),
+  ),
+  Recorrido(
+    'voces naturales descargadas',
+    (tester, revisar) async {
+      await _configuracionHasta(tester, 'Mujer 1');
+      await revisar('voces naturales');
+      await tester.scrollUntilVisible(find.text('Generadas por computadora.'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await revisar('nota y borrar');
+      await tocar(tester, find.text('Ver voces del teléfono (3)'));
+      await revisar('voces del teléfono abiertas');
+      await tocar(tester, find.text('Borrar voces naturales'));
+      await revisar('confirmar borrar');
+      await tocar(tester, find.text('Cancelar'));
+    },
+    servicios: () => serviciosDePrueba(
+      voz: MotorVozFalso()..voces = [...vocesNaturales, ...MotorVozFalso().voces],
+      descargaVoces: DescargaVocesFalsa(estado: EstadoDescarga.listas),
+    ),
+  ),
+  Recorrido(
+    'preparando la voz',
+    (tester, revisar) async {
+      await tocar(tester, find.text('Comenzar a Rezar'));
+      await tocar(tester, find.byTooltip('Rezar con voz'));
+      await tocar(tester, find.text('Rezar ahora'));
+      // El indicador gira mientras se prepara: aquí no se espera a que todo se asiente.
+      await tester.pump(const Duration(milliseconds: 600));
+      await revisar('preparando la voz');
+      // Con poco alto y letra grande la fila de la voz se desplaza con el texto: primero se lleva a la vista.
+      await tester.ensureVisible(find.text('Detener voz'));
+      await tester.pump();
+      await tester.tap(find.text('Detener voz'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+    },
+    servicios: () => serviciosDePrueba(voz: MotorVozFalso()..empiezaAlHablar = false),
   ),
 ];
