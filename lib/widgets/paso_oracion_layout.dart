@@ -159,6 +159,9 @@ class _TiraVoz extends StatelessWidget {
       minimumSize: const Size(AppTokens.botonNormal, AppTokens.botonNormal),
     );
     final fila = Row(
+      // Con clave: al aparecer o desaparecer el aviso, estos botones son los mismos y el lector de pantalla no pierde
+      // su lugar.
+      key: const ValueKey('tira-voz'),
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
@@ -188,28 +191,29 @@ class _TiraVoz extends StatelessWidget {
         ),
       ],
     );
-    if (!voz.preparando) return fila;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          liveRegion: true,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colores.acento)),
-              const SizedBox(width: AppTokens.espacioS),
-              Flexible(
-                child: Text(
-                  'Preparando la voz…',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colores.acento),
+        if (voz.preparando) ...[
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colores.acento)),
+                const SizedBox(width: AppTokens.espacioS),
+                Flexible(
+                  child: Text(
+                    'Preparando la voz…',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colores.acento),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: AppTokens.espacioS),
+          const SizedBox(height: AppTokens.espacioS),
+        ],
         fila,
       ],
     );

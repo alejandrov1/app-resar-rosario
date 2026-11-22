@@ -406,6 +406,22 @@ void main() {
       expect(find.text('Preparando la voz…'), findsNothing);
     });
 
+    testWidgets('al aparecer y desaparecer "Preparando la voz…", el botón Velocidad es el mismo elemento', (tester) async {
+      final d = await conVoz(tester);
+      d.motor.empiezaAlHablar = false;
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.pump();
+      final antes = tester.element(find.byKey(const ValueKey('velocidad-voz')));
+      expect(find.text('Preparando la voz…'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Preparando la voz…'), findsOneWidget);
+      expect(tester.element(find.byKey(const ValueKey('velocidad-voz'))), same(antes));
+      d.motor.empezar();
+      await tester.pump();
+      expect(find.text('Preparando la voz…'), findsNothing);
+      expect(tester.element(find.byKey(const ValueKey('velocidad-voz'))), same(antes));
+    });
+
     testWidgets('un aviso del motor sale como mensaje', (tester) async {
       final d = await conVoz(tester);
       d.motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
