@@ -43,7 +43,8 @@ class ClienteDescargaFalso implements ClienteDescarga {
       final seguir = _seguir = Completer<void>();
       if (!enPausa.isCompleted) enPausa.complete();
       await seguir.future;
-      if (_cerrado) throw const SocketException('La conexión se cerró');
+      // Como un cliente real cerrado: la lectura que ya nadie escucha termina sin error (nadie lo recibiría).
+      if (_cerrado) return;
     }
     yield datos.sublist(mitad);
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
@@ -109,8 +110,37 @@ void main() {
     expect(descarga.error, ErrorDescarga.sinEspacio);
   });
 
+  test('una conexión cortada a medias, o que no entrega nada a tiempo, es sin conexión', () async {
+    for (final error in <Object>[
+      const HttpException('Connection closed while receiving data'),
+      TimeoutException('La red no contesta'),
+    ]) {
+      cliente.errores['a.onnx'] = error;
+      await descarga.descargar();
+      expect(descarga.error, ErrorDescarga.sinConexion, reason: '$error');
+      expect(enLaCarpeta('a.onnx.parte').existsSync(), isFalse);
+    }
+  });
+
+  test('si la red se queda muda a la mitad, tras el límite sin datos es sin conexión y se limpia lo a medias', () async {
+    descarga.dispose();
+    descarga = DescargaVoces(
+      carpetaDeDatos: () async => datos,
+      cliente: () => cliente,
+      archivos: archivos,
+      urlBase: 'https://ejemplo.test/voces/',
+      sinDatos: const Duration(milliseconds: 50),
+    );
+    cliente.detenerEn = 'a.onnx';
+    await descarga.descargar().timeout(const Duration(seconds: 5));
+    expect(descarga.estado, EstadoDescarga.error);
+    expect(descarga.error, ErrorDescarga.sinConexion);
+    expect(enLaCarpeta('a.onnx.parte').existsSync(), isFalse);
+    expect(enLaCarpeta('a.onnx').existsSync(), isFalse);
+  });
+
   test('cualquier otro error', () async {
-    cliente.errores['a.onnx'] = const HttpException('El servidor respondió 500');
+    cliente.errores['a.onnx'] = StateError('El servidor respondió 500');
     await descarga.descargar();
     expect(descarga.error, ErrorDescarga.otro);
   });

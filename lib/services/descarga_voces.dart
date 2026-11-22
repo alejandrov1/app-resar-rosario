@@ -8,7 +8,8 @@ import '../logic/voces_naturales.dart';
 
 /// Baja un archivo por internet.
 abstract interface class ClienteDescarga {
-  /// Los bytes de [direccion]. Lanza [SocketException] sin conexión y [HttpException] si el servidor no lo entrega.
+  /// Los bytes de [direccion]. Lanza [SocketException] o [HttpException] si la conexión falla o se corta, y otro error
+  /// si el servidor responde con un código que no es 200.
   Stream<List<int>> bajar(Uri direccion);
 
   /// Corta lo que se esté bajando.
@@ -21,11 +22,12 @@ class ClienteDescargaHttp implements ClienteDescarga {
 
   @override
   Stream<List<int>> bajar(Uri direccion) async* {
-    final cliente = _cliente ??= HttpClient();
+    // Sin esto, una red que no contesta deja la descarga esperando para siempre.
+    final cliente = _cliente ??= HttpClient()..connectionTimeout = const Duration(seconds: 20);
     final pedido = await cliente.getUrl(direccion);
     final respuesta = await pedido.close();
     if (respuesta.statusCode != HttpStatus.ok) {
-      throw HttpException('El servidor respondió ${respuesta.statusCode}', uri: direccion);
+      throw _RespuestaInesperada(respuesta.statusCode);
     }
     yield* respuesta;
   }
@@ -35,6 +37,16 @@ class ClienteDescargaHttp implements ClienteDescarga {
     _cliente?.close(force: true);
     _cliente = null;
   }
+}
+
+/// El servidor respondió con un código que no es 200: no es un problema de conexión.
+class _RespuestaInesperada implements Exception {
+  const _RespuestaInesperada(this.codigo);
+
+  final int codigo;
+
+  @override
+  String toString() => 'El servidor respondió $codigo';
 }
 
 /// Un archivo llegó con otro tamaño u otra huella.
@@ -53,6 +65,7 @@ class DescargaVoces extends ChangeNotifier {
     this._archivos = archivosDelModelo,
     String? urlBase,
     this._alTerminar,
+    this._sinDatos = const Duration(seconds: 30),
   })  : _crearCliente = cliente ?? ClienteDescargaHttp.new,
         _urlBase = urlBase ?? urlBaseVoces;
 
@@ -61,6 +74,9 @@ class DescargaVoces extends ChangeNotifier {
   final List<ArchivoModelo> _archivos;
   final String _urlBase;
   final void Function()? _alTerminar;
+
+  /// Lo más que se espera, sin que llegue nada, a que la red entregue más bytes.
+  final Duration _sinDatos;
   final StreamController<void> _terminadas = StreamController<void>.broadcast();
 
   EstadoDescarga _estado = EstadoDescarga.noDescargadas;
@@ -151,11 +167,42 @@ class DescargaVoces extends ChangeNotifier {
     try {
       final salida = parte.openWrite();
       try {
-        await for (final trozo in cliente.bajar(Uri.parse('$_urlBase${archivo.nombre}'))) {
-          if (_cancelada) break;
-          salida.add(trozo);
-          recibidos += trozo.length;
-          _sumar(trozo.length);
+        // Sin await for: si la red se queda muda, cancelar la suscripción no debe esperar a que el cliente responda.
+        final fin = Completer<void>();
+        Timer? vigilante;
+        void vigilar() {
+          vigilante?.cancel();
+          vigilante = Timer(_sinDatos, () {
+            if (!fin.isCompleted) fin.completeError(TimeoutException('La red dejó de entregar datos.', _sinDatos));
+          });
+        }
+
+        vigilar();
+        late final StreamSubscription<List<int>> suscripcion;
+        suscripcion = cliente.bajar(Uri.parse('$_urlBase${archivo.nombre}')).listen(
+          (trozo) {
+            vigilar();
+            if (_cancelada) {
+              if (!fin.isCompleted) fin.complete();
+              return;
+            }
+            salida.add(trozo);
+            recibidos += trozo.length;
+            _sumar(trozo.length);
+          },
+          onError: (Object error, StackTrace pila) {
+            if (!fin.isCompleted) fin.completeError(error, pila);
+          },
+          onDone: () {
+            if (!fin.isCompleted) fin.complete();
+          },
+          cancelOnError: true,
+        );
+        try {
+          await fin.future;
+        } finally {
+          vigilante?.cancel();
+          suscripcion.cancel().ignore();
         }
       } finally {
         await salida.close();
@@ -178,7 +225,8 @@ class DescargaVoces extends ChangeNotifier {
 
   /// 28 es "sin espacio" en Android e iOS; 112, en Windows (solo para las pruebas en la PC).
   static ErrorDescarga _tipo(Object error) => switch (error) {
-        SocketException() => ErrorDescarga.sinConexion,
+        // Una conexión que se corta a medias llega como HttpException ("Connection closed while receiving data").
+        SocketException() || HttpException() || TimeoutException() => ErrorDescarga.sinConexion,
         _Danada() => ErrorDescarga.danada,
         FileSystemException(osError: OSError(errorCode: 28 || 112)) => ErrorDescarga.sinEspacio,
         _ => ErrorDescarga.otro,
