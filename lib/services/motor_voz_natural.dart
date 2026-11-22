@@ -147,11 +147,16 @@ class MotorVozNatural implements MotorVoz {
     _pendiente = null;
     _cache.vaciar();
     _enCurso.clear();
-    await _reproductor.soltar();
-    // Si el modelo todavía se está cargando, también se suelta: la carga que termine después se descarta.
-    if (!_cargado && _cargando == null) return;
+    // Todo se deja listo antes del primer await: una frase que llegue ahora empieza una carga nueva, no se une a la
+    // vieja ni le manda su petición a un generador que se está cerrando.
+    final habiaModelo = _cargado || _cargando != null;
     _cargado = false;
-    await _generador.soltar();
+    _cargando = null;
+    // Si el modelo todavía se está cargando, también se suelta: la carga que termine después se descarta. Se pide
+    // antes de esperar al reproductor para que una carga nueva nunca se adelante a este soltar.
+    final soltado = habiaModelo ? _generador.soltar() : null;
+    await _reproductor.soltar();
+    await soltado;
   }
 
   @override
@@ -177,9 +182,14 @@ class MotorVozNatural implements MotorVoz {
 
   Future<void> _cargar() {
     if (_cargado) return Future.value();
-    return _cargando ??= _cargarModelo().whenComplete(() {
-      _cargando = null;
+    final carga = _cargando;
+    if (carga != null) return carga;
+    late final Future<void> nueva;
+    nueva = _cargarModelo().whenComplete(() {
+      // Una carga vieja (soltada) no borra la que empezó después.
+      if (identical(_cargando, nueva)) _cargando = null;
     });
+    return _cargando = nueva;
   }
 
   Future<void> _cargarModelo() async {
@@ -187,6 +197,8 @@ class MotorVozNatural implements MotorVoz {
     try {
       await _generador.cargar(await _descarga.carpeta());
     } catch (error) {
+      // Una carga que se soltó a medias falla a propósito: no es un fallo del modelo.
+      if (epoca != _epoca) throw StateError('Se soltó el modelo mientras cargaba.');
       debugPrint('La voz natural no arrancó: $error');
       // Si faltan archivos, vuelve el bloque de descarga.
       unawaited(_descarga.revisar());

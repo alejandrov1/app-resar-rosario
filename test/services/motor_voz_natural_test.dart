@@ -201,6 +201,34 @@ void main() {
     expect(reproductor.tocados, hasLength(1));
   });
 
+  test('hablar justo después de soltar a media carga empieza una carga nueva y la frase suena', () async {
+    generador.esperaAlCargar = Completer<void>();
+    final vieja = motor.hablar('Amén.');
+    await pumpEventQueue();
+    unawaited(motor.soltar());
+    final nueva = motor.hablar('Gloria.');
+    await pumpEventQueue();
+    expect(generador.cargas, 2, reason: 'no se une a la carga que se soltó');
+    generador.esperaAlCargar!.complete();
+    await pumpEventQueue();
+    expect(await vieja, ResultadoVoz.detenida);
+    expect(generador.generados, ['Gloria.|0|1.0']);
+    expect(reproductor.tocados, hasLength(1));
+    reproductor.terminar();
+    expect(await nueva, ResultadoVoz.termino);
+  });
+
+  test('una carga soltada que falla no se avisa como un fallo del modelo', () async {
+    generador.esperaAlCargar = Completer<void>();
+    generador.errorAlCargar = StateError('Se soltó el modelo mientras cargaba.');
+    final frase = motor.hablar('Amén.');
+    await pumpEventQueue();
+    await motor.soltar();
+    generador.esperaAlCargar!.complete();
+    expect(await frase, ResultadoVoz.detenida);
+    expect(descarga.revisiones, 0);
+  });
+
   test('si el modelo falla al cargar después de detener, la frase da detenida y no lanza', () async {
     generador.esperaAlCargar = Completer<void>();
     generador.errorAlCargar = StateError('sin memoria');
