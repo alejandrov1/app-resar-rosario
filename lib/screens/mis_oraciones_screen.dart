@@ -295,7 +295,8 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
       preferencias: context.read<PreferencesService>(),
     )..addListener(_alCambiarEscucha);
     _avisos = context.read<ServiciosDispositivo>().voz.avisos.listen((texto) {
-      if (!mounted) return;
+      // Con otra pantalla encima (Configuración), el aviso lo muestra ella: aquí saldría repetido.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
     });
   }

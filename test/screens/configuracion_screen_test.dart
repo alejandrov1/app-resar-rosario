@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
@@ -10,6 +12,14 @@ import '../support/app_harness.dart';
 import '../support/recorridos_app.dart';
 import '../support/servicios_falsos.dart';
 import '../support/voz_natural_falsa.dart';
+
+/// Un motor cuyas voces del teléfono tardan en leerse hasta que la prueba las suelta.
+class _MotorLento extends MotorVozFalso {
+  final Completer<List<VozDisponible>> lectura = Completer<List<VozDisponible>>();
+
+  @override
+  Future<List<VozDisponible>> vocesEnEspanol() => lectura.future;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -326,6 +336,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Listo. Ahora reza con la voz Mujer 1. Toca otra voz para cambiarla.'), findsOneWidget);
       await verTexto(tester, 'Mujer 1');
+      expect(find.text('Mujer 1'), findsOneWidget);
+    });
+
+    testWidgets('con las voces descargadas, el primer cuadro ya muestra las naturales aunque el teléfono tarde', (tester) async {
+      final motor = _MotorLento();
+      await tester.pumpWidget(envolver(
+        const ConfiguracionScreen(),
+        preferencias: await preferenciasDePrueba(),
+        servicios: serviciosDePrueba(voz: motor, descargaVoces: DescargaVocesFalsa(estado: EstadoDescarga.listas)),
+      ));
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Mujer 1'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Mujer 1'), findsOneWidget);
+      expect(find.text('Descargar voces naturales'), findsNothing);
+      expect(find.text('Voces del teléfono'), findsNothing);
+      motor.lectura.complete([...vocesNaturales, ...motor.voces]);
+      await tester.pumpAndSettle();
       expect(find.text('Mujer 1'), findsOneWidget);
     });
 

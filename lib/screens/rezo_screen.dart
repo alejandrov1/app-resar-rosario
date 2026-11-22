@@ -60,7 +60,8 @@ class _RezoScreenState extends State<RezoScreen> {
   }
 
   void _mostrarAviso(String texto) {
-    if (!mounted) return;
+    // Con Configuración encima, el aviso lo muestra esa pantalla: aquí saldría repetido.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
   }
 

@@ -413,5 +413,21 @@ void main() {
       await tester.pump();
       expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
+
+    testWidgets('con Configuración encima, un aviso del motor sale una sola vez', (tester) async {
+      final d = await conVoz(tester, avisoVisto: false);
+      await tocarBocina(tester);
+      await tester.tap(find.text('Ir a Configuración'));
+      await tester.pumpAndSettle();
+      const aviso = 'La voz natural no pudo arrancar. Se usa la voz del teléfono.';
+      d.motor.avisosDePrueba.add(aviso);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(aviso), findsOneWidget);
+      // Si otro aviso esperara en la cola, saldría al cerrar el primero.
+      ScaffoldMessenger.of(tester.element(find.text('Configuración').first)).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(find.text(aviso), findsNothing);
+    });
   });
 }

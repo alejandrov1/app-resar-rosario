@@ -148,7 +148,7 @@ class ConfiguracionScreen extends StatelessWidget {
       prefs.resetToDefaults();
       // Con las voces naturales en el teléfono, la voz inicial es Mujer 1.
       if (descarga.listas) prefs.elegirVoz(vozNaturalPorOmision);
-      mensajero.showSnackBar(const SnackBar(content: Text('Configuración restablecida')));
+      mensajero.showSnackBar(const SnackBar(persist: false, content: Text('Configuración restablecida')));
     }
   }
 }

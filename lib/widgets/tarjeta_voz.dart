@@ -79,7 +79,8 @@ class _TarjetaVozState extends State<TarjetaVoz> {
   }
 
   void _mostrar(String texto) {
-    if (!mounted) return;
+    // Con otra pantalla encima, la que se ve muestra el aviso: aquí saldría repetido.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
   }
 
@@ -195,19 +196,22 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     final descarga = context.watch<DescargaVoces>();
     final voces = _voces;
     final lista = voces ?? const <VozDisponible>[];
-    final naturales = [for (final voz in lista) if (voz.natural) voz];
+    // Con las voces descargadas, las naturales se muestran de inmediato: leer las del teléfono puede tardar y no debe
+    // hacer parpadear el bloque de descarga.
+    final conNaturales = descarga.listas;
+    final naturales = conNaturales ? vocesNaturales : [for (final voz in lista) if (voz.natural) voz];
     final delTelefono = [for (final voz in lista) if (!voz.natural) voz];
-    final conNaturales = descarga.listas && naturales.isNotEmpty;
+    final todas = [...naturales, ...delTelefono];
     final guardada = prefs.voz;
     // Mientras se leen las voces se respeta lo guardado; una voz que ya no está marca la del teléfono.
     final marcada =
-        guardada == null || (voces != null && !lista.any((v) => v.clave == guardada)) ? _delTelefono : _claveDe(guardada);
+        guardada == null || (voces != null && !todas.any((v) => v.clave == guardada)) ? _delTelefono : _claveDe(guardada);
     final nota = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Card(
       margin: EdgeInsets.zero,
       child: RadioGroup<String>(
         groupValue: marcada,
-        onChanged: (clave) => prefs.elegirVoz(lista.where((v) => _claveDe(v.clave) == clave).firstOrNull),
+        onChanged: (clave) => prefs.elegirVoz(todas.where((v) => _claveDe(v.clave) == clave).firstOrNull),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -349,7 +353,7 @@ class _Velocidad extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Velocidad', style: AppTheme.tituloTarjeta(context)),
+          Semantics(header: true, child: Text('Velocidad', style: AppTheme.tituloTarjeta(context))),
           const SizedBox(height: AppTokens.espacioS),
           SegmentedButton<VelocidadVoz>(
             segments: [
