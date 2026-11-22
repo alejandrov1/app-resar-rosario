@@ -30,12 +30,12 @@ class GeneradorSupertonic implements GeneradorVoz {
   static const int pasos = 8;
 
   Future<void>? _cargando;
-  SendPort? _envio;
-  ReceivePort? _respuestas;
-  Isolate? _hilo;
 
-  /// El saludo del hilo (su puerto), mientras no llega.
-  Completer<SendPort>? _listo;
+  /// El puerto del hilo, solo cuando el modelo ya cargó y se puede pedir.
+  SendPort? _envio;
+
+  /// El último arranque. Se conserva aunque se haya soltado: el siguiente espera a que su hilo termine.
+  _Lanzamiento? _actual;
   final Map<int, Completer<Uint8List>> _pendientes = {};
   int _ultimoPedido = 0;
 
@@ -43,13 +43,23 @@ class GeneradorSupertonic implements GeneradorVoz {
   Future<void> cargar(Directory carpeta) => _cargando ??= _arrancar(carpeta);
 
   Future<void> _arrancar(Directory carpeta) async {
-    final respuestas = _respuestas = ReceivePort();
-    final listo = _listo = Completer<SendPort>();
-    listo.future.ignore(); // si se suelta a medio cargar, el error lo recibe quien espera abajo
+    final previo = _actual;
+    final lanzamiento = _actual = _Lanzamiento();
+    final respuestas = lanzamiento.respuestas;
+    lanzamiento.cargado.future.ignore(); // si se suelta a medio cargar, el error lo recibe quien espera abajo
     respuestas.listen((mensaje) {
       switch (mensaje) {
-        case SendPort envio:
-          if (!listo.isCompleted) listo.complete(envio);
+        case SendPort puerto:
+          // El hilo saluda antes de cargar el modelo: así una orden de soltar siempre le llega.
+          lanzamiento.puerto = puerto;
+          if (lanzamiento.soltado) {
+            puerto.send(const _Soltar());
+            respuestas.close();
+          }
+        case _Cargado():
+          if (lanzamiento.soltado || lanzamiento.cargado.isCompleted) return;
+          _envio = lanzamiento.puerto;
+          lanzamiento.cargado.complete();
         case _Respuesta(:final id, :final wav, :final error):
           final pendiente = _pendientes.remove(id);
           if (pendiente == null) return;
@@ -59,33 +69,39 @@ class GeneradorSupertonic implements GeneradorVoz {
             pendiente.completeError(StateError(error ?? 'La voz no se generó.'));
           }
         case _ErrorDelHilo(:final mensaje):
-          if (!listo.isCompleted) listo.completeError(StateError(mensaje));
-          _perder(mensaje);
+          _fallo(lanzamiento, mensaje);
         case [final Object? error, _]: // un error sin atrapar dentro del hilo
-          if (!listo.isCompleted) listo.completeError(StateError('$error'));
-          _perder('$error');
-        case null: // el hilo terminó
-          if (!listo.isCompleted) listo.completeError(StateError('El hilo de la voz terminó.'));
-          _perder('El hilo de la voz terminó.');
+          _fallo(lanzamiento, '$error');
       }
     });
+    final salida = ReceivePort();
+    var lanzado = false;
+    salida.listen((_) {
+      // El hilo terminó: ya no hay modelo suyo en memoria.
+      salida.close();
+      respuestas.close();
+      if (!lanzamiento.salio.isCompleted) lanzamiento.salio.complete();
+      _fallo(lanzamiento, 'El hilo de la voz terminó.');
+    });
     try {
-      final hilo = await Isolate.spawn(
+      // Nunca hay dos modelos en memoria: el hilo anterior termina (y suelta el suyo) antes de lanzar otro.
+      if (previo != null) await previo.salio.future;
+      if (lanzamiento.soltado) throw StateError('Se soltó el modelo mientras cargaba.');
+      await Isolate.spawn(
         _principal,
         _Arranque(respuestas.sendPort, carpeta.path, hilos),
         onError: respuestas.sendPort,
-        onExit: respuestas.sendPort,
+        onExit: salida.sendPort,
       );
-      if (!identical(_respuestas, respuestas)) {
-        // Se soltó mientras el hilo arrancaba: se mata para que no cargue el modelo.
-        hilo.kill(priority: Isolate.immediate);
-        throw StateError('Se soltó el modelo mientras cargaba.');
-      }
-      _hilo = hilo;
-      _envio = await listo.future;
-      _hilo = null;
+      lanzado = true;
+      await lanzamiento.cargado.future;
     } catch (_) {
-      _cerrar();
+      if (!lanzado) {
+        salida.close();
+        respuestas.close();
+        if (!lanzamiento.salio.isCompleted) lanzamiento.salio.complete();
+      }
+      _soltarLanzamiento(lanzamiento);
       rethrow;
     }
   }
@@ -102,12 +118,33 @@ class GeneradorSupertonic implements GeneradorVoz {
 
   @override
   Future<void> soltar() async {
-    _envio?.send(const _Soltar());
-    _cerrar();
+    final lanzamiento = _actual;
+    if (lanzamiento != null) _soltarLanzamiento(lanzamiento);
   }
 
-  /// El hilo ya no responde: lo pendiente falla y la próxima vez se vuelve a cargar.
-  void _perder(String motivo) {
+  /// El hilo falló o terminó. Si ya se había soltado, no hay nadie a quien avisar.
+  void _fallo(_Lanzamiento lanzamiento, String motivo) {
+    if (lanzamiento.soltado) return;
+    if (!lanzamiento.cargado.isCompleted) lanzamiento.cargado.completeError(StateError(motivo));
+    _soltarLanzamiento(lanzamiento, motivo: motivo);
+  }
+
+  /// Pide al hilo soltar el modelo y salir por su cuenta (nunca se mata: no podría liberar la memoria nativa). Lo
+  /// pendiente falla y la próxima vez se vuelve a cargar.
+  void _soltarLanzamiento(_Lanzamiento lanzamiento, {String motivo = 'Se soltó el modelo.'}) {
+    if (!lanzamiento.soltado) {
+      lanzamiento.soltado = true;
+      if (!lanzamiento.cargado.isCompleted) {
+        lanzamiento.cargado.completeError(StateError('Se soltó el modelo mientras cargaba.'));
+      }
+      final puerto = lanzamiento.puerto;
+      if (puerto != null) {
+        // Si aún no saludó, la orden sale en cuanto llegue el saludo.
+        puerto.send(const _Soltar());
+        lanzamiento.respuestas.close();
+      }
+    }
+    if (!identical(_actual, lanzamiento)) return;
     _envio = null;
     _cargando = null;
     final pendientes = _pendientes.values.toList();
@@ -116,20 +153,23 @@ class GeneradorSupertonic implements GeneradorVoz {
       pendiente.completeError(StateError(motivo));
     }
   }
+}
 
-  void _cerrar() {
-    final listo = _listo;
-    if (listo != null && !listo.isCompleted) {
-      // Aún no saludaba: nadie le mandará soltar el modelo, así que se mata el hilo y se despierta a quien espera.
-      _hilo?.kill(priority: Isolate.immediate);
-      listo.completeError(StateError('Se soltó el modelo mientras cargaba.'));
-    }
-    _listo = null;
-    _hilo = null;
-    _perder('Se soltó el modelo.');
-    _respuestas?.close();
-    _respuestas = null;
-  }
+/// Un arranque del hilo y todo lo que hace falta para soltarlo.
+class _Lanzamiento {
+  final ReceivePort respuestas = ReceivePort();
+
+  /// Se completa cuando el modelo ya cargó, o con error si no se pudo o se soltó antes.
+  final Completer<void> cargado = Completer<void>();
+
+  /// Se completa cuando el hilo terminó (o nunca llegó a lanzarse).
+  final Completer<void> salio = Completer<void>();
+  SendPort? puerto;
+  bool soltado = false;
+}
+
+class _Cargado {
+  const _Cargado();
 }
 
 class _Arranque {
@@ -189,18 +229,23 @@ sherpa.OfflineTts _crearModelo(_Arranque arranque) {
   return tts;
 }
 
-/// El hilo aparte: carga el modelo y genera, una petición a la vez, hasta que le piden soltarlo.
+/// El hilo aparte: saluda, carga el modelo y genera, una petición a la vez, hasta que le piden soltarlo. Siempre
+/// libera el modelo antes de salir.
 void _principal(_Arranque arranque) {
   final respuestas = arranque.respuestas;
+  final entrada = ReceivePort();
+  // Antes de cargar: mientras carga (más de un segundo) los mensajes esperan en el puerto, y una orden de soltar se
+  // atiende en cuanto termina.
+  respuestas.send(entrada.sendPort);
   final sherpa.OfflineTts tts;
   try {
     tts = _crearModelo(arranque);
   } catch (error) {
+    entrada.close();
     respuestas.send(_ErrorDelHilo('$error'));
     return;
   }
-  final entrada = ReceivePort();
-  respuestas.send(entrada.sendPort);
+  respuestas.send(const _Cargado());
   entrada.listen((mensaje) {
     switch (mensaje) {
       case _Pedido(:final id, :final texto, :final voz, :final velocidad):
