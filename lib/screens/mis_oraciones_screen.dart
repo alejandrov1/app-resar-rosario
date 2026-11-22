@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/rosario_tradicional.dart';
 import '../models/oracion.dart';
+import '../models/voz.dart';
 import '../services/biblioteca_service.dart';
+import '../services/escuchar_en_voz.dart';
+import '../services/preferences_service.dart';
+import '../services/rezo_con_voz.dart';
 import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
@@ -275,8 +281,61 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
   /// Hay una copia o un borrado en curso: un segundo toque no lo repite.
   bool _ocupado = false;
 
+  late final EscucharEnVoz _escucha;
+
+  /// El aviso "sin voz en español" está abierto: un segundo toque no abre otro.
+  bool _avisando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _escucha = EscucharEnVoz(
+      motor: context.read<ServiciosDispositivo>().voz,
+      preferencias: context.read<PreferencesService>(),
+    )..addListener(_alCambiarEscucha);
+  }
+
+  void _alCambiarEscucha() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    // La voz calla al salir de la pantalla.
+    _escucha
+      ..removeListener(_alCambiarEscucha)
+      ..dispose();
+    super.dispose();
+  }
+
+  Future<void> _escucharOracion(Oracion o) async {
+    if (_escucha.suena(o.id)) {
+      await _escucha.detener();
+      return;
+    }
+    if (_avisando) return;
+    final inicio = await _escucha.escucharConLaGuardada(o.texto, clave: o.id);
+    if (!mounted || inicio != InicioVoz.sinVozEnEspanol) return;
+    _avisando = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogo) => AlertDialog(
+          scrollable: true,
+          content: const Text(avisoSinVozEnEspanol),
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(dialogo), child: const EtiquetaBoton('Entendido')),
+          ],
+        ),
+      );
+    } finally {
+      _avisando = false;
+    }
+  }
+
   Future<void> _unaVez(Future<void> Function() accion) async {
     if (_ocupado) return;
+    unawaited(_escucha.detener());
     _ocupado = true;
     try {
       await accion();
@@ -338,6 +397,15 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
           AppTokens.espacioL + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _BotonEscuchar(
+              sonando: _escucha.suena(oracion.id),
+              preparando: _escucha.suena(oracion.id) && _escucha.estado == EstadoEscucha.preparando,
+              onPressed: () => _escucharOracion(oracion),
+            ),
+          ),
+          const SizedBox(height: AppTokens.espacioM),
           if (oracion.formato == FormatoOracion.letanias)
             LetaniasWidget(texto: oracion.texto, colores: context.secciones.iniciales)
           else
@@ -380,6 +448,28 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Escuchar" la oración con la voz guardada; mientras suena, "Detener".
+class _BotonEscuchar extends StatelessWidget {
+  const _BotonEscuchar({required this.sonando, required this.preparando, required this.onPressed});
+
+  final bool sonando;
+
+  /// La voz se está generando: gira un indicador en lugar del ícono.
+  final bool preparando;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: preparando
+          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : Icon(sonando ? Icons.stop : Icons.volume_up_outlined),
+      label: EtiquetaBoton(sonando ? 'Detener' : 'Escuchar'),
     );
   }
 }

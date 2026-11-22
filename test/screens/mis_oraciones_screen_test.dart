@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/rosario.dart';
+import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/leer_oracion_screen.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
 import 'package:app_resar_rosario/screens/oracion_form_screen.dart';
@@ -269,4 +270,79 @@ void main() {
       expect(find.text('Ave María', skipOffstage: false), findsOneWidget);
     });
   }
+
+  group('Escuchar una oración', () {
+    late MotorVozFalso motor;
+
+    setUp(() => motor = MotorVozFalso());
+
+    Future<void> abrirAveMaria(WidgetTester tester) async {
+      await tester.pumpWidget(envolver(
+        const MisOracionesScreen(),
+        preferencias: await preferenciasDePrueba({'pref_voz_velocidad': 'lenta'}),
+        biblioteca: biblioteca,
+        servicios: serviciosDePrueba(compartir: compartir, voz: motor),
+      ));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'ave maria');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ave María'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Escuchar va arriba del texto y lee la oración completa, frase por frase', (tester) async {
+      await abrirAveMaria(tester);
+      final texto = oracionesDeLaApp[idDeApp('avemaria')]!.texto;
+      expect(tester.getRect(find.text('Escuchar')).bottom, lessThanOrEqualTo(tester.getRect(find.text(texto)).top));
+      await tester.tap(find.text('Escuchar'));
+      await tester.pumpAndSettle();
+      expect(motor.velocidades.last, VelocidadVoz.lenta);
+      expect(motor.dichos, [texto.split('\n').first]);
+      expect(find.text('Detener'), findsOneWidget);
+      motor.terminar();
+      await tester.pumpAndSettle();
+      expect(motor.dichos, texto.split('\n'));
+      motor.terminar();
+      await tester.pumpAndSettle();
+      expect(find.text('Escuchar'), findsOneWidget);
+      expect(find.text('Detener'), findsNothing);
+    });
+
+    testWidgets('Detener calla la oración, y salir de la pantalla también', (tester) async {
+      await abrirAveMaria(tester);
+      await tester.tap(find.text('Escuchar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Detener'));
+      await tester.pumpAndSettle();
+      expect(motor.hablando, isFalse);
+      expect(find.text('Escuchar'), findsOneWidget);
+      await tester.tap(find.text('Escuchar'));
+      await tester.pumpAndSettle();
+      expect(motor.hablando, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(motor.hablando, isFalse);
+    });
+
+    testWidgets('sin voz en español lo explica y no dice nada', (tester) async {
+      motor.voces = const [];
+      await abrirAveMaria(tester);
+      await tester.tap(find.text('Escuchar'));
+      await tester.pumpAndSettle();
+      expect(find.text(avisoSinVozEnEspanol), findsOneWidget);
+      await tester.tap(find.text('Entendido'));
+      await tester.pumpAndSettle();
+      expect(motor.dichos, isEmpty);
+      expect(find.text('Escuchar'), findsOneWidget);
+    });
+
+    testWidgets('al crear mi versión la voz calla', (tester) async {
+      await abrirAveMaria(tester);
+      await tester.tap(find.text('Escuchar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear mi versión'));
+      await tester.pumpAndSettle();
+      expect(motor.hablando, isFalse);
+    });
+  });
 }
