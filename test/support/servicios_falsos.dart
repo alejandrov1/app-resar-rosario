@@ -82,6 +82,11 @@ class MotorVozFalso implements MotorVoz {
   int detenciones = 0;
   bool hablaSola = false;
 
+  /// Si es falso, la frase no "empieza a sonar" hasta que la prueba llama a [empezar] (como la voz natural mientras
+  /// se genera).
+  bool empiezaAlHablar = true;
+  void Function()? _alEmpezar;
+
   /// Si no es null, detener() calla la frase al momento pero no termina hasta que la prueba complete este Completer.
   Completer<void>? esperaAlDetener;
   Completer<ResultadoVoz>? _actual;
@@ -99,12 +104,27 @@ class MotorVozFalso implements MotorVoz {
   Future<void> fijarVelocidad(VelocidadVoz velocidad) async => velocidades.add(velocidad);
 
   @override
-  Future<ResultadoVoz> hablar(String texto) {
+  Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar}) {
     _cerrar(ResultadoVoz.detenida);
     dichos.add(texto);
-    if (hablaSola) return Future.value(ResultadoVoz.termino);
+    if (hablaSola) {
+      alEmpezar?.call();
+      return Future.value(ResultadoVoz.termino);
+    }
     final frase = _actual = Completer<ResultadoVoz>();
+    if (empiezaAlHablar) {
+      alEmpezar?.call();
+    } else {
+      _alEmpezar = alEmpezar;
+    }
     return frase.future;
+  }
+
+  /// La frase actual empieza a sonar (con [empiezaAlHablar] en falso).
+  void empezar() {
+    final aviso = _alEmpezar;
+    _alEmpezar = null;
+    aviso?.call();
   }
 
   @override
@@ -127,6 +147,7 @@ class MotorVozFalso implements MotorVoz {
   void _cerrar(ResultadoVoz resultado) {
     final frase = _actual;
     _actual = null;
+    _alEmpezar = null;
     if (frase != null && !frase.isCompleted) frase.complete(resultado);
   }
 }

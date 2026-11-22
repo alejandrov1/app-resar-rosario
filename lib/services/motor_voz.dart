@@ -19,8 +19,9 @@ abstract interface class MotorVoz {
 
   Future<void> fijarVelocidad(VelocidadVoz velocidad);
 
-  /// Dice [texto]. Termina cuando acaba de decirlo, cuando se llama a [detener] o cuando el motor falla.
-  Future<ResultadoVoz> hablar(String texto);
+  /// Dice [texto]. Termina cuando acaba de decirlo, cuando se llama a [detener] o cuando el motor falla. Llama a
+  /// [alEmpezar] cuando la frase empieza a sonar.
+  Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar});
 
   /// Calla lo que se está diciendo.
   Future<void> detener();
@@ -46,11 +47,19 @@ class MotorVozDelTelefono implements MotorVoz {
   /// El aviso "terminó" de una frase anterior puede llegar tarde: solo cuenta después de que empezó la actual.
   bool _empezo = false;
 
+  /// A quién avisar cuando la frase actual empiece a sonar.
+  void Function()? _alEmpezar;
+
   FlutterTts get _motor => _tts ??= _crear();
 
   // El aviso de "cancelado" no se escucha: es el eco de detener(), que ya terminó la frase.
   FlutterTts _crear() => FlutterTts()
-    ..setStartHandler(() => _empezo = true)
+    ..setStartHandler(() {
+      _empezo = true;
+      final aviso = _alEmpezar;
+      _alEmpezar = null;
+      aviso?.call();
+    })
     ..setCompletionHandler(() {
       if (_empezo) _completar(_pendiente, ResultadoVoz.termino);
     })
@@ -119,10 +128,11 @@ class MotorVozDelTelefono implements MotorVoz {
   }
 
   @override
-  Future<ResultadoVoz> hablar(String texto) async {
+  Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar}) async {
     _completar(_pendiente, ResultadoVoz.detenida);
     final frase = _pendiente = Completer<ResultadoVoz>();
     _empezo = false;
+    _alEmpezar = alEmpezar;
     // Si el teléfono nunca avisa el fin de la frase, no se espera para siempre: se da por fallida.
     final vigilante = Timer(_limiteDeFrase(texto), () {
       if (frase.isCompleted) return;

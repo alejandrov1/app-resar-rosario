@@ -164,5 +164,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getRect(find.text('Escuchar').at(1)).top, greaterThan(tester.getRect(find.text('Voz 1')).bottom));
     });
+
+    testWidgets('Escuchar cambia a Detener mientras suena y Detener la calla', (tester) async {
+      final d = await abrir(tester);
+      await tester.tap(find.text('Escuchar').at(1)); // la de "Voz 1"
+      await tester.pumpAndSettle();
+      expect(find.text('Detener'), findsOneWidget);
+      expect(find.text('Escuchar'), findsNWidgets(2));
+      expect(d.motor.hablando, isTrue);
+      await tester.tap(find.text('Detener'));
+      await tester.pumpAndSettle();
+      expect(d.motor.hablando, isFalse);
+      expect(find.text('Detener'), findsNothing);
+      expect(find.text('Escuchar'), findsNWidgets(3));
+    });
+
+    testWidgets('al terminar la muestra vuelve a decir Escuchar', (tester) async {
+      final d = await abrir(tester);
+      await tester.tap(find.text('Escuchar').first);
+      await tester.pumpAndSettle();
+      d.motor.terminar();
+      await tester.pumpAndSettle();
+      expect(find.text('Detener'), findsNothing);
+      expect(find.text('Escuchar'), findsNWidgets(3));
+    });
+
+    testWidgets('Escuchar en otra voz calla la anterior y suena la nueva', (tester) async {
+      final d = await abrir(tester);
+      await tester.tap(find.text('Escuchar').at(1)); // "Voz 1"
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Escuchar').at(1)); // ahora es la de "Femenina"
+      await tester.pumpAndSettle();
+      expect(d.motor.usadas.last, d.motor.voces[1]);
+      expect(find.text('Detener'), findsOneWidget);
+    });
+
+    testWidgets('mientras se prepara la voz gira un indicador en lugar del ícono', (tester) async {
+      final d = await abrir(tester);
+      d.motor.empiezaAlHablar = false;
+      await tester.tap(find.text('Escuchar').first);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Detener'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      d.motor.empezar();
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+    });
+
+    testWidgets('el lector de pantalla oye Detener y de qué voz es', (tester) async {
+      final semantica = tester.ensureSemantics();
+      try {
+        await abrir(tester);
+        tester.semantics.tap(find.semantics.byLabel('Escuchar Voz 1'));
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel('Detener Voz 1'), findsOneWidget);
+      } finally {
+        semantica.dispose();
+      }
+    });
+
+    testWidgets('la velocidad se elige en la tarjeta y Escuchar la usa', (tester) async {
+      final d = await abrir(tester);
+      await tester.scrollUntilVisible(find.text('Lenta'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lenta'));
+      await tester.pumpAndSettle();
+      expect(d.preferencias.velocidadVoz, VelocidadVoz.lenta);
+      await tester.scrollUntilVisible(find.text('La del teléfono'), -200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Escuchar').first);
+      await tester.pumpAndSettle();
+      expect(d.motor.velocidades.last, VelocidadVoz.lenta);
+    });
   });
 }

@@ -44,3 +44,6 @@ enum VelocidadVoz {
 /// El aviso cuando el teléfono no tiene ninguna voz en español, en el rezo y en Configuración.
 const String avisoSinVozEnEspanol =
     'Tu teléfono no tiene una voz en español. Puedes instalarla en los ajustes del teléfono, en «Texto a voz».';
+
+/// Lo que dice "Escuchar" con cada voz en Configuración.
+const String muestraDeVoz = 'Dios te salve, María, llena eres de gracia.';

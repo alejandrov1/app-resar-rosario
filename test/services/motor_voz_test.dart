@@ -51,6 +51,18 @@ void main() {
     expect(voces.map((v) => v.nombre), ['es-es-x-eea-local', 'es-us-x-esc-local']);
   });
 
+  test('avisa cuando la frase empieza a sonar', () async {
+    final motor = MotorVozDelTelefono();
+    var empezo = false;
+    final frase = motor.hablar('Amén.', alEmpezar: () => empezo = true);
+    await pumpEventQueue();
+    expect(empezo, isFalse);
+    await avisar('speak.onStart');
+    expect(empezo, isTrue);
+    await avisar('speak.onComplete');
+    expect(await frase, ResultadoVoz.termino);
+  });
+
   test('hablar termina cuando el teléfono avisa que acabó la frase', () async {
     final motor = MotorVozDelTelefono();
     final frase = motor.hablar('Amén.');
