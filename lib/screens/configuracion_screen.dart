@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/voces_naturales.dart';
+import '../services/descarga_voces.dart';
 import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
@@ -129,6 +131,7 @@ class ConfiguracionScreen extends StatelessWidget {
 
   Future<void> _confirmarRestablecer(BuildContext context, PreferencesService prefs) async {
     final mensajero = ScaffoldMessenger.of(context);
+    final descarga = context.read<DescargaVoces>();
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogo) => AlertDialog(
@@ -143,6 +146,8 @@ class ConfiguracionScreen extends StatelessWidget {
     );
     if (confirmado ?? false) {
       prefs.resetToDefaults();
+      // Con las voces naturales en el teléfono, la voz inicial es Mujer 1.
+      if (descarga.listas) prefs.elegirVoz(vozNaturalPorOmision);
       mensajero.showSnackBar(const SnackBar(content: Text('Configuración restablecida')));
     }
   }

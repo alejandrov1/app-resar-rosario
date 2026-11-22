@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/voces_naturales.dart';
 import '../logic/voces_telefono.dart';
 import '../models/voz.dart';
+import '../services/descarga_voces.dart';
 import '../services/escuchar_en_voz.dart';
 import '../services/motor_voz.dart';
 import '../services/preferences_service.dart';
@@ -18,8 +20,8 @@ const String _delTelefono = '';
 
 String _claveDe(({String nombre, String idioma}) voz) => '${voz.nombre}|${voz.idioma}';
 
-/// La voz para rezar: "La del teléfono" o una de las voces en español, cada una con "Escuchar" (que se puede
-/// detener), y la velocidad, la misma del rezo.
+/// La voz para rezar: las voces naturales (o su descarga), las del teléfono (plegadas si ya están las naturales),
+/// cada una con "Escuchar" que se puede detener, y la velocidad, la misma del rezo.
 class TarjetaVoz extends StatefulWidget {
   const TarjetaVoz({super.key});
 
@@ -29,15 +31,30 @@ class TarjetaVoz extends StatefulWidget {
 
 class _TarjetaVozState extends State<TarjetaVoz> {
   late final MotorVoz _motor;
+  late final DescargaVoces _descarga;
   late final EscucharEnVoz _escucha;
+  StreamSubscription<void>? _terminadas;
+  StreamSubscription<String>? _avisos;
+  late bool _listasAntes;
 
   /// `null` mientras se leen las voces.
   List<VozDisponible>? _voces;
+
+  /// Hay un diálogo abierto (descargar o borrar): un segundo toque no abre otro.
+  bool _ocupado = false;
 
   @override
   void initState() {
     super.initState();
     _motor = context.read<ServiciosDispositivo>().voz;
+    _descarga = context.read<DescargaVoces>();
+    _listasAntes = _descarga.listas;
+    _descarga.addListener(_alCambiarDescarga);
+    _terminadas = _descarga.terminadas.listen(
+      (_) => _mostrar('Listo. Ahora reza con la voz ${nombreDeVozNatural(vozNaturalPorOmision)}. '
+          'Toca otra voz para cambiarla.'),
+    );
+    _avisos = _motor.avisos.listen(_mostrar);
     _escucha = EscucharEnVoz(motor: _motor, preferencias: context.read<PreferencesService>())
       ..addListener(_alCambiarEscucha);
     unawaited(_cargar());
@@ -49,12 +66,28 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     setState(() => _voces = voces);
   }
 
+  /// Al quedar listas o al borrarse, la lista de voces cambia.
+  void _alCambiarDescarga() {
+    final listas = _descarga.listas;
+    if (listas == _listasAntes) return;
+    _listasAntes = listas;
+    unawaited(_cargar());
+  }
+
   void _alCambiarEscucha() {
     if (mounted) setState(() {});
   }
 
+  void _mostrar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
+  }
+
   @override
   void dispose() {
+    _descarga.removeListener(_alCambiarDescarga);
+    _terminadas?.cancel();
+    _avisos?.cancel();
     // Si "Escuchar" seguía hablando, calla al salir de Configuración.
     _escucha
       ..removeListener(_alCambiarEscucha)
@@ -71,6 +104,60 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     }
   }
 
+  Future<void> _descargar() async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      final total = megabytes(_descarga.bytesTotales);
+      final confirmado = await showDialog<bool>(
+        context: context,
+        builder: (dialogo) => AlertDialog(
+          scrollable: true,
+          title: const Text('Descargar voces naturales'),
+          content: Text(
+            'Se descargarán $total MB. Mejor con Wi-Fi, para no gastar tus datos. Después funcionan sin internet.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Descargar')),
+          ],
+        ),
+      );
+      if (!mounted || !(confirmado ?? false)) return;
+      unawaited(_descarga.descargar());
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  Future<void> _borrar() async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      final prefs = context.read<PreferencesService>();
+      final total = megabytes(_descarga.bytesTotales);
+      final confirmado = await showDialog<bool>(
+        context: context,
+        builder: (dialogo) => AlertDialog(
+          scrollable: true,
+          title: const Text('¿Borrar las voces naturales?'),
+          content: Text('Se liberarán $total MB. Podrás descargarlas otra vez.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Borrar')),
+          ],
+        ),
+      );
+      if (!mounted || !(confirmado ?? false)) return;
+      await _escucha.detener();
+      await _motor.soltar();
+      if (esVozNatural(prefs.voz)) prefs.elegirVoz(null);
+      await _descarga.borrar();
+    } finally {
+      _ocupado = false;
+    }
+  }
+
   Widget _opcion(VozDisponible? voz, String titulo, {String? subtitulo}) {
     final clave = voz == null ? _delTelefono : _claveDe(voz.clave);
     final suena = _escucha.suena(clave);
@@ -84,43 +171,160 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     );
   }
 
+  /// "La del teléfono" y las voces en español del teléfono; si no hay ninguna, el aviso.
+  List<Widget> _vocesDelTelefono(BuildContext context, List<VozDisponible> delTelefono) {
+    if (_voces != null && delTelefono.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.dentroDeTarjeta, vertical: AppTokens.espacioS),
+          child: Text(avisoSinVozEnEspanol, style: AppTheme.resumen(context)),
+        ),
+      ];
+    }
+    final nombres = nombresDeVoces(delTelefono);
+    return [
+      _opcion(null, 'La del teléfono'),
+      for (var i = 0; i < delTelefono.length; i++)
+        _opcion(delTelefono[i], nombres[i], subtitulo: regionDeVoz(delTelefono[i].idioma)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final prefs = context.watch<PreferencesService>();
+    final descarga = context.watch<DescargaVoces>();
     final voces = _voces;
-    if (voces != null && voces.isEmpty) {
-      return Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
-          child: Text(avisoSinVozEnEspanol, style: AppTheme.resumen(context)),
-        ),
-      );
-    }
     final lista = voces ?? const <VozDisponible>[];
-    final nombres = nombresDeVoces(lista);
+    final naturales = [for (final voz in lista) if (voz.natural) voz];
+    final delTelefono = [for (final voz in lista) if (!voz.natural) voz];
+    final conNaturales = descarga.listas && naturales.isNotEmpty;
     final guardada = prefs.voz;
     // Mientras se leen las voces se respeta lo guardado; una voz que ya no está marca la del teléfono.
     final marcada =
         guardada == null || (voces != null && !lista.any((v) => v.clave == guardada)) ? _delTelefono : _claveDe(guardada);
+    final nota = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Card(
       margin: EdgeInsets.zero,
+      child: RadioGroup<String>(
+        groupValue: marcada,
+        onChanged: (clave) => prefs.elegirVoz(lista.where((v) => _claveDe(v.clave) == clave).firstOrNull),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (conNaturales) ...[
+              const _Encabezado('Voces naturales'),
+              for (final voz in naturales) _opcion(voz, nombreDeVozNatural(voz)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTokens.dentroDeTarjeta,
+                  AppTokens.espacioS,
+                  AppTokens.dentroDeTarjeta,
+                  0,
+                ),
+                child: Text('Generadas por computadora.', style: nota),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioS),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _borrar,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const EtiquetaBoton('Borrar voces naturales'),
+                  ),
+                ),
+              ),
+              if (delTelefono.isNotEmpty)
+                ExpansionTile(
+                  title: Text('Ver voces del teléfono (${delTelefono.length + 1})'),
+                  initiallyExpanded: !esVozNatural(guardada),
+                  children: _vocesDelTelefono(context, delTelefono),
+                ),
+            ] else ...[
+              _BloqueDescarga(descarga: descarga, onDescargar: _descargar),
+              const _Encabezado('Voces del teléfono'),
+              ..._vocesDelTelefono(context, delTelefono),
+            ],
+            _Velocidad(prefs: prefs),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// El título de una sección de la tarjeta.
+class _Encabezado extends StatelessWidget {
+  const _Encabezado(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.dentroDeTarjeta,
+        AppTokens.dentroDeTarjeta,
+        AppTokens.dentroDeTarjeta,
+        AppTokens.espacioS,
+      ),
+      child: Semantics(header: true, child: Text(texto, style: AppTheme.tituloTarjeta(context))),
+    );
+  }
+}
+
+/// Antes de tener las voces naturales: qué son, cuánto pesan y el botón para bajarlas; mientras bajan, el progreso;
+/// si falla, por qué y "Reintentar".
+class _BloqueDescarga extends StatelessWidget {
+  const _BloqueDescarga({required this.descarga, required this.onDescargar});
+
+  final DescargaVoces descarga;
+  final VoidCallback onDescargar;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = megabytes(descarga.bytesTotales);
+    final error = descarga.error;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppTokens.dentroDeTarjeta, AppTokens.dentroDeTarjeta, AppTokens.dentroDeTarjeta, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RadioGroup<String>(
-            groupValue: marcada,
-            onChanged: (clave) => prefs.elegirVoz(lista.where((v) => _claveDe(v.clave) == clave).firstOrNull),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _opcion(null, 'La del teléfono'),
-                for (var i = 0; i < lista.length; i++)
-                  _opcion(lista[i], nombres[i], subtitulo: regionDeVoz(lista[i].idioma)),
-              ],
-            ),
+          Semantics(header: true, child: Text('Voces naturales', style: AppTheme.tituloTarjeta(context))),
+          const SizedBox(height: AppTokens.espacioS),
+          Text(
+            'Voces que suenan más naturales. Se descargan una sola vez: $total MB. Generadas por computadora.',
+            style: AppTheme.resumen(context),
           ),
-          _Velocidad(prefs: prefs),
+          const SizedBox(height: AppTokens.espacioM),
+          if (descarga.estado == EstadoDescarga.descargando) ...[
+            LinearProgressIndicator(
+              value: descarga.bytesTotales == 0 ? null : descarga.bytesListos / descarga.bytesTotales,
+            ),
+            const SizedBox(height: AppTokens.espacioS),
+            Text('Descargando: ${megabytes(descarga.bytesListos)} de $total MB'),
+            TextButton.icon(
+              onPressed: descarga.cancelar,
+              icon: const Icon(Icons.close),
+              label: const EtiquetaBoton('Cancelar descarga'),
+            ),
+          ] else if (descarga.estado == EstadoDescarga.error && error != null) ...[
+            Text(
+              mensajeDeErrorDeDescarga(error),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(height: AppTokens.espacioS),
+            FilledButton.tonalIcon(
+              onPressed: () => unawaited(descarga.descargar()),
+              icon: const Icon(Icons.refresh),
+              label: const EtiquetaBoton('Reintentar'),
+            ),
+          ] else
+            FilledButton.tonalIcon(
+              onPressed: onDescargar,
+              icon: const Icon(Icons.download_outlined),
+              label: const EtiquetaBoton('Descargar voces naturales'),
+            ),
         ],
       ),
     );

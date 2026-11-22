@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/app_harness.dart';
 import '../support/recorridos_app.dart';
 import '../support/servicios_falsos.dart';
+import '../support/voz_natural_falsa.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +138,8 @@ void main() {
     testWidgets('restablecer vuelve a la del teléfono y a la velocidad normal', (tester) async {
       final d = await abrir(tester, guardado: {'pref_voz': 'es-mx-x-voz1-local|es-MX', 'pref_voz_velocidad': 'rapida'});
       expect(marcada(tester), 'es-mx-x-voz1-local|es-MX');
+      // La tarjeta trae ahora el bloque de descarga: el botón queda más abajo y hay que desplazar hasta él.
+      await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200, scrollable: find.byType(Scrollable).first);
       await tocar(tester, find.text('Restablecer configuración'));
       await tester.tap(find.text('Restablecer'));
       await tester.pumpAndSettle();
@@ -237,6 +241,171 @@ void main() {
       await tester.tap(find.text('Escuchar').first);
       await tester.pumpAndSettle();
       expect(d.motor.velocidades.last, VelocidadVoz.lenta);
+    });
+  });
+
+  group('Voces naturales', () {
+    Future<({MotorVozFalso motor, PreferencesService preferencias, DescargaVocesFalsa descarga})> abrir(
+      WidgetTester tester, {
+      EstadoDescarga estado = EstadoDescarga.noDescargadas,
+      ErrorDescarga? error,
+      int bytesListos = 0,
+      Map<String, Object> guardado = const {},
+    }) async {
+      final descarga = DescargaVocesFalsa(estado: estado, error: error, bytesListos: bytesListos);
+      final motor = MotorVozFalso();
+      if (estado == EstadoDescarga.listas) motor.voces = [...vocesNaturales, ...motor.voces];
+      final preferencias = await preferenciasDePrueba(guardado);
+      await tester.pumpWidget(envolver(
+        const ConfiguracionScreen(),
+        preferencias: preferencias,
+        servicios: serviciosDePrueba(voz: motor, descargaVoces: descarga),
+      ));
+      await tester.pumpAndSettle();
+      return (motor: motor, preferencias: preferencias, descarga: descarga);
+    }
+
+    Future<void> verTexto(WidgetTester tester, String texto) async {
+      await tester.scrollUntilVisible(find.text(texto), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sin descargar ofrece la descarga con su peso y dice que son generadas', (tester) async {
+      await abrir(tester);
+      await verTexto(tester, 'Descargar voces naturales');
+      expect(
+        find.text('Voces que suenan más naturales. Se descargan una sola vez: 145 MB. Generadas por computadora.'),
+        findsOneWidget,
+      );
+      await verTexto(tester, 'La del teléfono');
+      expect(find.text('Voces del teléfono'), findsOneWidget);
+    });
+
+    testWidgets('Descargar pide confirmar y solo con Descargar empieza a bajar', (tester) async {
+      final d = await abrir(tester);
+      await verTexto(tester, 'Descargar voces naturales');
+      await tester.tap(find.text('Descargar voces naturales'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Se descargarán 145 MB. Mejor con Wi-Fi, para no gastar tus datos. Después funcionan sin internet.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(d.descarga.descargas, 0);
+      await tester.tap(find.text('Descargar voces naturales'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descargar'));
+      await tester.pump();
+      expect(d.descarga.descargas, 1);
+    });
+
+    testWidgets('mientras descarga muestra cuánto lleva y se puede cancelar', (tester) async {
+      final d = await abrir(tester, estado: EstadoDescarga.descargando, bytesListos: 54000000);
+      await verTexto(tester, 'Cancelar descarga');
+      expect(find.text('Descargando: 54 de 145 MB'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.tap(find.text('Cancelar descarga'));
+      await tester.pumpAndSettle();
+      expect(d.descarga.cancelaciones, 1);
+    });
+
+    testWidgets('si falla dice por qué y Reintentar vuelve a bajar', (tester) async {
+      final d = await abrir(tester, estado: EstadoDescarga.error, error: ErrorDescarga.sinEspacio);
+      await verTexto(tester, 'Reintentar');
+      expect(find.text('No hay espacio suficiente en el teléfono. Se necesitan 145 MB.'), findsOneWidget);
+      await tester.tap(find.text('Reintentar'));
+      await tester.pump();
+      expect(d.descarga.descargas, 1);
+    });
+
+    testWidgets('al terminar avisa que quedó Mujer 1 y muestra las voces naturales', (tester) async {
+      final d = await abrir(tester, estado: EstadoDescarga.descargando);
+      d.motor.voces = [...vocesNaturales, ...d.motor.voces];
+      d.descarga.terminar();
+      await tester.pumpAndSettle();
+      expect(find.text('Listo. Ahora reza con la voz Mujer 1. Toca otra voz para cambiarla.'), findsOneWidget);
+      await verTexto(tester, 'Mujer 1');
+      expect(find.text('Mujer 1'), findsOneWidget);
+    });
+
+    testWidgets('descargadas: las 10 en su sección, la nota discreta y las del teléfono plegadas', (tester) async {
+      await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'natural-mujer-1|es'});
+      for (final nombre in ['Mujer 1', 'Mujer 5', 'Hombre 1', 'Hombre 5']) {
+        await verTexto(tester, nombre);
+        expect(find.text(nombre), findsOneWidget);
+      }
+      await verTexto(tester, 'Generadas por computadora.');
+      expect(
+        tester.getSize(find.text('Generadas por computadora.')).height,
+        lessThan(tester.getSize(find.text('Hombre 5')).height),
+        reason: 'la nota va en letra más chica',
+      );
+      await verTexto(tester, 'Ver voces del teléfono (3)');
+      expect(find.text('La del teléfono'), findsNothing);
+      await tester.tap(find.text('Ver voces del teléfono (3)'));
+      await tester.pumpAndSettle();
+      await verTexto(tester, 'La del teléfono');
+      expect(find.text('La del teléfono'), findsOneWidget);
+    });
+
+    testWidgets('si la voz elegida es del teléfono, sus voces se ven abiertas', (tester) async {
+      await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'es-mx-x-voz1-local|es-MX'});
+      await verTexto(tester, 'Voz 1');
+      expect(find.text('Voz 1'), findsOneWidget);
+    });
+
+    testWidgets('elegir una voz natural la guarda y Escuchar dice la muestra con ella', (tester) async {
+      final d = await abrir(tester, estado: EstadoDescarga.listas);
+      await verTexto(tester, 'Hombre 2');
+      await tester.tap(find.text('Hombre 2'));
+      await tester.pumpAndSettle();
+      expect(d.preferencias.voz, (nombre: 'natural-hombre-2', idioma: 'es'));
+      final semantica = tester.ensureSemantics();
+      try {
+        tester.semantics.tap(find.semantics.byLabel('Escuchar Hombre 2'));
+        await tester.pumpAndSettle();
+        expect(d.motor.usadas.last, vocesNaturales[6]);
+        expect(d.motor.dichos.last, muestraDeVoz);
+      } finally {
+        semantica.dispose();
+      }
+    });
+
+    testWidgets('Borrar pide confirmar, borra y la voz pasa a la del teléfono', (tester) async {
+      final d = await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'natural-mujer-1|es'});
+      await verTexto(tester, 'Borrar voces naturales');
+      await tester.tap(find.text('Borrar voces naturales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Se liberarán 145 MB. Podrás descargarlas otra vez.'), findsOneWidget);
+      await tester.tap(find.text('Borrar'));
+      await tester.pumpAndSettle();
+      expect(d.descarga.borrados, 1);
+      expect(d.motor.soltadas, greaterThanOrEqualTo(1));
+      expect(d.preferencias.voz, isNull);
+    });
+
+    testWidgets('restablecer con las voces descargadas deja Mujer 1 y Normal', (tester) async {
+      final d = await abrir(
+        tester,
+        estado: EstadoDescarga.listas,
+        guardado: {'pref_voz': 'natural-hombre-3|es', 'pref_voz_velocidad': 'lenta'},
+      );
+      await verTexto(tester, 'Restablecer configuración');
+      await tocar(tester, find.text('Restablecer configuración'));
+      await tester.tap(find.text('Restablecer'));
+      await tester.pumpAndSettle();
+      expect(d.preferencias.voz, vozNaturalPorOmision.clave);
+      expect(d.preferencias.velocidadVoz, VelocidadVoz.normal);
+    });
+
+    testWidgets('un aviso del motor sale como mensaje', (tester) async {
+      final d = await abrir(tester);
+      d.motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
+      await tester.pump();
+      // El aviso llega en un cuadro y el mensaje se construye en el siguiente.
+      await tester.pump();
+      expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
   });
 }

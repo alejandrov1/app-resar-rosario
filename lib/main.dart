@@ -25,6 +25,10 @@ Future<void> main() async {
     final licencia = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Lora'], licencia);
   });
+  LicenseRegistry.addLicense(() async* {
+    final licencia = await rootBundle.loadString('assets/licencias/openrail-m-supertonic.txt');
+    yield LicenseEntryWithLineBreaks(const ['Supertonic 3 (voces naturales, Supertone)'], licencia);
+  });
   await configurarZonaHoraria();
 
   final preferencias = PreferencesService(await SharedPreferences.getInstance());

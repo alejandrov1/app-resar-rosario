@@ -282,6 +282,7 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
   bool _ocupado = false;
 
   late final EscucharEnVoz _escucha;
+  StreamSubscription<String>? _avisos;
 
   /// El aviso "sin voz en español" está abierto: un segundo toque no abre otro.
   bool _avisando = false;
@@ -293,6 +294,10 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
       motor: context.read<ServiciosDispositivo>().voz,
       preferencias: context.read<PreferencesService>(),
     )..addListener(_alCambiarEscucha);
+    _avisos = context.read<ServiciosDispositivo>().voz.avisos.listen((texto) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(persist: false, content: Text(texto)));
+    });
   }
 
   void _alCambiarEscucha() {
@@ -301,6 +306,7 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
 
   @override
   void dispose() {
+    _avisos?.cancel();
     // La voz calla al salir de la pantalla.
     _escucha
       ..removeListener(_alCambiarEscucha)
