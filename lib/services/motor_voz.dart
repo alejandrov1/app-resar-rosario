@@ -31,6 +31,13 @@ const double velocidadNormalDelPlugin = 0.5;
 
 /// El motor de voz del teléfono, con `flutter_tts`. Se prepara la primera vez que se usa, no al abrir la app.
 class MotorVozDelTelefono implements MotorVoz {
+  MotorVozDelTelefono({Duration Function(String texto)? limiteDeFrase})
+      : _limiteDeFrase = limiteDeFrase ?? _limitePorOmision;
+
+  /// Lo más que se espera el aviso de fin de una frase: 30 s más 150 ms por letra.
+  static Duration _limitePorOmision(String texto) => Duration(milliseconds: 30000 + 150 * texto.length);
+
+  final Duration Function(String texto) _limiteDeFrase;
   FlutterTts? _tts;
   Completer<ResultadoVoz>? _pendiente;
 
@@ -105,6 +112,13 @@ class MotorVozDelTelefono implements MotorVoz {
     _completar(_pendiente, ResultadoVoz.detenida);
     final frase = _pendiente = Completer<ResultadoVoz>();
     _empezo = false;
+    // Si el teléfono nunca avisa el fin de la frase, no se espera para siempre: se da por fallida.
+    final vigilante = Timer(_limiteDeFrase(texto), () {
+      if (frase.isCompleted) return;
+      debugPrint('La voz no avisó el fin de la frase.');
+      _completar(frase, ResultadoVoz.fallo);
+    });
+    unawaited(frase.future.whenComplete(vigilante.cancel));
     try {
       final aceptada = await _motor.speak(texto);
       if (aceptada != 1) _completar(frase, ResultadoVoz.fallo);

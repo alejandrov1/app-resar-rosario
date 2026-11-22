@@ -14,14 +14,17 @@ void main() {
   late List<MethodCall> llamadas;
   late Object? respuestaHablar;
   late Object? predeterminada;
+  late List<Object?> respuestasDeVoces;
 
   setUp(() {
     llamadas = [];
     respuestaHablar = 1;
+    respuestasDeVoces = [];
     predeterminada = {'name': 'en-us-x-sfg-local', 'locale': 'en-US', 'network_required': '0', 'features': ''};
     mensajero.setMockMethodCallHandler(canal, (llamada) async {
       llamadas.add(llamada);
       return switch (llamada.method) {
+        'getVoices' when respuestasDeVoces.isNotEmpty => respuestasDeVoces.removeAt(0),
         'getVoices' => [
             local,
             {'name': 'es-us-x-esd-network', 'locale': 'es-US', 'network_required': '1', 'features': ''},
@@ -127,5 +130,21 @@ void main() {
   test('detener sin haber hablado no prepara el motor de voz', () async {
     await MotorVozDelTelefono().detener();
     expect(llamadas, isEmpty);
+  });
+
+  test('si el teléfono no avisa el fin de la frase, termina como fallo', () async {
+    final motor = MotorVozDelTelefono(limiteDeFrase: (_) => const Duration(milliseconds: 20));
+    final frase = motor.hablar('Amén.');
+    expect(await frase, ResultadoVoz.fallo);
+  });
+
+  test('una frase que sí termina no se marca como fallo después', () async {
+    final motor = MotorVozDelTelefono(limiteDeFrase: (_) => const Duration(milliseconds: 20));
+    final frase = motor.hablar('Amén.');
+    await pumpEventQueue();
+    await avisar('speak.onStart');
+    await avisar('speak.onComplete');
+    expect(await frase, ResultadoVoz.termino);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 }
