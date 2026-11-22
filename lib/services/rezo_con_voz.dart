@@ -114,6 +114,7 @@ class RezoConVoz extends ChangeNotifier {
     if (_estado != EstadoVoz.rezando) return;
     _estado = EstadoVoz.enPausa;
     _turno++;
+    _preparandoVoz = false;
     notifyListeners();
     await _callar();
   }
@@ -130,9 +131,10 @@ class RezoConVoz extends ChangeNotifier {
     if (_estado == EstadoVoz.apagada) return;
     _estado = EstadoVoz.apagada;
     _turno++;
+    _preparandoVoz = false;
     notifyListeners();
+    // Detener la voz no suelta el modelo: se suelta al salir del rezo, de Configuración o de la pantalla de la oración.
     await _callar();
-    await _soltarModelo();
   }
 
   /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye desde
@@ -218,14 +220,15 @@ class RezoConVoz extends ChangeNotifier {
     final aviso = _temporizador(esperaAntesDePreparando, () {
       if (_vigente(turno)) _cambiarPreparando(true);
     });
+    // Una frase vieja (el motor natural no vuelve de hablar hasta terminar de generar) no apaga el aviso de la nueva.
     try {
       return await _motor.hablar(texto, alEmpezar: () {
         aviso.cancel();
-        _cambiarPreparando(false);
+        if (turno == _turno) _cambiarPreparando(false);
       });
     } finally {
       aviso.cancel();
-      _cambiarPreparando(false);
+      if (turno == _turno) _cambiarPreparando(false);
     }
   }
 
@@ -244,6 +247,7 @@ class RezoConVoz extends ChangeNotifier {
   Future<void> _terminar() async {
     _estado = EstadoVoz.apagada;
     _turno++;
+    _preparandoVoz = false;
     notifyListeners();
     await _pantalla.soltar();
     await _soltarModelo();
@@ -252,6 +256,7 @@ class RezoConVoz extends ChangeNotifier {
   Future<void> _fallar() async {
     _estado = EstadoVoz.apagada;
     _turno++;
+    _preparandoVoz = false;
     notifyListeners();
     _fallos.add(null);
     await _callar();
@@ -270,7 +275,13 @@ class RezoConVoz extends ChangeNotifier {
     // La persona cambió de paso: se corta lo que se decía; si no está en pausa, sigue desde el nuevo paso.
     _turno++;
     unawaited(_motor.detener());
-    if (_estado == EstadoVoz.rezando) unawaited(_rezar(_turno));
+    if (_estado == EstadoVoz.rezando) {
+      // El aviso sigue hasta que suene la frase nueva: si el motor aún genera la vieja, la nueva espera en silencio.
+      unawaited(_rezar(_turno));
+    } else if (_preparandoVoz) {
+      _preparandoVoz = false;
+      notifyListeners();
+    }
   }
 
   @override

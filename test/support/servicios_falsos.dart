@@ -99,6 +99,11 @@ class MotorVozFalso implements MotorVoz {
   Completer<void>? esperaAlDetener;
   Completer<ResultadoVoz>? _actual;
 
+  /// Si es verdadero, la frase que se corta (con [detener] o con otra frase) no termina: sigue pendiente hasta que la
+  /// prueba llama a [liberarViejas] (así espera el motor natural a que termine de generar).
+  bool sigueTrasDetener = false;
+  final List<Completer<ResultadoVoz>> _viejas = [];
+
   /// Si hay una frase sin terminar.
   bool get hablando => _actual != null;
 
@@ -113,7 +118,7 @@ class MotorVozFalso implements MotorVoz {
 
   @override
   Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar}) {
-    _cerrar(ResultadoVoz.detenida);
+    _cerrar(ResultadoVoz.detenida, retener: sigueTrasDetener);
     dichos.add(texto);
     if (hablaSola) {
       alEmpezar?.call();
@@ -138,7 +143,7 @@ class MotorVozFalso implements MotorVoz {
   @override
   Future<void> detener() async {
     detenciones++;
-    _cerrar(ResultadoVoz.detenida);
+    _cerrar(ResultadoVoz.detenida, retener: sigueTrasDetener);
     final espera = esperaAlDetener;
     if (espera != null) await espera.future;
   }
@@ -161,11 +166,25 @@ class MotorVozFalso implements MotorVoz {
   @override
   Stream<String> get avisos => avisosDePrueba.stream;
 
-  void _cerrar(ResultadoVoz resultado) {
+  /// Las frases cortadas que seguían pendientes (con [sigueTrasDetener]) terminan como detenidas.
+  void liberarViejas() {
+    final viejas = _viejas.toList();
+    _viejas.clear();
+    for (final frase in viejas) {
+      if (!frase.isCompleted) frase.complete(ResultadoVoz.detenida);
+    }
+  }
+
+  void _cerrar(ResultadoVoz resultado, {bool retener = false}) {
     final frase = _actual;
     _actual = null;
     _alEmpezar = null;
-    if (frase != null && !frase.isCompleted) frase.complete(resultado);
+    if (frase == null || frase.isCompleted) return;
+    if (retener) {
+      _viejas.add(frase);
+    } else {
+      frase.complete(resultado);
+    }
   }
 }
 

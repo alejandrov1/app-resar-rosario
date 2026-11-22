@@ -403,7 +403,50 @@ void main() {
     expect(voz.preparandoVoz, isFalse);
   });
 
-  test('detener y terminar sueltan el modelo; pausar no', () async {
+  RezoConVoz conTemporizadores(List<_TemporizadorFalso> temporizadores) {
+    voz.dispose();
+    return voz = crear(temporizador: (duracion, alVencer) {
+      final temporizador = _TemporizadorFalso(alVencer);
+      temporizadores.add(temporizador);
+      return temporizador;
+    });
+  }
+
+  test('saltar de paso mientras prepara la voz mantiene el aviso hasta que suena la frase nueva', () async {
+    final temporizadores = <_TemporizadorFalso>[];
+    conTemporizadores(temporizadores);
+    motor.empiezaAlHablar = false;
+    motor.sigueTrasDetener = true;
+    await voz.empezar();
+    await pumpEventQueue();
+    temporizadores.last.vencer();
+    expect(voz.preparandoVoz, isTrue);
+    sesion.siguiente(); // la persona toca Continuar
+    await pumpEventQueue();
+    motor.liberarViejas(); // la generación vieja termina: su limpieza no debe apagar el aviso
+    await pumpEventQueue();
+    expect(voz.preparandoVoz, isTrue, reason: 'la frase nueva sigue esperando su voz');
+    motor.empezar();
+    expect(voz.preparandoVoz, isFalse);
+  });
+
+  test('pausar mientras prepara la voz oculta el aviso al momento, aunque la generación siga', () async {
+    final temporizadores = <_TemporizadorFalso>[];
+    conTemporizadores(temporizadores);
+    motor.empiezaAlHablar = false;
+    motor.sigueTrasDetener = true;
+    await voz.empezar();
+    await pumpEventQueue();
+    temporizadores.last.vencer();
+    expect(voz.preparandoVoz, isTrue);
+    await voz.pausar();
+    expect(voz.preparandoVoz, isFalse);
+    motor.liberarViejas();
+    await pumpEventQueue();
+    expect(voz.preparandoVoz, isFalse);
+  });
+
+  test('detener no suelta el modelo; terminar, fallar y desechar sí', () async {
     await voz.empezar();
     await pumpEventQueue();
     await voz.pausar();
@@ -411,11 +454,25 @@ void main() {
     await voz.reanudar();
     await pumpEventQueue();
     await voz.detener();
-    expect(motor.soltadas, 1);
+    expect(motor.soltadas, 0, reason: 'detener la voz no suelta el modelo (spec §4)');
     motor.hablaSola = true;
     await voz.empezar();
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.apagada);
+    expect(motor.soltadas, 1, reason: 'al terminar el rosario se suelta');
+  });
+
+  test('si el motor falla, se suelta el modelo; al desechar con la voz activa también', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    motor.fallar();
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(motor.soltadas, 1);
+    await voz.empezar();
+    await pumpEventQueue();
+    voz.dispose();
     expect(motor.soltadas, 2);
+    voz = crear(); // el tearDown desecha otra vez
   });
 }
