@@ -89,6 +89,7 @@ class EscucharEnVoz extends ChangeNotifier {
     final fragmentos = fragmentosParaVoz(texto);
     for (var i = 0; i < fragmentos.length; i++) {
       if (!_vigente(turno)) return;
+      if (i + 1 < fragmentos.length) unawaited(_motor.preparar(fragmentos[i + 1]));
       final resultado = await _motor.hablar(fragmentos[i], alEmpezar: () {
         if (_vigente(turno)) _cambiar(EstadoEscucha.hablando);
       });
@@ -115,6 +116,8 @@ class EscucharEnVoz extends ChangeNotifier {
     _turno++;
     _ciclo.dispose();
     unawaited(_motor.detener());
+    // El modelo de las voces naturales ocupa memoria: se suelta al salir de la pantalla.
+    unawaited(_motor.soltar());
     super.dispose();
   }
 }

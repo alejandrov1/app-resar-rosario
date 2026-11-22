@@ -25,6 +25,15 @@ abstract interface class MotorVoz {
 
   /// Calla lo que se está diciendo.
   Future<void> detener();
+
+  /// Genera de antemano la voz de [texto], sin decirla, para que suene sin espera. El motor del teléfono no hace nada.
+  Future<void> preparar(String texto);
+
+  /// Suelta lo que el motor tenga cargado (el modelo de las voces naturales). Se vuelve a cargar solo al usarse.
+  Future<void> soltar();
+
+  /// Avisos para la persona, como "La voz natural no pudo arrancar. Se usa la voz del teléfono.".
+  Stream<String> get avisos;
 }
 
 /// En `flutter_tts`, 0.5 es la velocidad normal del motor (en Android el plugin la multiplica por 2).
@@ -161,4 +170,13 @@ class MotorVozDelTelefono implements MotorVoz {
       debugPrint('No se pudo detener la voz: $error');
     }
   }
+
+  @override
+  Future<void> preparar(String texto) async {}
+
+  @override
+  Future<void> soltar() async {}
+
+  @override
+  Stream<String> get avisos => const Stream.empty();
 }

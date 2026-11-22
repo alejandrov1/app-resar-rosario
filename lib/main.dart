@@ -12,6 +12,7 @@ import 'services/biblioteca_service.dart';
 import 'services/notification_service.dart';
 import 'services/notifications_gateway.dart';
 import 'services/preferences_service.dart';
+import 'services/servicios_dispositivo.dart';
 import 'services/zona_horaria.dart';
 import 'theme/barras_sistema.dart';
 
@@ -40,5 +41,13 @@ Future<void> main() async {
   final biblioteca = BibliotecaService(almacen: AlmacenArchivo(carpeta));
   await biblioteca.cargar(); // nunca lanza: si algo falla, la app sigue con lo protegido
 
-  runApp(SantoRosarioApp(preferencias: preferencias, notificaciones: notificaciones, biblioteca: biblioteca));
+  final servicios = ServiciosDispositivo.reales(preferencias: preferencias);
+  await servicios.descargaVoces.revisar(); // nunca lanza: si falta algo, quedan "no descargadas"
+
+  runApp(SantoRosarioApp(
+    preferencias: preferencias,
+    notificaciones: notificaciones,
+    biblioteca: biblioteca,
+    servicios: servicios,
+  ));
 }

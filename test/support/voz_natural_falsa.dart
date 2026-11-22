@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
+import 'package:app_resar_rosario/logic/wav.dart';
 import 'package:app_resar_rosario/services/descarga_voces.dart';
+import 'package:app_resar_rosario/services/generador_voz.dart';
+import 'package:app_resar_rosario/services/motor_voz.dart';
+import 'package:app_resar_rosario/services/reproductor_voz.dart';
 import 'package:flutter/foundation.dart';
 
 /// Un cliente que no usa la red: entrega [contenidos] en dos trozos por archivo.
@@ -124,5 +128,80 @@ class DescargaVocesFalsa extends ChangeNotifier implements DescargaVoces {
   void fallar(ErrorDescarga motivo) {
     error = motivo;
     estado = EstadoDescarga.error;
+  }
+}
+
+/// Un generador que no carga ningún modelo: entrega 0.1 s de silencio y anota lo que se le pide.
+class GeneradorVozFalso implements GeneradorVoz {
+  /// Cada petición como `texto|voz|velocidad`.
+  final List<String> generados = [];
+  int cargas = 0;
+  int sueltas = 0;
+  Object? errorAlCargar;
+  Object? errorAlGenerar;
+
+  /// Si no es null, cada generación espera a que la prueba lo complete.
+  Completer<void>? espera;
+
+  @override
+  Future<void> cargar(Directory carpeta) async {
+    cargas++;
+    final error = errorAlCargar;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<Uint8List> generar(String texto, {required int voz, required double velocidad}) async {
+    generados.add('$texto|$voz|$velocidad');
+    final pausa = espera;
+    if (pausa != null) await pausa.future;
+    final error = errorAlGenerar;
+    if (error != null) throw error;
+    return wavDesdeMuestras(Float32List(4410), 44100);
+  }
+
+  @override
+  Future<void> soltar() async => sueltas++;
+}
+
+/// Un reproductor que no suena: cada audio queda "sonando" hasta que la prueba llama a [terminar] o [fallar], o
+/// hasta [detener].
+class ReproductorVozFalso implements ReproductorVoz {
+  final List<Uint8List> tocados = [];
+  int detenciones = 0;
+  int sueltas = 0;
+  Completer<ResultadoVoz>? _actual;
+
+  bool get tocando => _actual != null;
+
+  @override
+  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar}) {
+    _cerrar(ResultadoVoz.detenida);
+    tocados.add(wav);
+    final frase = _actual = Completer<ResultadoVoz>();
+    alEmpezar?.call();
+    return frase.future;
+  }
+
+  @override
+  Future<void> detener() async {
+    detenciones++;
+    _cerrar(ResultadoVoz.detenida);
+  }
+
+  @override
+  Future<void> soltar() async {
+    sueltas++;
+    _cerrar(ResultadoVoz.detenida);
+  }
+
+  void terminar() => _cerrar(ResultadoVoz.termino);
+
+  void fallar() => _cerrar(ResultadoVoz.fallo);
+
+  void _cerrar(ResultadoVoz resultado) {
+    final frase = _actual;
+    _actual = null;
+    if (frase != null && !frase.isCompleted) frase.complete(resultado);
   }
 }

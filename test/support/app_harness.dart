@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/services/descarga_voces.dart';
 import 'package:app_resar_rosario/services/notification_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/services/rezo_con_voz.dart';
@@ -84,6 +85,7 @@ Widget envolver(
         value: biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria()),
       ),
       Provider<ServiciosDispositivo>.value(value: dispositivo),
+      ChangeNotifierProvider<DescargaVoces>.value(value: dispositivo.descargaVoces),
       ChangeNotifierProvider<RezoConVoz>(
         create: (_) => RezoConVoz(
           sesion: laSesion,

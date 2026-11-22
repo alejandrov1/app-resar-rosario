@@ -105,4 +105,20 @@ void main() {
     await pumpEventQueue();
     expect(motor.hablando, isFalse);
   });
+
+  test('prepara la frase siguiente mientras dice la actual', () async {
+    await escucha.escucharCon(null, 'Primera.\nSegunda.\nTercera.', clave: 'a');
+    await pumpEventQueue();
+    expect(motor.preparados, ['Segunda.']);
+    motor.terminar();
+    await pumpEventQueue();
+    expect(motor.preparados, ['Segunda.', 'Tercera.']);
+  });
+
+  test('al desecharse suelta el modelo', () async {
+    final otra = EscucharEnVoz(motor: motor, preferencias: preferencias);
+    otra.dispose();
+    await pumpEventQueue();
+    expect(motor.soltadas, 1);
+  });
 }

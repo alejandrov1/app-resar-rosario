@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+
+import 'motor_voz.dart';
+
+/// Toca la voz natural ya generada.
+abstract interface class ReproductorVoz {
+  /// Toca [wav]. Termina cuando acaba de sonar ([ResultadoVoz.termino]), cuando se llama a [detener] (`detenida`) o
+  /// si falla (`fallo`). Llama a [alEmpezar] cuando empieza a sonar.
+  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar});
+
+  Future<void> detener();
+
+  /// Suelta el reproductor del sistema. Se vuelve a crear al tocar.
+  Future<void> soltar();
+}
+
+/// [ReproductorVoz] con `audioplayers`.
+class ReproductorAudioplayers implements ReproductorVoz {
+  AudioPlayer? _reproductor;
+  StreamSubscription<void>? _fin;
+  Completer<ResultadoVoz>? _pendiente;
+
+  AudioPlayer _crear() {
+    final reproductor = AudioPlayer();
+    _fin = reproductor.onPlayerComplete.listen((_) => _completar(_pendiente, ResultadoVoz.termino));
+    return reproductor;
+  }
+
+  @override
+  Future<ResultadoVoz> tocar(Uint8List wav, {void Function()? alEmpezar}) async {
+    _completar(_pendiente, ResultadoVoz.detenida);
+    final frase = _pendiente = Completer<ResultadoVoz>();
+    try {
+      final reproductor = _reproductor ??= _crear();
+      await reproductor.setReleaseMode(ReleaseMode.stop);
+      await reproductor.play(BytesSource(wav));
+      if (identical(frase, _pendiente)) {
+        alEmpezar?.call();
+      } else {
+        // Se detuvo mientras arrancaba: que no suene.
+        await reproductor.stop();
+      }
+    } catch (error) {
+      debugPrint('No se pudo tocar la voz: $error');
+      _completar(frase, ResultadoVoz.fallo);
+    }
+    return frase.future;
+  }
+
+  @override
+  Future<void> detener() async {
+    _completar(_pendiente, ResultadoVoz.detenida);
+    try {
+      await _reproductor?.stop();
+    } catch (error) {
+      debugPrint('No se pudo detener la voz: $error');
+    }
+  }
+
+  @override
+  Future<void> soltar() async {
+    await detener();
+    await _fin?.cancel();
+    _fin = null;
+    final reproductor = _reproductor;
+    _reproductor = null;
+    await reproductor?.dispose();
+  }
+
+  void _completar(Completer<ResultadoVoz>? frase, ResultadoVoz resultado) {
+    if (frase == null || frase.isCompleted) return;
+    if (identical(frase, _pendiente)) _pendiente = null;
+    frase.complete(resultado);
+  }
+}

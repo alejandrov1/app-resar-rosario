@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/services/compartir_texto.dart';
+import 'package:app_resar_rosario/services/descarga_voces.dart';
 import 'package:app_resar_rosario/services/lector_texto.dart';
 import 'package:app_resar_rosario/services/motor_voz.dart';
 import 'package:app_resar_rosario/services/pantalla_encendida.dart';
 import 'package:app_resar_rosario/services/selector_imagen.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/services/texto_recibido.dart';
+
+import 'voz_natural_falsa.dart';
 
 class CompartirFalso implements CompartirTexto {
   final List<String> compartidos = [];
@@ -80,6 +83,11 @@ class MotorVozFalso implements MotorVoz {
   final List<VozDisponible?> usadas = [];
   final List<VelocidadVoz> velocidades = [];
   int detenciones = 0;
+  final List<String> preparados = [];
+  int soltadas = 0;
+
+  /// Lo que la prueba publica como aviso del motor.
+  final StreamController<String> avisosDePrueba = StreamController<String>.broadcast();
   bool hablaSola = false;
 
   /// Si es falso, la frase no "empieza a sonar" hasta que la prueba llama a [empezar] (como la voz natural mientras
@@ -144,6 +152,15 @@ class MotorVozFalso implements MotorVoz {
   /// El teléfono calla la frase sin que la app lo pida.
   void interrumpir() => _cerrar(ResultadoVoz.detenida);
 
+  @override
+  Future<void> preparar(String texto) async => preparados.add(texto);
+
+  @override
+  Future<void> soltar() async => soltadas++;
+
+  @override
+  Stream<String> get avisos => avisosDePrueba.stream;
+
   void _cerrar(ResultadoVoz resultado) {
     final frase = _actual;
     _actual = null;
@@ -169,6 +186,7 @@ ServiciosDispositivo serviciosDePrueba({
   TextoRecibidoFalso? textoRecibido,
   MotorVozFalso? voz,
   PantallaFalsa? pantalla,
+  DescargaVoces? descargaVoces,
 }) =>
     ServiciosDispositivo(
       compartir: compartir ?? CompartirFalso(),
@@ -177,4 +195,5 @@ ServiciosDispositivo serviciosDePrueba({
       textoRecibido: textoRecibido ?? TextoRecibidoFalso(),
       voz: voz ?? MotorVozFalso(),
       pantalla: pantalla ?? PantallaFalsa(),
+      descargaVoces: descargaVoces ?? DescargaVocesFalsa(),
     );
