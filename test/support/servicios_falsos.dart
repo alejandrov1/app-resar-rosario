@@ -81,6 +81,9 @@ class MotorVozFalso implements MotorVoz {
   final List<VelocidadVoz> velocidades = [];
   int detenciones = 0;
   bool hablaSola = false;
+
+  /// Si no es null, detener() calla la frase al momento pero no termina hasta que la prueba complete este Completer.
+  Completer<void>? esperaAlDetener;
   Completer<ResultadoVoz>? _actual;
 
   /// Si hay una frase sin terminar.
@@ -108,6 +111,8 @@ class MotorVozFalso implements MotorVoz {
   Future<void> detener() async {
     detenciones++;
     _cerrar(ResultadoVoz.detenida);
+    final espera = esperaAlDetener;
+    if (espera != null) await espera.future;
   }
 
   /// La frase actual termina completa.

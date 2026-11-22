@@ -294,4 +294,19 @@ void main() {
     expect(motor.dichos, [senal]);
     expect(voz.estado, EstadoVoz.enPausa);
   });
+
+  test('reanudar mientras la voz se calla deja la pantalla encendida', () async {
+    await voz.empezar();
+    await pumpEventQueue();
+    motor.esperaAlDetener = Completer<void>();
+    final pausa = voz.pausar();
+    await voz.reanudar();
+    await pumpEventQueue();
+    motor.esperaAlDetener!.complete();
+    motor.esperaAlDetener = null;
+    await pausa;
+    await pumpEventQueue();
+    expect(voz.estado, EstadoVoz.rezando);
+    expect(pantalla.encendida, isTrue);
+  });
 }

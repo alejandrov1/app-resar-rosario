@@ -154,7 +154,8 @@ class RezoConVoz extends ChangeNotifier {
 
   Future<void> _callar() async {
     await _motor.detener();
-    await _pantalla.soltar();
+    // Si mientras se callaba la persona volvió a empezar (Reanudar o la bocina), la pantalla sigue encendida.
+    if (_estado != EstadoVoz.rezando) await _pantalla.soltar();
   }
 
   bool _vigente(int turno) => !_desechado && turno == _turno && _estado == EstadoVoz.rezando && !_sesion.enInicio;
