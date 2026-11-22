@@ -63,14 +63,18 @@ void main() {
     expect(reproductor.tocados, hasLength(2));
   });
 
-  test('preparar genera sin decir; después, hablar usa lo preparado', () async {
+  test('preparar mientras suena una frase genera sin decir; después, hablar usa lo preparado', () async {
+    final primera = motor.hablar('Hola.');
+    await pumpEventQueue();
     await motor.preparar('Amén.');
-    expect(generador.generados, ['Amén.|0|1.0']);
-    expect(reproductor.tocados, isEmpty);
+    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0']);
+    expect(reproductor.tocados, hasLength(1));
+    reproductor.terminar();
+    await primera;
     unawaited(motor.hablar('Amén.'));
     await pumpEventQueue();
-    expect(generador.generados, hasLength(1));
-    expect(reproductor.tocados, hasLength(1));
+    expect(generador.generados, hasLength(2));
+    expect(reproductor.tocados, hasLength(2));
   });
 
   test('si hablar llega mientras se prepara lo mismo, espera esa generación sin repetirla', () async {
@@ -88,12 +92,14 @@ void main() {
   });
 
   test('otra voz u otra velocidad se generan de nuevo', () async {
+    unawaited(motor.hablar('Hola.'));
+    await pumpEventQueue(); // suena una frase: preparar genera al momento
     await motor.preparar('Amén.');
     await motor.fijarVelocidad(VelocidadVoz.rapida);
     await motor.preparar('Amén.');
     await motor.usarVoz(vocesNaturales[1]);
     await motor.preparar('Amén.');
-    expect(generador.generados, ['Amén.|0|1.0', 'Amén.|0|1.2', 'Amén.|1|1.2']);
+    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0', 'Amén.|0|1.2', 'Amén.|1|1.2']);
   });
 
   test('detener mientras se genera: no suena y la frase da detenida', () async {
@@ -145,5 +151,63 @@ void main() {
 
   test('no tiene avisos propios', () async {
     expect(await motor.avisos.isEmpty, isTrue);
+  });
+
+  test('preparar sin que suene nada espera: primero se genera la frase que se va a decir', () async {
+    generador.espera = Completer<void>();
+    await motor.preparar('Siguiente.');
+    expect(generador.generados, isEmpty);
+    final frase = motor.hablar('Actual.');
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0'], reason: 'la siguiente espera al audio de la actual');
+    generador.espera!.complete();
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0', 'Siguiente.|0|1.0']);
+    expect(reproductor.tocados, hasLength(1));
+    reproductor.terminar();
+    expect(await frase, ResultadoVoz.termino);
+  });
+
+  test('detener descarta la frase pendiente: nunca se genera', () async {
+    await motor.preparar('Siguiente.');
+    await motor.detener();
+    unawaited(motor.hablar('Actual.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0']);
+  });
+
+  test('si hablar pide lo pendiente, se genera una sola vez', () async {
+    await motor.preparar('Amén.');
+    unawaited(motor.hablar('Amén.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Amén.|0|1.0']);
+    expect(reproductor.tocados, hasLength(1));
+  });
+
+  test('soltar mientras carga el modelo lo suelta y la próxima frase lo carga otra vez', () async {
+    generador.esperaAlCargar = Completer<void>();
+    final frase = motor.hablar('Amén.');
+    await pumpEventQueue();
+    await motor.soltar();
+    expect(generador.sueltas, 1, reason: 'se pide soltar aunque la carga no haya terminado');
+    generador.esperaAlCargar!.complete();
+    expect(await frase, ResultadoVoz.detenida);
+    expect(generador.sueltas, 2, reason: 'el modelo que terminó de cargar después se descarta');
+    expect(reproductor.tocados, isEmpty);
+    generador.esperaAlCargar = null;
+    unawaited(motor.hablar('Amén.'));
+    await pumpEventQueue();
+    expect(generador.cargas, 2);
+    expect(reproductor.tocados, hasLength(1));
+  });
+
+  test('si el modelo falla al cargar después de detener, la frase da detenida y no lanza', () async {
+    generador.esperaAlCargar = Completer<void>();
+    generador.errorAlCargar = StateError('sin memoria');
+    final frase = motor.hablar('Amén.');
+    await pumpEventQueue();
+    await motor.detener();
+    generador.esperaAlCargar!.complete();
+    expect(await frase, ResultadoVoz.detenida);
   });
 }

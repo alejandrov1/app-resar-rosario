@@ -32,6 +32,10 @@ class GeneradorSupertonic implements GeneradorVoz {
   Future<void>? _cargando;
   SendPort? _envio;
   ReceivePort? _respuestas;
+  Isolate? _hilo;
+
+  /// El saludo del hilo (su puerto), mientras no llega.
+  Completer<SendPort>? _listo;
   final Map<int, Completer<Uint8List>> _pendientes = {};
   int _ultimoPedido = 0;
 
@@ -40,7 +44,8 @@ class GeneradorSupertonic implements GeneradorVoz {
 
   Future<void> _arrancar(Directory carpeta) async {
     final respuestas = _respuestas = ReceivePort();
-    final listo = Completer<SendPort>();
+    final listo = _listo = Completer<SendPort>();
+    listo.future.ignore(); // si se suelta a medio cargar, el error lo recibe quien espera abajo
     respuestas.listen((mensaje) {
       switch (mensaje) {
         case SendPort envio:
@@ -65,13 +70,20 @@ class GeneradorSupertonic implements GeneradorVoz {
       }
     });
     try {
-      await Isolate.spawn(
+      final hilo = await Isolate.spawn(
         _principal,
         _Arranque(respuestas.sendPort, carpeta.path, hilos),
         onError: respuestas.sendPort,
         onExit: respuestas.sendPort,
       );
+      if (!identical(_respuestas, respuestas)) {
+        // Se soltó mientras el hilo arrancaba: se mata para que no cargue el modelo.
+        hilo.kill(priority: Isolate.immediate);
+        throw StateError('Se soltó el modelo mientras cargaba.');
+      }
+      _hilo = hilo;
       _envio = await listo.future;
+      _hilo = null;
     } catch (_) {
       _cerrar();
       rethrow;
@@ -106,6 +118,14 @@ class GeneradorSupertonic implements GeneradorVoz {
   }
 
   void _cerrar() {
+    final listo = _listo;
+    if (listo != null && !listo.isCompleted) {
+      // Aún no saludaba: nadie le mandará soltar el modelo, así que se mata el hilo y se despierta a quien espera.
+      _hilo?.kill(priority: Isolate.immediate);
+      listo.completeError(StateError('Se soltó el modelo mientras cargaba.'));
+    }
+    _listo = null;
+    _hilo = null;
     _perder('Se soltó el modelo.');
     _respuestas?.close();
     _respuestas = null;

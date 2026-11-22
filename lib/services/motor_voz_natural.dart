@@ -56,6 +56,17 @@ class MotorVozNatural implements MotorVoz {
   /// Sube con cada frase y al detener: una frase vieja que termina de generarse ya no suena.
   int _turno = 0;
 
+  /// El turno de la frase que ya tiene su audio y suena; -1 si no suena ninguna.
+  int _turnoSonando = -1;
+
+  /// Sube con cada [soltar]: una carga o una generación vieja que termina después ya no deja nada cargado.
+  int _epoca = 0;
+
+  Future<void>? _cargando;
+
+  /// La frase que se prepara cuando nada suena: espera a que la que se va a decir tenga su audio. Solo la última.
+  String? _pendiente;
+
   @override
   Future<List<VozDisponible>> vocesEnEspanol() async => _descarga.listas ? vocesNaturales : const [];
 
@@ -70,6 +81,15 @@ class MotorVozNatural implements MotorVoz {
 
   @override
   Future<void> preparar(String texto) async {
+    if (_turnoSonando != _turno) {
+      // Nada suena todavía: lo que se va a decir se genera primero.
+      _pendiente = texto;
+      return;
+    }
+    await _generarSinDecir(texto);
+  }
+
+  Future<void> _generarSinDecir(String texto) async {
     try {
       await _audio(texto);
     } catch (error) {
@@ -81,37 +101,55 @@ class MotorVozNatural implements MotorVoz {
   @override
   Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar}) async {
     final turno = ++_turno;
+    if (_pendiente == texto) _pendiente = null;
     await _reproductor.detener();
     final Uint8List wav;
     try {
       wav = await _audio(texto).timeout(_limiteParaGenerar(texto));
     } on NoArrancoLaVozNatural {
+      // Si la persona detuvo o salió mientras cargaba el modelo, no se dice nada ni se avisa.
+      if (turno != _turno) return ResultadoVoz.detenida;
       rethrow;
     } catch (error) {
       debugPrint('No se pudo generar la voz: $error');
       return turno == _turno ? ResultadoVoz.fallo : ResultadoVoz.detenida;
     }
     if (turno != _turno) return ResultadoVoz.detenida;
-    return _reproductor.tocar(wav, alEmpezar: alEmpezar).timeout(duracionDeWav(wav) + margenAlSonar, onTimeout: () {
-      debugPrint('La voz no avisó que terminó de sonar.');
-      unawaited(_reproductor.detener());
-      return ResultadoVoz.fallo;
-    });
+    _turnoSonando = turno;
+    // Ya se tiene lo que suena: ahora sí se genera la frase que sigue.
+    final siguiente = _pendiente;
+    _pendiente = null;
+    if (siguiente != null) unawaited(_generarSinDecir(siguiente));
+    try {
+      return await _reproductor
+          .tocar(wav, alEmpezar: alEmpezar)
+          .timeout(duracionDeWav(wav) + margenAlSonar, onTimeout: () {
+        debugPrint('La voz no avisó que terminó de sonar.');
+        unawaited(_reproductor.detener());
+        return ResultadoVoz.fallo;
+      });
+    } finally {
+      if (_turnoSonando == turno) _turnoSonando = -1;
+    }
   }
 
   @override
   Future<void> detener() async {
     _turno++;
+    _pendiente = null;
     await _reproductor.detener();
   }
 
   @override
   Future<void> soltar() async {
     _turno++;
+    _epoca++;
+    _pendiente = null;
     _cache.vaciar();
     _enCurso.clear();
     await _reproductor.soltar();
-    if (!_cargado) return;
+    // Si el modelo todavía se está cargando, también se suelta: la carga que termine después se descarta.
+    if (!_cargado && _cargando == null) return;
     _cargado = false;
     await _generador.soltar();
   }
@@ -130,22 +168,35 @@ class MotorVozNatural implements MotorVoz {
   }
 
   Future<Uint8List> _generar(ClaveVoz clave) async {
+    final epoca = _epoca;
     await _cargar();
     final wav = await _generador.generar(clave.texto, voz: clave.voz, velocidad: clave.velocidad);
-    _cache.guardar(clave, wav);
+    if (epoca == _epoca) _cache.guardar(clave, wav);
     return wav;
   }
 
-  Future<void> _cargar() async {
-    if (_cargado) return;
+  Future<void> _cargar() {
+    if (_cargado) return Future.value();
+    return _cargando ??= _cargarModelo().whenComplete(() {
+      _cargando = null;
+    });
+  }
+
+  Future<void> _cargarModelo() async {
+    final epoca = _epoca;
     try {
       await _generador.cargar(await _descarga.carpeta());
-      _cargado = true;
     } catch (error) {
       debugPrint('La voz natural no arrancó: $error');
       // Si faltan archivos, vuelve el bloque de descarga.
       unawaited(_descarga.revisar());
       throw NoArrancoLaVozNatural('$error');
     }
+    if (epoca != _epoca) {
+      // Se soltó mientras cargaba: el modelo recién cargado no debe quedarse en memoria.
+      await _generador.soltar();
+      throw StateError('Se soltó el modelo mientras cargaba.');
+    }
+    _cargado = true;
   }
 }

@@ -143,9 +143,14 @@ class GeneradorVozFalso implements GeneradorVoz {
   /// Si no es null, cada generación espera a que la prueba lo complete.
   Completer<void>? espera;
 
+  /// Si no es null, cargar espera a que la prueba lo complete.
+  Completer<void>? esperaAlCargar;
+
   @override
   Future<void> cargar(Directory carpeta) async {
     cargas++;
+    final carga = esperaAlCargar;
+    if (carga != null) await carga.future;
     final error = errorAlCargar;
     if (error != null) throw error;
   }
