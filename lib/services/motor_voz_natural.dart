@@ -23,6 +23,9 @@ class NoArrancoLaVozNatural implements Exception {
   String toString() => 'NoArrancoLaVozNatural: $motivo';
 }
 
+/// La velocidad a la que siempre se genera: la elegida la aplica el reproductor, al instante y sin volver a generar.
+const double velocidadDeGeneracion = 1.0;
+
 /// Las 10 voces naturales: genera con [GeneradorVoz] (en su hilo aparte), guarda lo generado en [CacheVoz] y lo toca
 /// con [ReproductorVoz].
 class MotorVozNatural implements MotorVoz {
@@ -71,22 +74,12 @@ class MotorVozNatural implements MotorVoz {
 
   Future<void>? _cargando;
 
-  /// La frase que se prepara cuando nada suena: espera a que la que se va a decir tenga su audio. Solo la última.
-  String? _pendiente;
+  /// Los textos que se preparan cuando nada suena, en orden y sin repetir: esperan a que la primera frase de lo que se
+  /// va a decir tenga su audio.
+  final List<String> _pendientes = [];
 
   /// Sube al detener y al soltar: lo que se adelantaba deja de pedirse.
   int _corte = 0;
-
-  /// Las frases que faltan del texto que suena; al cambiar la velocidad se adelantan con la nueva.
-  List<String> _porDecir = const [];
-
-  /// La persona cambió la velocidad mientras sonaba la voz: hasta que se detenga, lo ya generado con otra velocidad
-  /// puede sonar mientras se genera lo de la nueva, para no dejar silencios. Con la voz callada (pausa, "Escuchar")
-  /// la velocidad nueva se respeta siempre.
-  bool _cambioAlSonar = false;
-
-  /// La voz habló y nadie la ha detenido; incluye el silencio entre oraciones.
-  bool _vozEnCurso = false;
 
   @override
   Future<List<VozDisponible>> vocesEnEspanol() async => _descarga.listas ? vocesNaturales : const [];
@@ -100,12 +93,8 @@ class MotorVozNatural implements MotorVoz {
 
   @override
   Future<void> fijarVelocidad(VelocidadVoz velocidad) async {
-    if (velocidad == _velocidad) return;
     _velocidad = velocidad;
-    if (!_vozEnCurso) return;
-    _cambioAlSonar = true;
-    // Lo que falta del texto que suena se adelanta con la velocidad nueva; mientras no esté, suena lo ya generado.
-    if (_porDecir.isNotEmpty) unawaited(_adelantar(_porDecir));
+    await _reproductor.fijarVelocidad(velocidad.factor);
   }
 
   @override
@@ -114,7 +103,7 @@ class MotorVozNatural implements MotorVoz {
     if (await _muestra(texto) != null) return;
     if (_turnoSonando != _turno) {
       // Nada suena todavía: lo que se va a decir se genera primero.
-      _pendiente = texto;
+      if (!_pendientes.contains(texto)) _pendientes.add(texto);
       return;
     }
     await _adelantar(frasesParaVozNatural(texto));
@@ -134,17 +123,19 @@ class MotorVozNatural implements MotorVoz {
   @override
   Future<ResultadoVoz> hablar(String texto, {void Function()? alEmpezar}) async {
     final turno = ++_turno;
-    if (_pendiente == texto) _pendiente = null;
+    _pendientes.remove(texto);
     await _reproductor.detener();
     final muestra = await _muestra(texto);
     if (turno != _turno) return ResultadoVoz.detenida;
-    if (muestra != null) return _tocar(muestra, tipo: 'audio/mpeg', duracion: duracionDeMp3(muestra), alEmpezar: alEmpezar);
+    if (muestra != null) {
+      return _tocar(muestra, tipo: 'audio/mpeg', duracion: duracionDeMp3(muestra), alEmpezar: alEmpezar);
+    }
     final frases = frasesParaVozNatural(texto);
     try {
       for (var i = 0; i < frases.length; i++) {
         final Uint8List wav;
         try {
-          wav = await _audioParaDecir(frases[i]).timeout(_limiteParaGenerar(frases[i]));
+          wav = await _audio(frases[i]).timeout(_limiteParaGenerar(frases[i]));
         } on NoArrancoLaVozNatural {
           // Si la persona detuvo o salió mientras cargaba el modelo, no se dice nada ni se avisa.
           if (turno != _turno) return ResultadoVoz.detenida;
@@ -155,13 +146,11 @@ class MotorVozNatural implements MotorVoz {
         }
         if (turno != _turno) return ResultadoVoz.detenida;
         _turnoSonando = turno;
-        _vozEnCurso = true;
-        _porDecir = frases.sublist(i + 1);
         if (i == 0) {
           // Ya se tiene lo que suena: se adelantan, en orden, las frases que faltan y luego lo preparado.
-          final siguiente = _pendiente;
-          _pendiente = null;
-          unawaited(_adelantar([..._porDecir, if (siguiente != null) ...frasesParaVozNatural(siguiente)]));
+          final preparados = [for (final texto in _pendientes) ...frasesParaVozNatural(texto)];
+          _pendientes.clear();
+          unawaited(_adelantar([...frases.skip(1), ...preparados]));
         }
         final resultado =
             await _tocar(wav, tipo: 'audio/wav', duracion: duracionDeWav(wav), alEmpezar: i == 0 ? alEmpezar : null);
@@ -170,19 +159,16 @@ class MotorVozNatural implements MotorVoz {
       }
       return ResultadoVoz.termino;
     } finally {
-      if (_turnoSonando == turno) {
-        _turnoSonando = -1;
-        _porDecir = const [];
-      }
+      if (_turnoSonando == turno) _turnoSonando = -1;
     }
   }
 
-  /// La muestra grabada de la voz y la velocidad de ahora, si [texto] es la de "Escuchar" y la hay.
+  /// La muestra grabada de la voz (en Normal), si [texto] es la de "Escuchar" y la hay.
   Future<Uint8List?> _muestra(String texto) async {
     final muestras = _muestras;
     if (muestras == null || texto != muestraDeVoz) return null;
     try {
-      return await muestras.leer(_vozElegida, _velocidad);
+      return await muestras.leer(_vozElegida);
     } catch (error) {
       debugPrint('No se pudo leer la muestra: $error');
       return null;
@@ -195,7 +181,10 @@ class MotorVozNatural implements MotorVoz {
     required Duration duracion,
     void Function()? alEmpezar,
   }) {
-    return _reproductor.tocar(audio, tipo: tipo, alEmpezar: alEmpezar).timeout(duracion + margenAlSonar, onTimeout: () {
+    // El reproductor aplica la velocidad: el audio dura lo que dura entre el factor.
+    final alVelocidad = Duration(microseconds: (duracion.inMicroseconds / _velocidad.factor).round());
+    final tocando = _reproductor.tocar(audio, tipo: tipo, alEmpezar: alEmpezar);
+    return tocando.timeout(alVelocidad + margenAlSonar, onTimeout: () {
       debugPrint('La voz no avisó que terminó de sonar.');
       unawaited(_reproductor.detener());
       return ResultadoVoz.fallo;
@@ -206,10 +195,7 @@ class MotorVozNatural implements MotorVoz {
   Future<void> detener() async {
     _turno++;
     _corte++;
-    _pendiente = null;
-    _porDecir = const [];
-    _cambioAlSonar = false;
-    _vozEnCurso = false;
+    _pendientes.clear();
     await _reproductor.detener();
   }
 
@@ -218,10 +204,7 @@ class MotorVozNatural implements MotorVoz {
     _turno++;
     _epoca++;
     _corte++;
-    _pendiente = null;
-    _porDecir = const [];
-    _cambioAlSonar = false;
-    _vozEnCurso = false;
+    _pendientes.clear();
     _cache.vaciar();
     _enCurso.clear();
     // Todo se deja listo antes del primer await: una frase que llegue ahora empieza una carga nueva, no se une a la
@@ -239,7 +222,7 @@ class MotorVozNatural implements MotorVoz {
   @override
   Stream<String> get avisos => const Stream.empty();
 
-  ClaveVoz _clave(String frase, VelocidadVoz velocidad) => (texto: frase, voz: _voz, velocidad: velocidad.factor);
+  ClaveVoz _clave(String frase) => (texto: frase, voz: _voz, velocidad: velocidadDeGeneracion);
 
   /// Genera [frases] en orden, una a la vez y sin decirlas, hasta que alguien detenga la voz o una falle: el hilo del
   /// modelo no se llena de pedidos que después no se usen.
@@ -250,45 +233,8 @@ class MotorVozNatural implements MotorVoz {
     }
   }
 
-  /// El audio de [frase] para decirlo ya: el de la velocidad de ahora si está. Si la persona cambió la velocidad
-  /// mientras sonaba la voz: el ya generado con otra velocidad, sin esperar (el de la nueva queda pedido); si ninguno
-  /// está, el primero que termine entre el de ahora y el que se estaba generando con otra velocidad.
-  Future<Uint8List> _audioParaDecir(String frase) {
-    final ahora = _cache.leer(_clave(frase, _velocidad));
-    if (ahora != null) return Future.value(ahora);
-    if (!_cambioAlSonar) return _audio(frase);
-    final otras = [for (final v in VelocidadVoz.values) if (v != _velocidad) _clave(frase, v)];
-    for (final clave in otras) {
-      final lista = _cache.leer(clave);
-      if (lista != null) {
-        unawaited(_generarSinDecir(frase));
-        return Future.value(lista);
-      }
-    }
-    final enCurso = [for (final clave in otras) ?_enCurso[clave]];
-    final nueva = _audio(frase);
-    return enCurso.isEmpty ? nueva : _elPrimeroListo([nueva, ...enCurso]);
-  }
-
-  /// El primero de [audios] que llegue bien; si todos fallan, el error del último.
-  static Future<Uint8List> _elPrimeroListo(List<Future<Uint8List>> audios) {
-    final listo = Completer<Uint8List>();
-    var faltan = audios.length;
-    for (final audio in audios) {
-      audio.then(
-        (wav) {
-          if (!listo.isCompleted) listo.complete(wav);
-        },
-        onError: (Object error, StackTrace pila) {
-          if (--faltan == 0 && !listo.isCompleted) listo.completeError(error, pila);
-        },
-      );
-    }
-    return listo.future;
-  }
-
   Future<Uint8List> _audio(String texto) {
-    final clave = _clave(texto, _velocidad);
+    final clave = _clave(texto);
     final guardado = _cache.leer(clave);
     if (guardado != null) return Future.value(guardado);
     return _enCurso[clave] ??= _generar(clave).whenComplete(() {

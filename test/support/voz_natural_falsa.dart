@@ -182,12 +182,12 @@ class MuestrasVozFalsas implements MuestrasVoz {
   /// Si es true, ninguna voz tiene muestra.
   bool sinMuestra = false;
 
-  /// Cada petición como `voz|velocidad`.
+  /// El nombre de la voz de cada petición.
   final List<String> pedidas = [];
 
   @override
-  Future<Uint8List?> leer(VozDisponible voz, VelocidadVoz velocidad) async {
-    pedidas.add('${voz.nombre}|${velocidad.name}');
+  Future<Uint8List?> leer(VozDisponible voz) async {
+    pedidas.add(voz.nombre);
     return sinMuestra ? null : bytes;
   }
 }
@@ -199,6 +199,9 @@ class ReproductorVozFalso implements ReproductorVoz {
 
   /// El tipo de cada audio de [tocados], en el mismo orden.
   final List<String> tipos = [];
+
+  /// Cada factor de velocidad que se le pidió, en orden.
+  final List<double> velocidades = [];
   int detenciones = 0;
   int sueltas = 0;
   Completer<ResultadoVoz>? _actual;
@@ -214,6 +217,9 @@ class ReproductorVozFalso implements ReproductorVoz {
     alEmpezar?.call();
     return frase.future;
   }
+
+  @override
+  Future<void> fijarVelocidad(double factor) async => velocidades.add(factor);
 
   @override
   Future<void> detener() async {

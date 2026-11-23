@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:app_resar_rosario/logic/wav.dart';
@@ -21,5 +22,36 @@ void main() {
   test('sabe cuánto dura', () {
     expect(duracionDeWav(wavDesdeMuestras(Float32List(44100), 44100)), const Duration(seconds: 1));
     expect(duracionDeWav(wavDesdeMuestras(Float32List(4410), 44100)), const Duration(milliseconds: 100));
+  });
+
+  group('recortarSilencio', () {
+    const frecuencia = 44100;
+
+    Float32List senal(double silencioAntes, double tono, double silencioDespues) {
+      final antes = (frecuencia * silencioAntes).round();
+      final medio = (frecuencia * tono).round();
+      final despues = (frecuencia * silencioDespues).round();
+      final muestras = Float32List(antes + medio + despues);
+      for (var i = 0; i < medio; i++) {
+        muestras[antes + i] = 0.5 * math.sin(2 * math.pi * 440 * i / frecuencia);
+      }
+      return muestras;
+    }
+
+    test('deja 0.08 s al inicio y 0.20 s al final alrededor de la voz', () {
+      final recortada = recortarSilencio(senal(0.5, 0.3, 0.6), frecuencia);
+      final segundos = recortada.length / frecuencia;
+      expect(segundos, closeTo(0.08 + 0.3 + 0.20, 0.01));
+    });
+
+    test('una señal toda en silencio queda igual', () {
+      final silencio = Float32List(frecuencia);
+      expect(recortarSilencio(silencio, frecuencia), hasLength(frecuencia));
+    });
+
+    test('una señal sin silencio en los extremos queda igual', () {
+      final tono = senal(0, 0.5, 0);
+      expect(recortarSilencio(tono, frecuencia), hasLength(tono.length));
+    });
   });
 }

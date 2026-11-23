@@ -264,7 +264,7 @@ void _principal(_Arranque arranque) {
             ),
           );
           if (audio.samples.isEmpty) throw StateError('El modelo no generó voz.');
-          final wav = wavDesdeMuestras(audio.samples, audio.sampleRate);
+          final wav = wavDesdeMuestras(recortarSilencio(audio.samples, audio.sampleRate), audio.sampleRate);
           respuestas.send(_Respuesta(id, TransferableTypedData.fromList([wav]), null));
         } catch (error) {
           respuestas.send(_Respuesta(id, null, '$error'));

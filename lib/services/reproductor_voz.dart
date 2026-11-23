@@ -11,6 +11,10 @@ abstract interface class ReproductorVoz {
   /// llama a [detener] (`detenida`) o si falla (`fallo`). Llama a [alEmpezar] cuando empieza a sonar.
   Future<ResultadoVoz> tocar(Uint8List audio, {String tipo = 'audio/wav', void Function()? alEmpezar});
 
+  /// Cambia la velocidad con que suena el audio ([factor] 1.0 es normal): se oye al instante y vale para los audios
+  /// que se toquen después.
+  Future<void> fijarVelocidad(double factor);
+
   Future<void> detener();
 
   /// Suelta el reproductor del sistema. Se vuelve a crear al tocar.
@@ -22,6 +26,9 @@ class ReproductorAudioplayers implements ReproductorVoz {
   AudioPlayer? _reproductor;
   StreamSubscription<void>? _fin;
   Completer<ResultadoVoz>? _pendiente;
+
+  /// La velocidad de ahora: se aplica a cada reproductor nuevo antes de tocar.
+  double _factor = 1.0;
 
   AudioPlayer _crear() {
     final reproductor = AudioPlayer();
@@ -36,6 +43,7 @@ class ReproductorAudioplayers implements ReproductorVoz {
     try {
       final reproductor = _reproductor ??= _crear();
       await reproductor.setReleaseMode(ReleaseMode.stop);
+      await reproductor.setPlaybackRate(_factor);
       await reproductor.play(BytesSource(audio, mimeType: tipo));
       if (identical(frase, _pendiente)) {
         alEmpezar?.call();
@@ -48,6 +56,16 @@ class ReproductorAudioplayers implements ReproductorVoz {
       _completar(frase, ResultadoVoz.fallo);
     }
     return frase.future;
+  }
+
+  @override
+  Future<void> fijarVelocidad(double factor) async {
+    _factor = factor;
+    try {
+      await _reproductor?.setPlaybackRate(factor);
+    } catch (error) {
+      debugPrint('No se pudo cambiar la velocidad de la voz: $error');
+    }
   }
 
   @override

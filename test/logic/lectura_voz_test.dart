@@ -148,7 +148,7 @@ void main() {
   });
 
   group('frases de la voz natural', () {
-    test('corta en cada fin de frase y en el punto y coma', () {
+    test('el Ave María, primera línea, pasa de 120 letras y se corta en su único punto y coma', () {
       expect(
         frasesParaVozNatural('Dios te salve, María, llena eres de gracia; el Señor es contigo, bendita Tú eres entre '
             'todas las mujeres y bendito es el fruto de tu vientre, Jesús.'),
@@ -157,6 +157,27 @@ void main() {
           'el Señor es contigo, bendita Tú eres entre todas las mujeres y bendito es el fruto de tu vientre, Jesús.',
         ],
       );
+    });
+
+    test('ya no corta en punto y coma ni en dos puntos: solo después de . ! ? o …', () {
+      expect(
+        frasesParaVozNatural('Primera parte de la frase; segunda parte: tercera parte. Esta es otra frase completa.'),
+        ['Primera parte de la frase; segunda parte: tercera parte.', 'Esta es otra frase completa.'],
+      );
+    });
+
+    test('el Padre Nuestro, primera línea, queda en 2 frases y corta en el último punto y coma antes del límite', () {
+      final linea = oracionesPorMisterio[1].text.split('\n').first;
+      expect(frasesParaVozNatural(linea), [
+        'Padre nuestro, que estás en el cielo, santificado sea tu Nombre; venga a nosotros tu reino;',
+        'hágase tu voluntad en la tierra como en el cielo.',
+      ]);
+    });
+
+    test('una frase larga se corta en dos puntos antes que en una coma', () {
+      final frases = frasesParaVozNatural('Esto dice la primera parte, con una coma antes de los dos puntos: y sigue '
+          'la segunda parte de la frase, con otra coma más, hasta pasar el límite de letras.');
+      expect(frases.first, endsWith(':'));
     });
 
     test('una frase de menos de 20 letras va con la anterior: "Amén." cierra la frase', () {

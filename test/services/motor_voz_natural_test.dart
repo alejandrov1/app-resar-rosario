@@ -43,14 +43,14 @@ void main() {
     expect(await motor.vocesEnEspanol(), isEmpty);
   });
 
-  test('dice una frase: la genera con la voz y la velocidad elegidas, la toca y termina', () async {
+  test('dice una frase: la genera con la voz elegida y siempre en Normal, la toca y termina', () async {
     await motor.usarVoz(vocesNaturales[6]); // Hombre 2
     await motor.fijarVelocidad(VelocidadVoz.lenta);
     var empezo = false;
     final frase = motor.hablar('Amén.', alEmpezar: () => empezo = true);
     await pumpEventQueue();
     expect(generador.cargas, 1);
-    expect(generador.generados, ['Amén.|6|0.7']);
+    expect(generador.generados, ['Amén.|6|1.0'], reason: 'Lenta no cambia lo que se genera');
     expect(reproductor.tocados, hasLength(1));
     expect(empezo, isTrue);
     reproductor.terminar();
@@ -99,7 +99,7 @@ void main() {
     expect(await frase, ResultadoVoz.termino);
   });
 
-  test('otra voz u otra velocidad se generan de nuevo', () async {
+  test('otra voz se genera de nuevo; otra velocidad no', () async {
     unawaited(motor.hablar('Hola.'));
     await pumpEventQueue(); // suena una frase: preparar genera al momento
     await motor.preparar('Amén.');
@@ -107,7 +107,7 @@ void main() {
     await motor.preparar('Amén.');
     await motor.usarVoz(vocesNaturales[1]);
     await motor.preparar('Amén.');
-    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0', 'Amén.|0|1.25', 'Amén.|1|1.25']);
+    expect(generador.generados, ['Hola.|0|1.0', 'Amén.|0|1.0', 'Amén.|1|1.0']);
   });
 
   test('detener mientras se genera: no suena y la frase da detenida', () async {
@@ -255,13 +255,14 @@ void main() {
       motor = crear(muestras: muestras);
     });
 
-    test('la muestra de Escuchar suena con la voz y la velocidad, sin cargar el modelo ni generar', () async {
+    test('la muestra de Escuchar es la de Normal y el reproductor aplica la velocidad, sin cargar el modelo', () async {
       await motor.usarVoz(vocesNaturales[1]); // Mujer 2
       await motor.fijarVelocidad(VelocidadVoz.lenta);
       var empezo = false;
       final frase = motor.hablar(muestraDeVoz, alEmpezar: () => empezo = true);
       await pumpEventQueue();
-      expect(muestras.pedidas, ['natural-mujer-2|lenta']);
+      expect(muestras.pedidas, ['natural-mujer-2']);
+      expect(reproductor.velocidades, [0.7]);
       expect(reproductor.tocados, [muestras.bytes]);
       expect(reproductor.tipos, ['audio/mpeg']);
       expect(empezo, isTrue);
@@ -370,84 +371,89 @@ void main() {
     expect(generador.generados, ['$p1|0|1.0', '$p2|0|1.0']);
   });
 
-  test('al cambiar la velocidad, si la frase con la nueva no está lista suena la ya generada, sin esperar', () async {
-    unawaited(motor.hablar(dos));
-    await pumpEventQueue();
-    expect(generador.generados, ['$p1|0|1.0', '$p2|0|1.0']);
-    generador.espera = Completer<void>();
-    await motor.fijarVelocidad(VelocidadVoz.rapida);
-    await pumpEventQueue();
-    expect(generador.generados.last, '$p2|0|1.25', reason: 'lo que falta se adelanta con la velocidad nueva');
-    reproductor.terminar();
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(2), reason: 'suena la de 1.0 sin esperar la de 1.25');
-  });
-
-  test('al cambiar la velocidad, si ninguna está lista suena la que termine primero', () async {
-    final primera = generador.espera = Completer<void>();
-    unawaited(motor.hablar(dos));
-    await pumpEventQueue();
-    final vieja = generador.espera = Completer<void>();
-    primera.complete();
-    await pumpEventQueue(); // suena la primera; la segunda se genera a 1.0 (espera a "vieja")
-    generador.espera = Completer<void>(); // la de 1.25 no termina
-    await motor.fijarVelocidad(VelocidadVoz.rapida);
-    await pumpEventQueue();
-    reproductor.terminar();
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(1));
-    vieja.complete();
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(2));
-  });
-
   test('cambiar la velocidad sin nada sonando no genera nada', () async {
     await motor.fijarVelocidad(VelocidadVoz.lenta);
     await pumpEventQueue();
     expect(generador.generados, isEmpty);
   });
 
-  test('con la voz detenida, la velocidad nueva se respeta aunque haya lo de otra ya generado', () async {
-    final primera = motor.hablar('Amén.');
-    await pumpEventQueue();
-    reproductor.terminar();
-    await primera;
-    await motor.detener();
-    await motor.fijarVelocidad(VelocidadVoz.rapida);
-    final espera = generador.espera = Completer<void>();
-    unawaited(motor.hablar('Amén.'));
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(1), reason: 'no suena la de 1.0: espera la de 1.25');
-    espera.complete();
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(2));
-    expect(generador.generados.last, 'Amén.|0|1.25');
-  });
-
-  test('detener olvida el cambio de velocidad: lo siguiente usa solo la nueva', () async {
-    unawaited(motor.hablar(dos));
-    await pumpEventQueue();
-    await motor.fijarVelocidad(VelocidadVoz.rapida);
-    await motor.detener();
-    final espera = generador.espera = Completer<void>();
-    unawaited(motor.hablar(dos));
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(1), reason: 'la primera frase a 1.0 no suena: espera la de 1.25');
-    espera.complete();
-    await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(2));
-  });
-
-  test('cambiar la velocidad entre dos textos, sin detener, suena lo ya generado sin esperar', () async {
+  test('con Lenta y con Rápida se genera siempre a 1.0', () async {
+    await motor.fijarVelocidad(VelocidadVoz.lenta);
     final primera = motor.hablar('Amén.');
     await pumpEventQueue();
     reproductor.terminar();
     await primera;
     await motor.fijarVelocidad(VelocidadVoz.rapida);
-    generador.espera = Completer<void>();
+    unawaited(motor.hablar('Gloria.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Amén.|0|1.0', 'Gloria.|0|1.0']);
+    expect(generador.generados.every((g) => g.endsWith('|1.0')), isTrue);
+  });
+
+  test('fijarVelocidad llega al reproductor al momento, también a media frase, sin generar nada nuevo', () async {
+    unawaited(motor.hablar(dos));
+    await pumpEventQueue();
+    expect(reproductor.tocados, hasLength(1));
+    final generadas = generador.generados.length;
+    await motor.fijarVelocidad(VelocidadVoz.rapida);
+    expect(reproductor.velocidades, [1.25]);
+    await pumpEventQueue();
+    expect(generador.generados, hasLength(generadas));
+    expect(reproductor.tocados, hasLength(1), reason: 'la frase que suena sigue siendo la misma');
+  });
+
+  test('cambiar de velocidad y volver a decir lo mismo no genera otra vez', () async {
+    final primera = motor.hablar('Amén.');
+    await pumpEventQueue();
+    reproductor.terminar();
+    await primera;
+    await motor.fijarVelocidad(VelocidadVoz.rapida);
     unawaited(motor.hablar('Amén.'));
     await pumpEventQueue();
-    expect(reproductor.tocados, hasLength(2), reason: 'suena la de 1.0 sin esperar la de 1.25');
+    expect(generador.generados, ['Amén.|0|1.0']);
+    expect(reproductor.tocados, hasLength(2));
+  });
+
+  test('el aviso de fin espera la duración real dividida entre el factor de velocidad', () async {
+    // 0.1 s de audio a 0.7 son ~143 ms: con margen cero y sin aviso de fin, se da por fallida pasado ese tiempo.
+    motor = crear(margenAlSonar: Duration.zero);
+    await motor.fijarVelocidad(VelocidadVoz.lenta);
+    final inicio = DateTime.now();
+    expect(await motor.hablar('Amén.'), ResultadoVoz.fallo);
+    expect(DateTime.now().difference(inicio), greaterThan(const Duration(milliseconds: 120)));
+  });
+
+  test('dos preparar sin que suene nada se generan los dos, en orden, después de la primera frase de lo que se dice',
+      () async {
+    final espera = generador.espera = Completer<void>();
+    await motor.preparar('Uno que sigue.');
+    await motor.preparar('Dos que sigue.');
+    await motor.preparar('Uno que sigue.'); // repetido: no se agrega otra vez
+    expect(generador.generados, isEmpty);
+    unawaited(motor.hablar('Actual.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0']);
+    generador.espera = null;
+    espera.complete();
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0', 'Uno que sigue.|0|1.0', 'Dos que sigue.|0|1.0']);
+  });
+
+  test('hablar un texto preparado lo quita de los preparados', () async {
+    await motor.preparar('Uno que sigue.');
+    await motor.preparar('Dos que sigue.');
+    unawaited(motor.hablar('Uno que sigue.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Uno que sigue.|0|1.0', 'Dos que sigue.|0|1.0']);
+  });
+
+  test('detener olvida todos los preparados', () async {
+    await motor.preparar('Uno que sigue.');
+    await motor.preparar('Dos que sigue.');
+    await motor.detener();
+    unawaited(motor.hablar('Actual.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0']);
   });
 
   test('si falla la segunda frase, el texto da fallo', () async {

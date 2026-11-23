@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// Muestras entre -1 y 1 como un WAV mono de 16 bits (encabezado de 44 bytes).
@@ -27,6 +28,30 @@ Uint8List wavDesdeMuestras(Float32List muestras, int frecuencia) {
     wav.setInt16(44 + i * 2, (muestras[i].clamp(-1.0, 1.0) * 32767).round(), Endian.little);
   }
   return wav.buffer.asUint8List();
+}
+
+/// Quita el silencio de los extremos y deja [margenInicio] y [margenFin] segundos: el modelo deja casi medio segundo
+/// de cada lado y, entre frase y frase, la pausa se oía demasiado larga. Si todo es silencio, no cambia nada.
+Float32List recortarSilencio(Float32List muestras, int frecuencia,
+    {double margenInicio = 0.08, double margenFin = 0.20, double umbralDb = -40}) {
+  final ventana = (frecuencia * 0.01).round();
+  final umbral = math.pow(10, umbralDb / 20);
+  int? primera;
+  int? ultima;
+  for (var inicio = 0; inicio + ventana <= muestras.length; inicio += ventana) {
+    var suma = 0.0;
+    for (var i = inicio; i < inicio + ventana; i++) {
+      suma += muestras[i] * muestras[i];
+    }
+    if (math.sqrt(suma / ventana) > umbral) {
+      primera ??= inicio;
+      ultima = inicio + ventana;
+    }
+  }
+  if (primera == null || ultima == null) return muestras;
+  final desde = math.max(0, primera - (frecuencia * margenInicio).round());
+  final hasta = math.min(muestras.length, ultima + (frecuencia * margenFin).round());
+  return Float32List.sublistView(muestras, desde, hasta);
 }
 
 /// Cuánto dura un WAV hecho con [wavDesdeMuestras].

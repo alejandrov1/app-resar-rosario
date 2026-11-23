@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/prayer_models.dart';
 import '../models/rosario.dart';
 import 'rosario_session.dart';
@@ -85,20 +87,26 @@ const int maximoFraseNatural = 120;
 /// Una frase más corta que esto se une a la anterior ("Amén." va con la frase que cierra).
 const int minimoFraseNatural = 20;
 
-final RegExp _corteDeFrase = RegExp(r'(?<=[.!?;:…])\s+');
+final RegExp _corteDeFrase = RegExp(r'(?<=[.!?…])\s+');
 
 /// Las frases en que la voz natural dice una parte de [fragmentosParaVoz]: corta después de cada signo de fin de
-/// frase o punto y coma; una frase de más de [maximoFraseNatural] letras se corta en la última coma antes del límite
-/// (si no hay, en el último espacio; si tampoco, a la medida); una frase de menos de [minimoFraseNatural] letras se
-/// une a la anterior si juntas no pasan del límite; la primera, si es corta, se une a la siguiente.
+/// frase (`.`, `!`, `?`, `…`), no en `;` ni en `:`; una frase de más de [maximoFraseNatural] letras se corta en el
+/// último `;` o `:` antes del límite (si no hay, en la última coma; si tampoco, en el último espacio; si tampoco, a la
+/// medida); una frase de menos de [minimoFraseNatural] letras se une a la anterior si juntas no pasan del límite; la
+/// primera, si es corta, se une a la siguiente.
 List<String> frasesParaVozNatural(String fragmento) {
   final frases = <String>[];
   for (final oracion in fragmento.trim().split(_corteDeFrase)) {
     var resto = oracion.trim();
     while (resto.length > maximoFraseNatural) {
       final tramo = resto.substring(0, maximoFraseNatural);
+      final puntoYComa = math.max(tramo.lastIndexOf('; '), tramo.lastIndexOf(': '));
       final coma = tramo.lastIndexOf(', ');
-      var corte = coma > 0 ? coma + 1 : tramo.lastIndexOf(' ');
+      var corte = puntoYComa > 0
+          ? puntoYComa + 1
+          : coma > 0
+              ? coma + 1
+              : tramo.lastIndexOf(' ');
       if (corte <= 0) corte = maximoFraseNatural;
       frases.add(resto.substring(0, corte).trim());
       resto = resto.substring(corte).trim();
