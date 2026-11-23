@@ -136,7 +136,12 @@ class _RezoScreenState extends State<RezoScreen> {
                 for (final velocidad in VelocidadVoz.values)
                   RadioListTile<VelocidadVoz>(value: velocidad, title: Text(velocidad.nombre)),
                 const SizedBox(height: AppTokens.espacioS),
-                Text('El cambio se oye en unos segundos.', style: AppTheme.resumen(dialogo)),
+                Text(
+                  esVozNatural(context.read<PreferencesService>().voz)
+                      ? 'El cambio se oye al instante.'
+                      : 'El cambio se oye en unos segundos.',
+                  style: AppTheme.resumen(dialogo),
+                ),
               ],
             ),
           ),

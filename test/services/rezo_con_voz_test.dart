@@ -388,6 +388,23 @@ void main() {
     expect(motor.preparados.last, _lineas('padrenuestro').first);
   });
 
+  test('al empezar un paso de varias líneas prepara la siguiente y luego la primera del paso que viene', () async {
+    final padre = _lineas('padrenuestro');
+    expect(padre.length, greaterThan(1));
+    await voz.empezar();
+    await pumpEventQueue();
+    for (var i = 0; i < 2; i++) {
+      motor.terminar();
+      await pumpEventQueue();
+    }
+    expect(motor.dichos.last, padre.first, reason: 'ya está en la primera línea del Padrenuestro');
+    expect(
+      motor.preparados.sublist(motor.preparados.length - 2),
+      [padre[1], _lineas('avemaria').first],
+      reason: 'desde el inicio del paso, la línea siguiente y la primera del paso que viene',
+    );
+  });
+
   test('después de la última frase del rosario no prepara nada', () async {
     motor.hablaSola = true;
     await voz.empezar();

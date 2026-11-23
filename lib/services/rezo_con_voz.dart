@@ -192,6 +192,11 @@ class RezoConVoz extends ChangeNotifier {
       final fragmentos = fragmentosParaVoz(textoParaVoz(paso, _sesion.tipoMisterio));
       for (var i = 0; i < fragmentos.length; i++) {
         _prepararSiguiente(i + 1 < fragmentos.length ? fragmentos[i + 1] : _primeraDelPasoSiguiente());
+        // Al empezar un paso de varias líneas, la primera del paso que viene también se prepara ya: así no se espera.
+        if (i == 0 && fragmentos.length > 1) {
+          final primera = _primeraDelPasoSiguiente();
+          if (primera != null) unawaited(_motor.preparar(primera));
+        }
         final resultado = await _hablar(turno, fragmentos[i]);
         if (!_vigente(turno)) return;
         if (resultado == ResultadoVoz.fallo) return _fallar();

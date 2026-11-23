@@ -164,12 +164,16 @@ void main() {
         find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is FilledButton));
 
     Future<({RosarioSession sesion, MotorVozFalso motor, PantallaFalsa pantalla, PreferencesService preferencias})>
-        conVoz(WidgetTester tester, {List<VozDisponible>? voces, bool avisoVisto = true, DescargaVoces? descarga}) async {
+        conVoz(WidgetTester tester,
+            {List<VozDisponible>? voces, bool avisoVisto = true, DescargaVoces? descarga, String? vozGuardada}) async {
       final sesion = RosarioSession(reloj: () => lunes)..comenzar();
       final motor = MotorVozFalso();
       if (voces != null) motor.voces = voces;
       final pantalla = PantallaFalsa();
-      final preferencias = await preferenciasDePrueba(avisoVisto ? {'pref_aviso_voces_naturales': true} : const {});
+      final preferencias = await preferenciasDePrueba({
+        if (avisoVisto) 'pref_aviso_voces_naturales': true,
+        'pref_voz': ?vozGuardada,
+      });
       await tester.pumpWidget(envolver(
         const RezoScreen(),
         preferencias: preferencias,
@@ -252,6 +256,15 @@ void main() {
       expect(d.preferencias.velocidadVoz, VelocidadVoz.rapida);
       expect(d.motor.velocidades.last, VelocidadVoz.rapida);
       expect(d.motor.dichos, [senal], reason: 'cambiar la velocidad no repite la oración');
+    });
+
+    testWidgets('con una voz natural, el diálogo de velocidad dice que el cambio se oye al instante', (tester) async {
+      await conVoz(tester, vozGuardada: 'natural-mujer-1|es');
+      await tocarBocina(tester);
+      await tester.tap(find.byKey(const ValueKey('velocidad-voz')));
+      await tester.pumpAndSettle();
+      expect(find.text('El cambio se oye al instante.'), findsOneWidget);
+      expect(find.text('El cambio se oye en unos segundos.'), findsNothing);
     });
 
     testWidgets('el lector de pantalla oye "Velocidad: Normal" y puede abrir el diálogo', (tester) async {
