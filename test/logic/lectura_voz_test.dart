@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/data/rosario_tradicional.dart';
 import 'package:app_resar_rosario/data/rosarios_incluidos.dart';
 import 'package:app_resar_rosario/logic/lectura_voz.dart';
@@ -143,6 +144,60 @@ void main() {
       expect(partes.every((p) => p.length <= maximoFragmento), isTrue);
       expect(partes.join(' '), palabras);
       expect(fragmentosParaVoz('a' * 2500).map((p) => p.length), [1000, 1000, 500]);
+    });
+  });
+
+  group('frases de la voz natural', () {
+    test('corta en cada fin de frase y en el punto y coma', () {
+      expect(
+        frasesParaVozNatural('Dios te salve, María, llena eres de gracia; el Señor es contigo, bendita Tú eres entre '
+            'todas las mujeres y bendito es el fruto de tu vientre, Jesús.'),
+        [
+          'Dios te salve, María, llena eres de gracia;',
+          'el Señor es contigo, bendita Tú eres entre todas las mujeres y bendito es el fruto de tu vientre, Jesús.',
+        ],
+      );
+    });
+
+    test('una frase de menos de 20 letras va con la anterior: "Amén." cierra la frase', () {
+      expect(
+        frasesParaVozNatural('Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. '
+            'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.'),
+        [
+          'Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro.',
+          'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.',
+        ],
+      );
+      expect(frasesParaVozNatural('Amén.'), ['Amén.']);
+    });
+
+    test('una frase de más de 120 letras se corta en la última coma antes del límite', () {
+      expect(
+        frasesParaVozNatural('Ayudado de tu divina gracia propongo firmemente nunca más pecar, confesarme y cumplir '
+            'la penitencia que me fuere impuesta. Amén.'),
+        [
+          'Ayudado de tu divina gracia propongo firmemente nunca más pecar,',
+          'confesarme y cumplir la penitencia que me fuere impuesta. Amén.',
+        ],
+      );
+    });
+
+    test('sin comas, se corta en el último espacio antes del límite', () {
+      final frases = frasesParaVozNatural('${List.filled(20, 'palabra').join(' ')}.');
+      expect(frases, hasLength(2));
+      expect(frases.first.length, lessThanOrEqualTo(maximoFraseNatural));
+      expect(frases.join(' '), '${List.filled(20, 'palabra').join(' ')}.');
+    });
+
+    test('el Acto de contrición queda en 5 frases y ninguna pasa del límite', () {
+      final frases = frasesParaVozNatural(oracionesIniciales[1].text);
+      expect(frases, hasLength(5));
+      expect(frases.every((f) => f.length <= maximoFraseNatural), isTrue);
+      expect(frases.join(' '), oracionesIniciales[1].text);
+    });
+
+    test('un texto vacío no tiene frases', () {
+      expect(frasesParaVozNatural('   '), isEmpty);
     });
   });
 }

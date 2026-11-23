@@ -78,3 +78,38 @@ List<String> _partir(String linea) {
   if (resto.isNotEmpty) partes.add(resto);
   return partes;
 }
+
+/// Lo más largo que la voz natural genera de una vez: con frases cortas empieza a sonar antes y pronuncia mejor.
+const int maximoFraseNatural = 120;
+
+/// Una frase más corta que esto se une a la anterior ("Amén." va con la frase que cierra).
+const int minimoFraseNatural = 20;
+
+final RegExp _corteDeFrase = RegExp(r'(?<=[.!?;:…])\s+');
+
+/// Las frases en que la voz natural dice una parte de [fragmentosParaVoz]: corta después de cada signo de fin de
+/// frase o punto y coma; una frase de más de [maximoFraseNatural] letras se corta en la última coma antes del límite
+/// (si no hay, en el último espacio; si tampoco, a la medida); una frase de menos de [minimoFraseNatural] letras se
+/// une a la anterior si juntas no pasan del límite.
+List<String> frasesParaVozNatural(String fragmento) {
+  final frases = <String>[];
+  for (final oracion in fragmento.trim().split(_corteDeFrase)) {
+    var resto = oracion.trim();
+    while (resto.length > maximoFraseNatural) {
+      final tramo = resto.substring(0, maximoFraseNatural);
+      final coma = tramo.lastIndexOf(', ');
+      var corte = coma > 0 ? coma + 1 : tramo.lastIndexOf(' ');
+      if (corte <= 0) corte = maximoFraseNatural;
+      frases.add(resto.substring(0, corte).trim());
+      resto = resto.substring(corte).trim();
+    }
+    if (resto.isEmpty) continue;
+    final cabe = frases.isNotEmpty && frases.last.length + 1 + resto.length <= maximoFraseNatural;
+    if (resto.length < minimoFraseNatural && cabe) {
+      frases[frases.length - 1] = '${frases.last} $resto';
+    } else {
+      frases.add(resto);
+    }
+  }
+  return frases;
+}

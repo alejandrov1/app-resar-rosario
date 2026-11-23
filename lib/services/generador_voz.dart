@@ -29,6 +29,10 @@ class GeneradorSupertonic implements GeneradorVoz {
   /// La calidad que eligió el usuario.
   static const int pasos = 8;
 
+  /// Español y una semilla fija: la misma frase, con la misma voz y velocidad, sale igual siempre. Si una palabra
+  /// sale mal con alguna voz, se cambia la semilla.
+  static const Map<String, String> extra = {'lang': 'es', 'seed': '42'};
+
   Future<void>? _cargando;
 
   /// El puerto del hilo, solo cuando el modelo ya cargó y se puede pedir.
@@ -256,7 +260,7 @@ void _principal(_Arranque arranque) {
               sid: voz,
               speed: velocidad,
               numSteps: GeneradorSupertonic.pasos,
-              extra: const {'lang': 'es'},
+              extra: GeneradorSupertonic.extra,
             ),
           );
           if (audio.samples.isEmpty) throw StateError('El modelo no generó voz.');
