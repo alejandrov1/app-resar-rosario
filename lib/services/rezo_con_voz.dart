@@ -257,6 +257,11 @@ class RezoConVoz extends ChangeNotifier {
     _estado = EstadoVoz.apagada;
     _turno++;
     _preparandoVoz = false;
+    // La voz terminó el rosario: la pantalla se suelta. Si la persona vuelve un paso, se mantiene otra vez.
+    if (_pantallaEncendida) {
+      _pantallaEncendida = false;
+      unawaited(_pantalla.soltar());
+    }
     notifyListeners();
     await _soltarModelo();
   }

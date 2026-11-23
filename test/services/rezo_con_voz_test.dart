@@ -112,6 +112,18 @@ void main() {
     ]);
     expect(sesion.indice, 5, reason: 'después del último paso la pantalla se queda en ese paso');
     expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isFalse);
+  });
+
+  test('si la voz termina el rosario, la pantalla se suelta; si la persona vuelve un paso, se mantiene otra vez',
+      () async {
+    motor.hablaSola = true;
+    await voz.empezar();
+    await pumpEventQueue();
+    expect(pantalla.encendida, isFalse);
+    expect(sesion.esUltimo, isTrue);
+    sesion.anterior();
+    await pumpEventQueue();
     expect(pantalla.encendida, isTrue);
   });
 

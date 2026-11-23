@@ -407,11 +407,12 @@ void main() {
     expect(generador.generados, isEmpty);
   });
 
-  test('con la voz callada, la velocidad nueva se respeta aunque haya lo de otra ya generado', () async {
+  test('con la voz detenida, la velocidad nueva se respeta aunque haya lo de otra ya generado', () async {
     final primera = motor.hablar('Amén.');
     await pumpEventQueue();
     reproductor.terminar();
     await primera;
+    await motor.detener();
     await motor.fijarVelocidad(VelocidadVoz.rapida);
     final espera = generador.espera = Completer<void>();
     unawaited(motor.hablar('Amén.'));
@@ -435,5 +436,31 @@ void main() {
     espera.complete();
     await pumpEventQueue();
     expect(reproductor.tocados, hasLength(2));
+  });
+
+  test('cambiar la velocidad entre dos textos, sin detener, suena lo ya generado sin esperar', () async {
+    final primera = motor.hablar('Amén.');
+    await pumpEventQueue();
+    reproductor.terminar();
+    await primera;
+    await motor.fijarVelocidad(VelocidadVoz.rapida);
+    generador.espera = Completer<void>();
+    unawaited(motor.hablar('Amén.'));
+    await pumpEventQueue();
+    expect(reproductor.tocados, hasLength(2), reason: 'suena la de 1.0 sin esperar la de 1.25');
+  });
+
+  test('si falla la segunda frase, el texto da fallo', () async {
+    final primera = generador.espera = Completer<void>();
+    final frase = motor.hablar(dos);
+    await pumpEventQueue();
+    final segunda = generador.espera = Completer<void>();
+    primera.complete();
+    await pumpEventQueue();
+    generador.errorAlGenerar = StateError('x');
+    segunda.complete();
+    await pumpEventQueue();
+    reproductor.terminar();
+    expect(await frase, ResultadoVoz.fallo);
   });
 }

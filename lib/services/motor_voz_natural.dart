@@ -85,6 +85,9 @@ class MotorVozNatural implements MotorVoz {
   /// la velocidad nueva se respeta siempre.
   bool _cambioAlSonar = false;
 
+  /// La voz habló y nadie la ha detenido; incluye el silencio entre oraciones.
+  bool _vozEnCurso = false;
+
   @override
   Future<List<VozDisponible>> vocesEnEspanol() async => _descarga.listas ? vocesNaturales : const [];
 
@@ -99,7 +102,7 @@ class MotorVozNatural implements MotorVoz {
   Future<void> fijarVelocidad(VelocidadVoz velocidad) async {
     if (velocidad == _velocidad) return;
     _velocidad = velocidad;
-    if (_turnoSonando != _turno) return;
+    if (!_vozEnCurso) return;
     _cambioAlSonar = true;
     // Lo que falta del texto que suena se adelanta con la velocidad nueva; mientras no esté, suena lo ya generado.
     if (_porDecir.isNotEmpty) unawaited(_adelantar(_porDecir));
@@ -152,6 +155,7 @@ class MotorVozNatural implements MotorVoz {
         }
         if (turno != _turno) return ResultadoVoz.detenida;
         _turnoSonando = turno;
+        _vozEnCurso = true;
         _porDecir = frases.sublist(i + 1);
         if (i == 0) {
           // Ya se tiene lo que suena: se adelantan, en orden, las frases que faltan y luego lo preparado.
@@ -205,6 +209,7 @@ class MotorVozNatural implements MotorVoz {
     _pendiente = null;
     _porDecir = const [];
     _cambioAlSonar = false;
+    _vozEnCurso = false;
     await _reproductor.detener();
   }
 
@@ -216,6 +221,7 @@ class MotorVozNatural implements MotorVoz {
     _pendiente = null;
     _porDecir = const [];
     _cambioAlSonar = false;
+    _vozEnCurso = false;
     _cache.vaciar();
     _enCurso.clear();
     // Todo se deja listo antes del primer await: una frase que llegue ahora empieza una carga nueva, no se une a la

@@ -199,5 +199,11 @@ void main() {
     test('un texto vacío no tiene frases', () {
       expect(frasesParaVozNatural('   '), isEmpty);
     });
+
+    test('una primera frase de menos de 20 letras va con la siguiente', () {
+      const texto = 'Oh Jesús mío. Perdona nuestros pecados, líbranos del fuego del infierno.';
+      expect(frasesParaVozNatural(texto), [texto]);
+      expect(frasesParaVozNatural('Señor, ten piedad.'), ['Señor, ten piedad.']);
+    });
   });
 }

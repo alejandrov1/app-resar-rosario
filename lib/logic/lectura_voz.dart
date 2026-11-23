@@ -90,7 +90,7 @@ final RegExp _corteDeFrase = RegExp(r'(?<=[.!?;:…])\s+');
 /// Las frases en que la voz natural dice una parte de [fragmentosParaVoz]: corta después de cada signo de fin de
 /// frase o punto y coma; una frase de más de [maximoFraseNatural] letras se corta en la última coma antes del límite
 /// (si no hay, en el último espacio; si tampoco, a la medida); una frase de menos de [minimoFraseNatural] letras se
-/// une a la anterior si juntas no pasan del límite.
+/// une a la anterior si juntas no pasan del límite; la primera, si es corta, se une a la siguiente.
 List<String> frasesParaVozNatural(String fragmento) {
   final frases = <String>[];
   for (final oracion in fragmento.trim().split(_corteDeFrase)) {
@@ -110,6 +110,10 @@ List<String> frasesParaVozNatural(String fragmento) {
     } else {
       frases.add(resto);
     }
+  }
+  if (frases.length > 1 && frases.first.length < minimoFraseNatural) {
+    final unida = '${frases[0]} ${frases[1]}';
+    if (unida.length <= maximoFraseNatural) frases.replaceRange(0, 2, [unida]);
   }
   return frases;
 }
