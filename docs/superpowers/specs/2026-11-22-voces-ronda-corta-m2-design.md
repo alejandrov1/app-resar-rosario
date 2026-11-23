@@ -45,7 +45,7 @@ El usuario:
 - Al cambiar la velocidad mientras suena una frase, el motor adelanta con la velocidad nueva las frases que faltan de ese texto (y el rezo vuelve a preparar la línea siguiente, como hoy).
 - Al llegar a una frase: si ya está generada con la velocidad nueva, suena esa; si no, pero ya está generada con otra velocidad, suena esa (sin esperar) y la de la velocidad nueva queda pedida; si ninguna está lista, suena la que termine primero entre la nueva y la que se estaba generando con otra velocidad.
 - Esto vale solo si la velocidad cambió con la voz en curso (sonando o en el silencio entre oraciones, sin que nadie la haya detenido), y hasta que se detenga (pausa, salto, salir). Con la voz detenida (en pausa, o en Configuración antes de "Escuchar") la velocidad nueva se respeta siempre, aunque haya audio ya generado con otra.
-- El texto del diálogo no cambia: "El cambio se oye desde la siguiente frase.".
+- El texto del diálogo pasa a "El cambio se oye en unos segundos." (decisión del usuario en la N6, opción A). Medido en el teléfono: si la velocidad nueva ya se usó en ese rosario, se oye al terminar la frase en curso (1.2 s y 7.8 s); la primera vez, de 10 a 22 s. El cambio al instante (estirar el audio con `PlaybackParams.setSpeed`) se validó como posible solo con las voces naturales y se descartó (opción B).
 
 ## 5. Misma voz siempre: semilla fija
 

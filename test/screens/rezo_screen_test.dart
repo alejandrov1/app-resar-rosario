@@ -244,7 +244,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('velocidad-voz')));
       await tester.pumpAndSettle();
       expect(find.text('Velocidad de la voz'), findsOneWidget);
-      expect(find.text('El cambio se oye desde la siguiente frase.'), findsOneWidget);
+      expect(find.text('El cambio se oye en unos segundos.'), findsOneWidget);
       await tester.tap(find.text('Rápida'));
       await tester.pumpAndSettle();
       expect(find.text('Velocidad de la voz'), findsNothing);

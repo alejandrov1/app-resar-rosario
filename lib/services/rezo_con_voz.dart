@@ -143,8 +143,8 @@ class RezoConVoz extends ChangeNotifier {
     await _soltarModelo();
   }
 
-  /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye desde
-  /// la siguiente frase.
+  /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye en unos
+  /// segundos, en cuanto la frase que sigue esté generada con ella.
   Future<void> cambiarVelocidad(VelocidadVoz nueva) async {
     if (nueva == velocidad) return;
     _preferencias.cambiarVelocidadVoz(nueva);
