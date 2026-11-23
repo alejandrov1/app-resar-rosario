@@ -414,7 +414,44 @@ void main() {
     expect(reproductor.tocados, hasLength(2));
   });
 
-  test('el aviso de fin espera la duración real dividida entre el factor de velocidad', () async {
+  test('el aviso de fin espera siempre la duración entre el factor más lento, aunque se pase de Rápida a Lenta',
+      () async {
+    // 0.1 s de audio entre 0.7 son ~143 ms: con Rápida el plazo no se acorta (entre 1.25 serían 80 ms).
+    motor = crear(margenAlSonar: Duration.zero);
+    await motor.fijarVelocidad(VelocidadVoz.rapida);
+    final inicio = DateTime.now();
+    expect(await motor.hablar('Amén.'), ResultadoVoz.fallo);
+    expect(DateTime.now().difference(inicio), greaterThan(const Duration(milliseconds: 120)));
+  });
+
+  test('soltar olvida todos los preparados', () async {
+    await motor.preparar('Uno que sigue.');
+    await motor.preparar('Dos que sigue.');
+    await motor.soltar();
+    unawaited(motor.hablar('Actual.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Actual.|0|1.0']);
+  });
+
+  test('al decir el segundo texto preparado, lo adelantado de los siguientes no se pierde ni se repite', () async {
+    final primera = motor.hablar('Primero que suena.');
+    await pumpEventQueue();
+    await motor.preparar('Segundo que sigue.');
+    await motor.preparar('Tercero que sigue.');
+    await pumpEventQueue();
+    reproductor.terminar();
+    await primera;
+    unawaited(motor.hablar('Segundo que sigue.'));
+    await pumpEventQueue();
+    expect(generador.generados, ['Primero que suena.|0|1.0', 'Segundo que sigue.|0|1.0', 'Tercero que sigue.|0|1.0']);
+    reproductor.terminar();
+    await pumpEventQueue();
+    unawaited(motor.hablar('Tercero que sigue.'));
+    await pumpEventQueue();
+    expect(generador.generados, hasLength(3), reason: 'nada se genera dos veces');
+  });
+
+  test('el aviso de fin espera la duración real dividida entre el factor más lento', () async {
     // 0.1 s de audio a 0.7 son ~143 ms: con margen cero y sin aviso de fin, se da por fallida pasado ese tiempo.
     motor = crear(margenAlSonar: Duration.zero);
     await motor.fijarVelocidad(VelocidadVoz.lenta);

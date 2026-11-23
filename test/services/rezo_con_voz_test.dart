@@ -29,6 +29,24 @@ final Rosario _corto = Rosario(
   ],
 );
 
+/// Un rosario de dos pasos: el Cordero de Dios (varias líneas) y el Gloria.
+final Rosario _conCordero = Rosario(
+  id: 'cordero',
+  nombre: 'Cordero',
+  tipo: TipoRosario.propio,
+  partes: [
+    ParteLibre(
+      id: 'inicio',
+      nombre: 'Inicio',
+      elementos: [
+        ElementoParte(id: 'e1', oracionId: idDeApp('cordero')),
+        ElementoParte(id: 'e2', oracionId: idDeApp('gloria')),
+      ],
+      misterios: const SinMisterios(),
+    ),
+  ],
+);
+
 const String _anuncio = 'Primer misterio glorioso. La Resurrección del Hijo de Dios.';
 
 List<String> _lineas(String tipo) => oracionesDeLaApp[idDeApp(tipo)]!.texto.split('\n');
@@ -402,6 +420,24 @@ void main() {
       motor.preparados.sublist(motor.preparados.length - 2),
       [padre[1], _lineas('avemaria').first],
       reason: 'desde el inicio del paso, la línea siguiente y la primera del paso que viene',
+    );
+  });
+
+  test('en un paso de 3 o más líneas prepara el resto del paso en orden y al final la primera del que viene',
+      () async {
+    final cordero = _lineas('cordero').where((l) => l.trim().isNotEmpty).toList();
+    expect(cordero.length, greaterThan(2));
+    sesion = RosarioSession(reloj: () => lunes)..comenzar(rosario: _conCordero);
+    voz.dispose();
+    voz = crear();
+    await voz.empezar();
+    await pumpEventQueue();
+    final desde = motor.preparados.indexOf(cordero[1]);
+    expect(desde, greaterThanOrEqualTo(0));
+    expect(
+      motor.preparados.sublist(desde, desde + cordero.length),
+      [...cordero.skip(1), _lineas('gloria').first],
+      reason: 'las líneas 1..n del paso y, al final, la primera del paso que viene',
     );
   });
 

@@ -60,7 +60,6 @@ class MotorVozNatural implements MotorVoz {
 
   int _voz = 0;
   VozDisponible _vozElegida = vocesNaturales.first;
-  VelocidadVoz _velocidad = VelocidadVoz.normal;
   bool _cargado = false;
 
   /// Sube con cada frase y al detener: una frase vieja que termina de generarse ya no suena.
@@ -93,7 +92,6 @@ class MotorVozNatural implements MotorVoz {
 
   @override
   Future<void> fijarVelocidad(VelocidadVoz velocidad) async {
-    _velocidad = velocidad;
     await _reproductor.fijarVelocidad(velocidad.factor);
   }
 
@@ -181,8 +179,9 @@ class MotorVozNatural implements MotorVoz {
     required Duration duracion,
     void Function()? alEmpezar,
   }) {
-    // El reproductor aplica la velocidad: el audio dura lo que dura entre el factor.
-    final alVelocidad = Duration(microseconds: (duracion.inMicroseconds / _velocidad.factor).round());
+    // El reproductor aplica la velocidad y la persona puede cambiarla a media frase: el plazo se calcula siempre con
+    // el factor más lento, para que pasar de Rápida a Lenta no lo deje corto.
+    final alVelocidad = Duration(microseconds: (duracion.inMicroseconds / _factorMasLento).round());
     final tocando = _reproductor.tocar(audio, tipo: tipo, alEmpezar: alEmpezar);
     return tocando.timeout(alVelocidad + margenAlSonar, onTimeout: () {
       debugPrint('La voz no avisó que terminó de sonar.');
@@ -190,6 +189,9 @@ class MotorVozNatural implements MotorVoz {
       return ResultadoVoz.fallo;
     });
   }
+
+  static final double _factorMasLento =
+      VelocidadVoz.values.map((velocidad) => velocidad.factor).reduce((a, b) => a < b ? a : b);
 
   @override
   Future<void> detener() async {

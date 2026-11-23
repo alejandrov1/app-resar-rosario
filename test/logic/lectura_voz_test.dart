@@ -191,6 +191,18 @@ void main() {
       );
     });
 
+    test('una frase de más de 120 letras con dos puntos y una coma antes del límite se corta en los dos puntos', () {
+      // La regla vieja la partía en cada dos puntos: 3 frases. Ahora corta una vez, en el último antes del límite.
+      expect(
+        frasesParaVozNatural('Primera parte de la frase: segunda parte de la frase: tercera parte de la frase, con '
+            'otra coma, y sigue hasta pasar el límite.'),
+        [
+          'Primera parte de la frase: segunda parte de la frase:',
+          'tercera parte de la frase, con otra coma, y sigue hasta pasar el límite.',
+        ],
+      );
+    });
+
     test('una frase de menos de 20 letras va con la anterior: "Amén." cierra la frase', () {
       expect(
         frasesParaVozNatural('Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. '

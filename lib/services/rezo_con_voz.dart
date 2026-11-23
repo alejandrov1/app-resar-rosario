@@ -143,8 +143,8 @@ class RezoConVoz extends ChangeNotifier {
     await _soltarModelo();
   }
 
-  /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: la nueva velocidad se oye en unos
-  /// segundos, en cuanto la frase que sigue esté generada con ella.
+  /// Guarda la velocidad y la fija en el motor. La frase que suena termina como iba: con la voz natural la nueva
+  /// velocidad se oye al instante (el reproductor la aplica); con la voz del teléfono, desde la frase siguiente.
   Future<void> cambiarVelocidad(VelocidadVoz nueva) async {
     if (nueva == velocidad) return;
     _preferencias.cambiarVelocidadVoz(nueva);
@@ -192,8 +192,11 @@ class RezoConVoz extends ChangeNotifier {
       final fragmentos = fragmentosParaVoz(textoParaVoz(paso, _sesion.tipoMisterio));
       for (var i = 0; i < fragmentos.length; i++) {
         _prepararSiguiente(i + 1 < fragmentos.length ? fragmentos[i + 1] : _primeraDelPasoSiguiente());
-        // Al empezar un paso de varias líneas, la primera del paso que viene también se prepara ya: así no se espera.
         if (i == 0 && fragmentos.length > 1) {
+          // El modelo genera una frase a la vez y en el orden pedido: primero el resto del paso, después la que viene.
+          for (final linea in fragmentos.skip(2)) {
+            unawaited(_motor.preparar(linea));
+          }
           final primera = _primeraDelPasoSiguiente();
           if (primera != null) unawaited(_motor.preparar(primera));
         }
