@@ -160,9 +160,14 @@ void main() {
     });
 
     test('ya no corta en punto y coma ni en dos puntos: solo después de . ! ? o …', () {
+      // Con la regla vieja salían 4 frases (cada parte mide 25 letras o más, así que no se volvían a unir).
       expect(
-        frasesParaVozNatural('Primera parte de la frase; segunda parte: tercera parte. Esta es otra frase completa.'),
-        ['Primera parte de la frase; segunda parte: tercera parte.', 'Esta es otra frase completa.'],
+        frasesParaVozNatural('Primera parte de la frase; segunda parte de la frase: tercera parte de la frase. '
+            'Esta es otra frase completa.'),
+        [
+          'Primera parte de la frase; segunda parte de la frase: tercera parte de la frase.',
+          'Esta es otra frase completa.',
+        ],
       );
     });
 
@@ -174,10 +179,16 @@ void main() {
       ]);
     });
 
-    test('una frase larga se corta en dos puntos antes que en una coma', () {
-      final frases = frasesParaVozNatural('Esto dice la primera parte, con una coma antes de los dos puntos: y sigue '
-          'la segunda parte de la frase, con otra coma más, hasta pasar el límite de letras.');
-      expect(frases.first, endsWith(':'));
+    test('una frase de más de 120 letras se corta en el último punto y coma antes que en una coma', () {
+      // La regla vieja la partía en cada punto y coma: 3 frases. Ahora corta una sola vez, en el último antes del límite.
+      expect(
+        frasesParaVozNatural('Primera parte de la frase; segunda parte de la frase; tercera parte de la frase, con '
+            'otra coma, y sigue hasta pasar el límite.'),
+        [
+          'Primera parte de la frase; segunda parte de la frase;',
+          'tercera parte de la frase, con otra coma, y sigue hasta pasar el límite.',
+        ],
+      );
     });
 
     test('una frase de menos de 20 letras va con la anterior: "Amén." cierra la frase', () {
