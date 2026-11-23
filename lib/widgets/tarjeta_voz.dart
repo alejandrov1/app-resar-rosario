@@ -192,8 +192,16 @@ class _TarjetaVozState extends State<TarjetaVoz> {
       for (var i = 0; i < delTelefono.length; i++)
         _opcion(delTelefono[i], nombres[i], subtitulo: regionDeVoz(delTelefono[i].idioma)),
       Padding(
-        padding: const EdgeInsets.fromLTRB(AppTokens.dentroDeTarjeta, AppTokens.espacioS, AppTokens.dentroDeTarjeta, 0),
-        child: Text('Vienen instaladas en tu teléfono.', style: _estiloDeNota(context)),
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.dentroDeTarjeta,
+          AppTokens.espacioS,
+          AppTokens.dentroDeTarjeta,
+          AppTokens.espacioS,
+        ),
+        child: Semantics(
+          container: true,
+          child: Text('Vienen instaladas en tu teléfono.', style: _estiloDeNota(context)),
+        ),
       ),
     ];
   }
@@ -233,7 +241,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
                   AppTokens.dentroDeTarjeta,
                   0,
                 ),
-                child: Text('Generadas por computadora.', style: nota),
+                child: Semantics(container: true, child: Text('Generadas por computadora.', style: nota)),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioS),
@@ -250,6 +258,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
                 ExpansionTile(
                   title: Text('Ver voces del teléfono (${delTelefono.length + 1})'),
                   initiallyExpanded: !esVozNatural(guardada),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                   children: _vocesDelTelefono(context, delTelefono),
                 ),
             ] else ...[

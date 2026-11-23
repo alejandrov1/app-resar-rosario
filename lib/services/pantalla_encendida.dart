@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-/// Mantiene la pantalla encendida mientras la voz reza.
+/// Mantiene la pantalla encendida mientras hay un rosario en curso.
 abstract interface class PantallaEncendida {
   Future<void> mantener();
 

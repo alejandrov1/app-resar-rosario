@@ -60,7 +60,7 @@ class ServiciosDispositivo {
   /// La voz para rezar: las voces naturales y las del teléfono.
   final MotorVoz voz;
 
-  /// Mantiene la pantalla encendida mientras la voz reza.
+  /// Mantiene la pantalla encendida mientras hay un rosario en curso.
   final PantallaEncendida pantalla;
 
   /// Las voces naturales: si están en el teléfono, bajarlas y borrarlas.

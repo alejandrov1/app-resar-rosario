@@ -112,6 +112,28 @@ void main() {
     ]);
     expect(sesion.indice, 5, reason: 'después del último paso la pantalla se queda en ese paso');
     expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isTrue);
+  });
+
+  test('con un rosario en curso la pantalla sigue encendida aunque la voz esté apagada', () {
+    expect(voz.estado, EstadoVoz.apagada);
+    expect(pantalla.encendida, isTrue);
+  });
+
+  test('al salir del rosario se suelta la pantalla y al comenzar otro se vuelve a mantener', () async {
+    sesion.reiniciar();
+    await pumpEventQueue();
+    expect(pantalla.encendida, isFalse);
+    sesion.comenzar(rosario: _corto);
+    await pumpEventQueue();
+    expect(pantalla.encendida, isTrue);
+  });
+
+  test('sin rosario en curso no mantiene la pantalla; al desechar con uno en curso la suelta', () async {
+    voz.dispose();
+    expect(pantalla.encendida, isFalse);
+    sesion = RosarioSession(reloj: () => lunes);
+    voz = crear();
     expect(pantalla.encendida, isFalse);
   });
 
@@ -156,7 +178,7 @@ void main() {
     await pumpEventQueue();
     expect(motor.dichos, isEmpty);
     expect(voz.estado, EstadoVoz.apagada);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
   });
 
   test('si la pantalla se cierra mientras se prepara la voz, no empieza a rezar', () async {
@@ -176,7 +198,7 @@ void main() {
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.enPausa);
     expect(motor.dichos, isEmpty);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
     voz.alCambiarCicloDeVida(AppLifecycleState.resumed);
     await voz.reanudar();
     await pumpEventQueue();
@@ -190,12 +212,12 @@ void main() {
     expect(motor.dichos, [senal]);
   });
 
-  test('pausar calla y suelta la pantalla; reanudar repite el paso desde el principio', () async {
+  test('pausar calla; reanudar repite el paso desde el principio', () async {
     await voz.empezar();
     await pumpEventQueue();
     await voz.pausar();
     expect(voz.estado, EstadoVoz.enPausa);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
     expect(motor.hablando, isFalse);
     await voz.reanudar();
     await pumpEventQueue();
@@ -209,7 +231,7 @@ void main() {
     await pumpEventQueue();
     await voz.detener();
     expect(voz.estado, EstadoVoz.apagada);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
     sesion.siguiente();
     await pumpEventQueue();
     expect(motor.dichos, [senal]);
@@ -275,7 +297,7 @@ void main() {
     voz.alCambiarCicloDeVida(AppLifecycleState.hidden);
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.enPausa);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
     voz.alCambiarCicloDeVida(AppLifecycleState.resumed);
     expect(voz.estado, EstadoVoz.enPausa);
   });
@@ -297,7 +319,7 @@ void main() {
     motor.fallar();
     await pumpEventQueue();
     expect(voz.estado, EstadoVoz.apagada);
-    expect(pantalla.encendida, isFalse);
+    expect(pantalla.encendida, isTrue);
     expect(avisos, 1);
   });
 

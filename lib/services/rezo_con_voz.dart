@@ -18,7 +18,8 @@ enum InicioVoz { empezo, sinVozEnEspanol }
 /// Reza en voz alta el rosario de [RosarioSession]: dice el paso actual, guarda un silencio y pasa al siguiente.
 ///
 /// Escucha a la sesión: si la persona cambia de paso, corta y sigue desde el nuevo; si sale del rosario, se detiene.
-/// Si la app deja de verse, queda en pausa.
+/// Si la app deja de verse, queda en pausa. La pantalla sigue a la sesión: mientras haya un rosario en curso no se
+/// apaga, con la voz encendida, en pausa o apagada.
 class RezoConVoz extends ChangeNotifier {
   RezoConVoz({
     required this._sesion,
@@ -30,6 +31,7 @@ class RezoConVoz extends ChangeNotifier {
   })  : _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion)),
         _temporizador = temporizador ?? Timer.new {
     _sesion.addListener(_alCambiarSesion);
+    _seguirConLaPantalla();
     _ciclo = AppLifecycleListener(onStateChange: alCambiarCicloDeVida);
   }
 
@@ -52,6 +54,9 @@ class RezoConVoz extends ChangeNotifier {
   final StreamController<void> _fallos = StreamController<void>.broadcast();
 
   EstadoVoz _estado = EstadoVoz.apagada;
+
+  /// Si la pantalla se mantiene encendida: mientras haya un rosario en curso, con voz o sin ella.
+  bool _pantallaEncendida = false;
 
   /// Sube cada vez que la voz deja lo que hacía (pausa, salto, fin): una vuelta vieja del ciclo ve que su turno ya
   /// pasó y termina sin tocar nada.
@@ -164,14 +169,17 @@ class RezoConVoz extends ChangeNotifier {
   void _arrancar() {
     final turno = ++_turno;
     _indiceVisto = _sesion.indice;
-    unawaited(_pantalla.mantener());
     unawaited(_rezar(turno));
   }
 
-  Future<void> _callar() async {
-    await _motor.detener();
-    // Si mientras se callaba la persona volvió a empezar (Reanudar o la bocina), la pantalla sigue encendida.
-    if (_estado != EstadoVoz.rezando) await _pantalla.soltar();
+  Future<void> _callar() => _motor.detener();
+
+  /// Con un rosario en curso la pantalla no se apaga; al salir o terminar vuelve a apagarse como siempre.
+  void _seguirConLaPantalla() {
+    final enCurso = !_sesion.enInicio;
+    if (enCurso == _pantallaEncendida) return;
+    _pantallaEncendida = enCurso;
+    unawaited(enCurso ? _pantalla.mantener() : _pantalla.soltar());
   }
 
   bool _vigente(int turno) => !_desechado && turno == _turno && _estado == EstadoVoz.rezando && !_sesion.enInicio;
@@ -250,7 +258,6 @@ class RezoConVoz extends ChangeNotifier {
     _turno++;
     _preparandoVoz = false;
     notifyListeners();
-    await _pantalla.soltar();
     await _soltarModelo();
   }
 
@@ -265,6 +272,7 @@ class RezoConVoz extends ChangeNotifier {
   }
 
   void _alCambiarSesion() {
+    _seguirConLaPantalla();
     if (_estado == EstadoVoz.apagada) return;
     if (_sesion.enInicio) {
       unawaited(detener());
@@ -297,6 +305,7 @@ class RezoConVoz extends ChangeNotifier {
       unawaited(_motor.soltar());
     }
     unawaited(_fallos.close());
+    if (_pantallaEncendida) unawaited(_pantalla.soltar());
     super.dispose();
   }
 }

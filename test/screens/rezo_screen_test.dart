@@ -185,6 +185,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('sin tocar la bocina, la pantalla se mantiene encendida mientras se reza', (tester) async {
+      final d = await conVoz(tester);
+      expect(d.pantalla.encendida, isTrue);
+    });
+
     testWidgets('la bocina empieza a rezar desde el paso actual y cambia los botones', (tester) async {
       final d = await conVoz(tester);
       await tocarBocina(tester);
@@ -215,7 +220,7 @@ void main() {
       await tester.tap(find.text('Pausar'));
       await tester.pumpAndSettle();
       expect(principal('Reanudar'), findsOneWidget);
-      expect(d.pantalla.encendida, isFalse);
+      expect(d.pantalla.encendida, isTrue);
       await tester.tap(find.text('Reanudar'));
       await tester.pumpAndSettle();
       expect(principal('Pausar'), findsOneWidget);
@@ -230,7 +235,7 @@ void main() {
       expect(principal('Continuar'), findsOneWidget);
       expect(find.byTooltip('Rezar con voz'), findsOneWidget);
       expect(find.text('Detener voz'), findsNothing);
-      expect(d.pantalla.encendida, isFalse);
+      expect(d.pantalla.encendida, isTrue);
     });
 
     testWidgets('Velocidad: elegir Rápida la guarda y la muestra; el diálogo explica cuándo se oye', (tester) async {

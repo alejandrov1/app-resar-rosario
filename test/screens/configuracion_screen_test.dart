@@ -396,6 +396,27 @@ void main() {
       expect(leyenda.style?.fontSize, nota.style?.fontSize);
       expect(leyenda.style?.color, nota.style?.color);
       expect(leyenda.style?.color, isNotNull);
+      expect(
+        tester.getTopLeft(find.text('Vienen instaladas en tu teléfono.')).dx,
+        tester.getTopLeft(find.text('Generadas por computadora.')).dx,
+        reason: 'alineada a la izquierda, como la nota de las naturales',
+      );
+    });
+
+    testWidgets('el lector de pantalla lee cada leyenda en su lugar', (tester) async {
+      final semantica = tester.ensureSemantics();
+      await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'natural-mujer-1|es'});
+      await verTexto(tester, 'Ver voces del teléfono (3)');
+      await tester.tap(find.text('Ver voces del teléfono (3)'));
+      await tester.pumpAndSettle();
+      await verTexto(tester, 'Vienen instaladas en tu teléfono.');
+      expect(
+        tester.getSemantics(find.text('Vienen instaladas en tu teléfono.')).label,
+        'Vienen instaladas en tu teléfono.',
+      );
+      await verTexto(tester, 'Generadas por computadora.');
+      expect(tester.getSemantics(find.text('Generadas por computadora.')).label, 'Generadas por computadora.');
+      semantica.dispose();
     });
 
     testWidgets('sin voz en español no sale la leyenda', (tester) async {
