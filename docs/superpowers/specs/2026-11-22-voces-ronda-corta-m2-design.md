@@ -28,7 +28,7 @@ El usuario:
 - El motor natural parte cada texto que le piden decir o preparar en frases, con `frasesParaVozNatural`:
   - corta después de cada `.`, `!`, `?`, `;`, `:` o `…` seguido de espacio;
   - una frase de más de **120** letras se corta en la última coma antes del límite (o, si no hay, en el último espacio; si tampoco, a la medida);
-  - una frase de menos de **20** letras se une a la anterior si juntas no pasan de 120 ("Amén." va con la frase que cierra).
+  - una frase de menos de **20** letras se une a la anterior si juntas no pasan de 120 ("Amén." va con la frase que cierra); si es la primera, se une a la siguiente, para que la primera frase no suene sola mientras la segunda se genera.
 - Resultado con los textos de la app: Señal de la Cruz 2 frases (80 y 60 letras); Ave María, primera línea, 2 frases (43 y 104); segunda línea, 1 frase (102); Acto de contrición 5 frases (77, 120, 65, 64, 63); Salve 6 frases (la más larga, 95).
 - Las voces del teléfono no cambian: siguen con `fragmentosParaVoz` como hoy.
 - Para quien llama (el rezo, "Escuchar") nada cambia: `hablar(texto)` dice todas las frases del texto una tras otra y devuelve `termino` al acabar la última; `alEmpezar` se llama cuando empieza a sonar la primera.
@@ -44,7 +44,7 @@ El usuario:
 
 - Al cambiar la velocidad mientras suena una frase, el motor adelanta con la velocidad nueva las frases que faltan de ese texto (y el rezo vuelve a preparar la línea siguiente, como hoy).
 - Al llegar a una frase: si ya está generada con la velocidad nueva, suena esa; si no, pero ya está generada con otra velocidad, suena esa (sin esperar) y la de la velocidad nueva queda pedida; si ninguna está lista, suena la que termine primero entre la nueva y la que se estaba generando con otra velocidad.
-- Esto vale solo si la velocidad cambió mientras la voz sonaba, y hasta que se detenga (pausa, salto, salir). Con la voz callada (en pausa, o en Configuración antes de "Escuchar") la velocidad nueva se respeta siempre, aunque haya audio ya generado con otra.
+- Esto vale solo si la velocidad cambió con la voz en curso (sonando o en el silencio entre oraciones, sin que nadie la haya detenido), y hasta que se detenga (pausa, salto, salir). Con la voz detenida (en pausa, o en Configuración antes de "Escuchar") la velocidad nueva se respeta siempre, aunque haya audio ya generado con otra.
 - El texto del diálogo no cambia: "El cambio se oye desde la siguiente frase.".
 
 ## 5. Misma voz siempre: semilla fija
@@ -57,6 +57,7 @@ El usuario:
 ## 6. Pantalla encendida en todo el rezo
 
 - La pantalla se mantiene encendida mientras haya un rosario en curso (la sesión no está en el inicio), con la voz encendida, en pausa o apagada. Al salir del rosario o terminarlo, vuelve a apagarse como siempre.
+- Si la voz termina el rosario sola (dijo el último paso), la pantalla también vuelve a apagarse como siempre, aunque la sesión siga en el último paso hasta que la persona toque "Terminar Rosario": así no queda encendida toda la noche si el teléfono quedó a un lado. Si la persona vuelve a moverse de paso, se mantiene encendida otra vez.
 - Lo maneja `RezoConVoz`, que ya escucha a la sesión. La voz ya no enciende ni suelta la pantalla.
 
 ## 7. Leyenda de las voces del teléfono
