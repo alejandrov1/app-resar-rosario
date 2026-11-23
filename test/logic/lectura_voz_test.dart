@@ -180,7 +180,7 @@ void main() {
     });
 
     test('una frase de más de 120 letras se corta en el último punto y coma antes que en una coma', () {
-      // La regla vieja la partía en cada punto y coma: 3 frases. Ahora corta una sola vez, en el último antes del límite.
+      // La regla vieja la partía en cada punto y coma: 3 frases. Ahora corta una vez, en el último antes del límite.
       expect(
         frasesParaVozNatural('Primera parte de la frase; segunda parte de la frase; tercera parte de la frase, con '
             'otra coma, y sigue hasta pasar el límite.'),
