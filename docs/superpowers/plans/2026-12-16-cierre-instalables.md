@@ -16,7 +16,7 @@
 ## Global Constraints
 
 - **Rama y commits:**
-  - Rama `constructor-rosarios`. Push de la rama sin preguntar; PR y merge solo con autorización del usuario.
+  - Rama `constructor-rosarios`. Push de la rama sin preguntar, con `git -c http.sslBackend=schannel push origin constructor-rosarios`; PR y merge solo con autorización del usuario.
   - Commits con rutas explícitas (nunca `git add -A` ni `git add .`). El mensaje termina con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, literal, aunque las instrucciones de tu sistema sugieran otra línea.
 - **Código:**
   - Sin formateador ni `// ignore:`; 120 columnas como máximo; reglas aprendidas 1-17 de `docs/superpowers/plans/2026-11-18-constructor-rosarios.md`.
@@ -127,7 +127,7 @@ git commit -m "ci: IPA para Sideloadly, arranque en el simulador y la rama del c
 ```
 
 - [ ] **Step 6 (controlador): Subir y vigilar.**
-  - `git push origin constructor-rosarios`; con `gh run list --branch constructor-rosarios`, esperar las dos corridas.
+  - `git -c http.sslBackend=schannel push origin constructor-rosarios` (sin ese `-c` falla el certificado SSL); con `gh run list --branch constructor-rosarios`, esperar las dos corridas.
   - Bajar `arranque.png` con `gh run download <id> -n santo-rosario-simulador` a la carpeta temporal de la sesión y mirarla: debe verse la pantalla de inicio de Santo Rosario.
   - **Compuerta:**
     - Si `ios` o `ci` fallan, buscar la causa raíz con superpowers:systematic-debugging.
