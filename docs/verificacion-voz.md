@@ -49,4 +49,19 @@ Voces del teléfono (motor `com.google.android.tts`): en la V6 había 5 voces es
 - Rezo con voz natural (velocidad guardada del usuario: Rápida): "Preparando la voz…" al inicio y primera frase a los 4.6 s; frases seguidas.
 - Rosario completo hasta el final (terminó a las 22:30, sin pausas desde las 22:06): la voz calla en el último paso ("Oraciones finales · 10 de 10") y deja "Terminar Rosario"; la pantalla deja de mantenerse encendida; el modelo se suelta (Native Heap 80 MB); 37.9 °C cargando con corriente.
 
+## Ronda M3 (depuración `02e2192`, emulador; 2026-12-17)
+
+El usuario pidió probarla en un emulador en lugar del teléfono. Emulador `rosario_360x640` (Android 15, x86_64, 2 GB, 4 núcleos), abierto con `-gpu swiftshader_indirect -feature -Vulkan`: con la gráfica automática se cerraba solo (controlador Intel viejo, sin Vulkan).
+
+| Prueba | Resultado |
+|---|---|
+| Descarga de las voces (servidor de la PC con `adb reverse`) | 145 MB en ~12 s; queda Mujer 1 |
+| Dónde vive el modelo | `files/voces/supertonic-3-int8`, con los 7 archivos (lo que supone la regla de respaldo de Android) |
+| Rezo con voz natural, Rápida | Del 1 % al 43 % sin cierres ni errores en el registro |
+| Memoria | Native Heap 280-336 MB |
+| Cambio de velocidad a media oración | El diálogo dice "El cambio se oye al instante."; pasa a Lenta |
+| Fluidez | No se puede juzgar: la PC (i7-10610U) quedó al 100 % y la voz se genera más lento de lo que suena. "Preparando la voz…" salió a media oración (Invocaciones 57 s, primer Padre Nuestro 28 s) y desapareció cuando las Ave María ya estaban generadas |
+
+**Veredicto:** el usuario aprobó seguir sin escucharla ("apruébalo y lo escuchamos al final en el teléfono"). El sonido de Rápida y Lenta, las pausas y la fluidez se escuchan en su teléfono durante la verificación final (Task 14 del plan del cierre), con el APK definitivo.
+
 Las capturas están en `.superpowers/evidencias/voz-6b/` y `.superpowers/evidencias/voz-6b-ronda2/` (fuera de git).
