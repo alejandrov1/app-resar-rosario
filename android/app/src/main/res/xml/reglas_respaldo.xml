@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 o superior. Las voces naturales (145 MB) se pueden volver a descargar,
+     así que no entran al respaldo (el límite es de 25 MB); todo lo demás sí. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="voces/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="voces/" />
+    </device-transfer>
+</data-extraction-rules>

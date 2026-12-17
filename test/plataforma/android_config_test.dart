@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -73,5 +74,19 @@ void main() {
     expect(gradle, contains('rootProject.file("key.properties")'));
     expect(gradle, contains('signingConfigs.getByName("release")'));
     expect(File('.gitignore').readAsStringSync(), contains('/android/key.properties'));
+  });
+
+  test('las voces naturales no entran al respaldo; lo demás sí', () {
+    expect(carpetaDelModelo, startsWith('voces/'));
+    expect(manifest, contains('android:dataExtractionRules="@xml/reglas_respaldo"'));
+    expect(manifest, contains('android:fullBackupContent="@xml/respaldo_completo"'));
+    final reglas = File('android/app/src/main/res/xml/reglas_respaldo.xml').readAsStringSync();
+    final completo = File('android/app/src/main/res/xml/respaldo_completo.xml').readAsStringSync();
+    const exclusion = '<exclude domain="file" path="voces/" />';
+    expect(RegExp('<cloud-backup>[\\s\\S]*$exclusion[\\s\\S]*</cloud-backup>').hasMatch(reglas), isTrue);
+    expect(RegExp('<device-transfer>[\\s\\S]*$exclusion[\\s\\S]*</device-transfer>').hasMatch(reglas), isTrue);
+    expect(completo, contains(exclusion));
+    // Con un <include>, Android dejaría de respaldar todo lo demás.
+    expect(reglas + completo, isNot(contains('<include')));
   });
 }
