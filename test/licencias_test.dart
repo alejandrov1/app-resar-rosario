@@ -7,6 +7,10 @@ void main() {
     final licencia = File('assets/licencias/openrail-m-supertonic.txt').readAsStringSync();
     expect(licencia, contains('RAIL'));
     expect(File('pubspec.yaml').readAsStringSync(), contains('- assets/licencias/openrail-m-supertonic.txt'));
-    expect(File('lib/main.dart').readAsStringSync(), contains("'assets/licencias/openrail-m-supertonic.txt'"));
+    expect(
+      File('lib/logic/voces_naturales.dart').readAsStringSync(),
+      contains("'assets/licencias/openrail-m-supertonic.txt'"),
+    );
+    expect(File('lib/main.dart').readAsStringSync(), contains('licenciaDeLasVoces'));
   });
 }

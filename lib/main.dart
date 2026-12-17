@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'logic/voces_naturales.dart';
 import 'services/almacen_rosarios.dart';
 import 'services/biblioteca_service.dart';
 import 'services/notification_service.dart';
@@ -26,7 +27,7 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Lora'], licencia);
   });
   LicenseRegistry.addLicense(() async* {
-    final licencia = await rootBundle.loadString('assets/licencias/openrail-m-supertonic.txt');
+    final licencia = await rootBundle.loadString(licenciaDeLasVoces);
     yield LicenseEntryWithLineBreaks(const ['Supertonic 3 (voces naturales, Supertone)'], licencia);
   });
   await configurarZonaHoraria();

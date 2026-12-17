@@ -7,6 +7,7 @@ import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/tarjeta_acerca_de.dart';
 import '../widgets/tarjeta_voz.dart';
 import '../widgets/titulo_seccion.dart';
 
@@ -114,6 +115,9 @@ class ConfiguracionScreen extends StatelessWidget {
           const SizedBox(height: AppTokens.entreTarjetas),
           const TituloSeccion('Voz para rezar'),
           const TarjetaVoz(),
+          const SizedBox(height: AppTokens.entreTarjetas),
+          const TituloSeccion('Acerca de'),
+          const TarjetaAcercaDe(),
           const SizedBox(height: AppTokens.entreTarjetas),
           // Acción secundaria, fuera de las tarjetas.
           Align(

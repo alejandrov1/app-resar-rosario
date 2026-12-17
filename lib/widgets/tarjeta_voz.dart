@@ -13,6 +13,7 @@ import '../services/preferences_service.dart';
 import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../screens/licencia_voces_screen.dart';
 import 'etiqueta_boton.dart';
 
 /// Clave de "La del teléfono" en el grupo de opciones.
@@ -114,13 +115,40 @@ class _TarjetaVozState extends State<TarjetaVoz> {
     _ocupado = true;
     try {
       final total = megabytes(_descarga.bytesTotales);
+      var leyendoLicencia = false;
       final confirmado = await showDialog<bool>(
         context: context,
         builder: (dialogo) => AlertDialog(
           scrollable: true,
           title: const Text('Descargar voces naturales'),
-          content: Text(
-            'Se descargarán $total MB. Mejor con Wi-Fi, para no gastar tus datos. Después funcionan sin internet.',
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Se descargarán $total MB. Mejor con Wi-Fi, para no gastar tus datos. Después funcionan sin internet.',
+              ),
+              const SizedBox(height: AppTokens.espacioS),
+              const Text(
+                'Al descargarlas aceptas su licencia de uso, que prohíbe usarlas para engañar, suplantar a otras '
+                'personas o causar daño.',
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () async {
+                    if (leyendoLicencia) return;
+                    leyendoLicencia = true;
+                    try {
+                      await LicenciaVocesScreen.abrir(dialogo);
+                    } finally {
+                      leyendoLicencia = false;
+                    }
+                  },
+                  child: const EtiquetaBoton('Leer la licencia'),
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),

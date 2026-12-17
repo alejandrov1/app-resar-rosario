@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
+import 'package:app_resar_rosario/screens/licencia_voces_screen.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:flutter/material.dart';
 import 'package:app_resar_rosario/widgets/titulo_seccion.dart';
@@ -155,6 +156,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(d.preferencias.voz, isNull);
       expect(d.preferencias.velocidadVoz, VelocidadVoz.normal);
+      // La lista es perezosa: se vuelve a la tarjeta de la voz para leer la opción marcada.
+      await tester.scrollUntilVisible(find.byType(RadioGroup<String>), -200, scrollable: find.byType(Scrollable).first);
       expect(marcada(tester), '');
     });
 
@@ -488,6 +491,63 @@ void main() {
       // El aviso llega en un cuadro y el mensaje se construye en el siguiente.
       await tester.pump();
       expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
+    });
+  });
+
+  group('Acerca de', () {
+    const resumen = 'Tus oraciones, rosarios, recordatorios y preferencias se guardan solo en este teléfono. '
+        'La app no pide cuentas ni muestra anuncios. Usa internet solo para descargar las voces naturales, cuando tú '
+        'lo pides. La lectura con la cámara envía a Google datos técnicos de diagnóstico, nunca tus fotos ni tus textos.';
+    const lineaLicencia = 'Al descargarlas aceptas su licencia de uso, que prohíbe usarlas para engañar, suplantar a '
+        'otras personas o causar daño.';
+
+    /// Baja hasta el final de la lista, donde "Licencias" queda a la vista y se puede tocar.
+    Future<void> irALicencias(WidgetTester tester) async {
+      await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> abrir(WidgetTester tester, [Map<String, Object> guardado = const {}]) async {
+      final preferencias = await preferenciasDePrueba(guardado);
+      await tester.pumpWidget(envolver(const ConfiguracionScreen(), preferencias: preferencias));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('"Acerca de" muestra la versión y el resumen de privacidad', (tester) async {
+      await abrir(tester);
+      await tester.scrollUntilVisible(find.text('Licencias'), 200);
+      expect(find.text('Acerca de'), findsOneWidget);
+      expect(find.text('Santo Rosario'), findsOneWidget);
+      expect(find.text('Versión 1.0.0'), findsOneWidget);
+      expect(find.text(resumen), findsOneWidget);
+    });
+
+    testWidgets('"Licencias" abre la página de licencias', (tester) async {
+      await abrir(tester);
+      await irALicencias(tester);
+      await tester.tap(find.text('Licencias'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsOneWidget);
+    });
+
+    testWidgets('el diálogo de descarga menciona la licencia y deja leerla', (tester) async {
+      await abrir(tester);
+      await tester.scrollUntilVisible(find.text('Descargar voces naturales'), 200);
+      await tocar(tester, find.text('Descargar voces naturales'));
+      expect(find.text(lineaLicencia), findsOneWidget);
+      await tocar(tester, find.text('Leer la licencia'));
+      expect(find.byType(LicenciaVocesScreen), findsOneWidget);
+      expect(find.textContaining('Use Restrictions'), findsWidgets);
+    });
+
+    testWidgets('con letra al 200 % "Acerca de" y el diálogo no se desbordan', (tester) async {
+      await abrir(tester, {'pref_text_scale': 2.0});
+      await irALicencias(tester);
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text('Descargar voces naturales'), -200);
+      await tocar(tester, find.text('Descargar voces naturales'));
+      expect(find.text(lineaLicencia), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

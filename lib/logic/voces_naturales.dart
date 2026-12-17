@@ -31,6 +31,9 @@ const int bytesDelModelo = 145295768;
 /// Megabytes enteros, como se muestran: 145295768 bytes son 145.
 int megabytes(int bytes) => bytes ~/ 1000000;
 
+/// La licencia OpenRAIL-M de las voces, incluida en la app.
+const String licenciaDeLasVoces = 'assets/licencias/openrail-m-supertonic.txt';
+
 /// La carpeta del modelo dentro de la carpeta privada de la app.
 const String carpetaDelModelo = 'voces/supertonic-3-int8';
 
