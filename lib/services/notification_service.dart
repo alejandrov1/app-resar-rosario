@@ -39,6 +39,7 @@ class NotificationService extends ChangeNotifier {
   NotificationPermissions _permissions = NotificationPermissions.none;
   bool _isAvailable = false;
   String? _initError;
+  Future<void> _queue = Future.value();
 
   List<RosarioReminder> get reminders => List.unmodifiable(_reminders);
   NotificationPermissions get permissions => _permissions;
@@ -65,7 +66,7 @@ class NotificationService extends ChangeNotifier {
   Future<NotificationPermissions> requestPermissions() async {
     if (!_isAvailable) return _permissions;
     _permissions = await _gateway.requestPermissions();
-    await _rescheduleAll();
+    await _inOrder(_rescheduleAll);
     notifyListeners();
     return _permissions;
   }
@@ -82,24 +83,34 @@ class NotificationService extends ChangeNotifier {
     final antes = _permissions;
     _permissions = await _gateway.checkPermissions();
     if (antes.exactAlarms != _permissions.exactAlarms || antes.notifications != _permissions.notifications) {
-      await _rescheduleAll();
+      await _inOrder(_rescheduleAll);
     }
     notifyListeners();
   }
 
   Future<void> openSettings() => _gateway.openSettings();
 
-  Future<ReminderResult> addReminder(RosarioReminder draft) {
-    final creado = draft.copyWith(id: nextReminderId(_reminders.map((r) => r.id)));
-    final siguiente = [..._reminders, creado];
-    final excede = _excedeElLimite(siguiente);
-    if (excede != null) return Future.value(excede);
-    return _apply(siguiente, () async {
-      if (creado.isActive) await _schedule(creado);
-    });
+  /// Encadena [operation] detrás de las anteriores: dos cambios seguidos no mezclan lo guardado con lo programado.
+  /// Un error de una operación le llega solo a quien la pidió y no rompe la cola.
+  Future<T> _inOrder<T>(Future<T> Function() operation) {
+    final resultado = _queue.then((_) => operation());
+    _queue = resultado.then((_) {}, onError: (_) {});
+    return resultado;
   }
 
-  Future<ReminderResult> updateReminder(RosarioReminder updated) async {
+  Future<ReminderResult> addReminder(RosarioReminder draft) => _inOrder(() {
+        final creado = draft.copyWith(id: nextReminderId(_reminders.map((r) => r.id)));
+        final siguiente = [..._reminders, creado];
+        final excede = _excedeElLimite(siguiente);
+        if (excede != null) return Future.value(excede);
+        return _apply(siguiente, () async {
+          if (creado.isActive) await _schedule(creado);
+        });
+      });
+
+  Future<ReminderResult> updateReminder(RosarioReminder updated) => _inOrder(() => _update(updated));
+
+  Future<ReminderResult> _update(RosarioReminder updated) async {
     final indice = _reminders.indexWhere((r) => r.id == updated.id);
     if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
     final anterior = _reminders[indice];
@@ -112,19 +123,19 @@ class NotificationService extends ChangeNotifier {
     });
   }
 
-  Future<ReminderResult> removeReminder(int id) async {
-    final indice = _reminders.indexWhere((r) => r.id == id);
-    if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
-    final eliminado = _reminders[indice];
-    return _apply([..._reminders]..removeAt(indice), () => _cancel(eliminado));
-  }
+  Future<ReminderResult> removeReminder(int id) => _inOrder(() async {
+        final indice = _reminders.indexWhere((r) => r.id == id);
+        if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
+        final eliminado = _reminders[indice];
+        return _apply([..._reminders]..removeAt(indice), () => _cancel(eliminado));
+      });
 
-  Future<ReminderResult> toggleReminder(int id) async {
-    final indice = _reminders.indexWhere((r) => r.id == id);
-    if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
-    final actual = _reminders[indice];
-    return updateReminder(actual.copyWith(isActive: !actual.isActive));
-  }
+  Future<ReminderResult> toggleReminder(int id) => _inOrder(() async {
+        final indice = _reminders.indexWhere((r) => r.id == id);
+        if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
+        final actual = _reminders[indice];
+        return _update(actual.copyWith(isActive: !actual.isActive));
+      });
 
   /// Falla solo si el cambio sube el total de avisos por encima del tope; bajarlo o dejarlo igual siempre se permite.
   ReminderResult? _excedeElLimite(List<RosarioReminder> siguiente) {

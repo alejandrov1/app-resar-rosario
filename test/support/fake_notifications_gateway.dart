@@ -25,6 +25,9 @@ class FakeNotificationsGateway implements NotificationsGateway {
   bool failInitialize = false;
   bool failSchedule = false;
 
+  /// Si no es `null`, cancelar y programar esperan este tiempo, para exponer cambios que se mezclan.
+  Duration? delay;
+
   final Map<int, AvisoProgramado> scheduled = {};
   final List<int> cancelled = [];
   int cancelAllPendingCalls = 0;
@@ -62,6 +65,7 @@ class FakeNotificationsGateway implements NotificationsGateway {
     required bool exact,
     String? payload,
   }) async {
+    if (delay != null) await Future<void>.delayed(delay!);
     if (failSchedule) throw Exception('No se pudo programar');
     scheduled[id] = AvisoProgramado(title: title, date: date, isAlarm: isAlarm, exact: exact);
   }
@@ -76,12 +80,14 @@ class FakeNotificationsGateway implements NotificationsGateway {
     required bool exact,
     String? payload,
   }) async {
+    if (delay != null) await Future<void>.delayed(delay!);
     if (failSchedule) throw Exception('No se pudo programar');
     scheduled[id] = AvisoProgramado(title: title, date: date, isAlarm: isAlarm, exact: exact, daily: true);
   }
 
   @override
   Future<void> cancel(int id) async {
+    if (delay != null) await Future<void>.delayed(delay!);
     cancelled.add(id);
     scheduled.remove(id);
   }

@@ -232,4 +232,16 @@ void main() {
     await servicio.requestExactAlarms();
     expect(gateway.requestExactAlarmsCalls, 1);
   });
+
+  test('dos cambios seguidos sin esperar no mezclan los avisos', () async {
+    await iniciar();
+    await servicio.addReminder(borrador(dias: const [1, 3, 5]).copyWith(isActive: false));
+    gateway.delay = Duration.zero;
+    final id = servicio.reminders.single.id;
+    final primero = servicio.toggleReminder(id); // inactivo → activo
+    final segundo = servicio.toggleReminder(id); // activo → inactivo
+    await Future.wait([primero, segundo]);
+    expect(servicio.reminders.single.isActive, isFalse);
+    expect(gateway.scheduled, isEmpty);
+  });
 }
