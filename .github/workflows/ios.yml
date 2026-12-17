@@ -2,7 +2,7 @@ name: iOS
 
 on:
   push:
-    branches: [main, mejora-integral]
+    branches: [main, mejora-integral, constructor-rosarios]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   ios:
-    name: Compilación iOS (sin firma)
+    name: Compilación iOS (sin firma) e IPA
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,4 +24,62 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Versión de Xcode
+        run: xcodebuild -version
       - run: flutter build ios --release --no-codesign
+      # El IPA sin firma sirve para instalarlo con Sideloadly, que lo firma con el Apple ID del usuario.
+      - name: Empaquetar el IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          zip -qry "santo-rosario-${VERSION}-iphone.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: santo-rosario-iphone
+          path: santo-rosario-*-iphone.ipa
+          retention-days: 30
+
+  simulador:
+    name: Arranque en el simulador de iPhone
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+      - name: Abrir la app en un iPhone simulado
+        run: |
+          set -euo pipefail
+          BUNDLE=com.alejandrovaldez.santorosario
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          datos = json.load(sys.stdin)['devices']
+          for runtime in datos:
+              for d in datos[runtime]:
+                  if d['name'].startswith('iPhone'):
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ") || { echo "No hay ningún iPhone disponible en el simulador."; exit 1; }
+          echo "Simulador elegido: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 30
+          xcrun simctl io "$UDID" screenshot arranque.png
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "UIKitApplication:$BUNDLE"; then
+            echo "La app no sigue abierta 30 segundos después de arrancar."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: santo-rosario-simulador
+          path: arranque.png
+          if-no-files-found: warn
