@@ -41,7 +41,7 @@ La publicación en tiendas está en pausa: por ahora la app se reparte con insta
    - Descripción corta y completa.
 5. Contenido de la app:
    - Política de privacidad: la URL publicada.
-   - Seguridad de los datos: "La app no recopila ni comparte datos".
+   - Seguridad de los datos: pendiente de revisar antes de publicar. Las respuestas deben seguir `docs/privacidad.md` y la divulgación de datos de ML Kit de Google (https://developers.google.com/ml-kit/android-data-disclosure): ML Kit envía a Google datos técnicos de diagnóstico (información del dispositivo y de la app).
    - Clasificación de contenido: cuestionario (sin contenido sensible).
    - Público objetivo: todas las edades. Si se eligen edades menores de 13 años, la app entra a la política de Familias de Google Play,
      con requisitos adicionales; si se elige 13 años o más, se evitan.
@@ -60,7 +60,7 @@ La publicación en tiendas está en pausa: por ahora la app se reparte con insta
 3. Guardar en GitHub (Settings → Secrets and variables → Actions) el certificado `.p12` en base64, su contraseña,
    el perfil en base64 y la clave de API. Después ampliar `.github/workflows/ios.yml` para firmar con
    `flutter build ipa --export-options-plist` y subir a TestFlight.
-4. Privacidad de la app: "Datos no recopilados".
+4. Privacidad de la app: pendiente de revisar antes de publicar. Las respuestas deben seguir `docs/privacidad.md` y la divulgación de datos de ML Kit de Google (https://developers.google.com/ml-kit/android-data-disclosure): ML Kit envía a Google datos técnicos de diagnóstico (información del dispositivo y de la app).
 5. Capturas de iPhone (6.9" y 6.5"), descripción y palabras clave.
 6. Probar en TestFlight: que el recordatorio llegue con la app cerrada y también con la app abierta.
 7. Enviar a revisión.

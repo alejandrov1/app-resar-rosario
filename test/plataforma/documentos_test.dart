@@ -19,5 +19,7 @@ void main() {
   test('la guía de publicación avisa que está en pausa', () {
     expect(publicacion, contains('en pausa'));
     expect(publicacion, contains('docs/privacidad.md'));
+    expect(publicacion, isNot(contains('no recopila')));
+    expect(publicacion, isNot(contains('Datos no recopilados')));
   });
 }
