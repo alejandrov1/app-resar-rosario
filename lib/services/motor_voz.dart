@@ -41,15 +41,20 @@ const double velocidadNormalDelPlugin = 0.5;
 
 /// El motor de voz del teléfono, con `flutter_tts`. Se prepara la primera vez que se usa, no al abrir la app.
 class MotorVozDelTelefono implements MotorVoz {
-  MotorVozDelTelefono({Duration Function(String texto)? limiteDeFrase, Future<void> Function(Duration duracion)? esperar})
-      : _limiteDeFrase = limiteDeFrase ?? _limitePorOmision,
-        _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion));
+  MotorVozDelTelefono({
+    Duration Function(String texto)? limiteDeFrase,
+    Future<void> Function(Duration duracion)? esperar,
+    FlutterTts Function()? crearMotor,
+  })  : _limiteDeFrase = limiteDeFrase ?? _limitePorOmision,
+        _esperar = esperar ?? ((duracion) => Future<void>.delayed(duracion)),
+        _crearMotor = crearMotor ?? FlutterTts.new;
 
   /// Lo más que se espera el aviso de fin de una frase: 30 s más 150 ms por letra.
   static Duration _limitePorOmision(String texto) => Duration(milliseconds: 30000 + 150 * texto.length);
 
   final Duration Function(String texto) _limiteDeFrase;
   final Future<void> Function(Duration duracion) _esperar;
+  final FlutterTts Function() _crearMotor;
   FlutterTts? _tts;
   Completer<ResultadoVoz>? _pendiente;
 
@@ -62,20 +67,32 @@ class MotorVozDelTelefono implements MotorVoz {
   FlutterTts get _motor => _tts ??= _crear();
 
   // El aviso de "cancelado" no se escucha: es el eco de detener(), que ya terminó la frase.
-  FlutterTts _crear() => FlutterTts()
-    ..setStartHandler(() {
-      _empezo = true;
-      final aviso = _alEmpezar;
-      _alEmpezar = null;
-      aviso?.call();
-    })
-    ..setCompletionHandler(() {
-      if (_empezo) _completar(_pendiente, ResultadoVoz.termino);
-    })
-    ..setErrorHandler((mensaje) {
-      debugPrint('Falló la voz: $mensaje');
-      _completar(_pendiente, ResultadoVoz.fallo);
-    });
+  FlutterTts _crear() {
+    final motor = _crearMotor()
+      ..setStartHandler(() {
+        _empezo = true;
+        final aviso = _alEmpezar;
+        _alEmpezar = null;
+        aviso?.call();
+      })
+      ..setCompletionHandler(() {
+        if (_empezo) _completar(_pendiente, ResultadoVoz.termino);
+      })
+      ..setErrorHandler((mensaje) {
+        debugPrint('Falló la voz: $mensaje');
+        _completar(_pendiente, ResultadoVoz.fallo);
+      });
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // Categoría de reproducción: la voz suena aunque el interruptor de silencio esté activado. Las llamadas al
+      // canal llegan en orden, así que esta queda antes del primer speak.
+      unawaited(
+        motor
+            .setIosAudioCategory(IosTextToSpeechAudioCategory.playback, const [], IosTextToSpeechAudioMode.defaultMode)
+            .catchError((Object error) => debugPrint('No se pudo fijar el audio de la voz: $error')),
+      );
+    }
+    return motor;
+  }
 
   void _completar(Completer<ResultadoVoz>? frase, ResultadoVoz resultado) {
     if (frase == null || frase.isCompleted) return;

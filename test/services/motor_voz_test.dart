@@ -2,8 +2,27 @@ import 'dart:async';
 
 import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/services/motor_voz.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+
+/// Un `FlutterTts` que anota la categoría de audio de iPhone en [registro]: el plugin real solo la envía si
+/// `Platform.isIOS`, y en la computadora de pruebas nunca lo es.
+class _TtsDePrueba extends FlutterTts {
+  _TtsDePrueba(this.registro);
+
+  final List<MethodCall> registro;
+
+  @override
+  Future<dynamic> setIosAudioCategory(
+    IosTextToSpeechAudioCategory category,
+    List<IosTextToSpeechAudioCategoryOptions> options, [
+    IosTextToSpeechAudioMode mode = IosTextToSpeechAudioMode.defaultMode,
+  ]) async {
+    registro.add(MethodCall('setIosAudioCategory', {'categoria': category}));
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -176,5 +195,28 @@ void main() {
     final voces = await MotorVozDelTelefono(esperar: (_) async {}).vocesEnEspanol();
     expect(voces, isEmpty);
     expect(llamadas.where((l) => l.method == 'getVoices'), hasLength(2));
+  });
+
+  test('en iPhone la voz usa la categoría de reproducción antes de hablar', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final frase = MotorVozDelTelefono(crearMotor: () => _TtsDePrueba(llamadas)).hablar('Amén.');
+    await pumpEventQueue();
+    final categoria = llamadas.indexWhere((l) => l.method == 'setIosAudioCategory');
+    expect(categoria, isNonNegative);
+    expect((llamadas[categoria].arguments as Map)['categoria'], IosTextToSpeechAudioCategory.playback);
+    expect(categoria, lessThan(llamadas.indexWhere((l) => l.method == 'speak')));
+    await avisar('speak.onStart');
+    await avisar('speak.onComplete');
+    await frase;
+  });
+
+  test('en Android no toca la categoría de audio', () async {
+    final frase = MotorVozDelTelefono(crearMotor: () => _TtsDePrueba(llamadas)).hablar('Amén.');
+    await pumpEventQueue();
+    expect(metodos(), isNot(contains('setIosAudioCategory')));
+    await avisar('speak.onStart');
+    await avisar('speak.onComplete');
+    await frase;
   });
 }
