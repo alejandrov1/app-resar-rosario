@@ -12,6 +12,7 @@ import 'muestras_voz.dart';
 import 'pantalla_encendida.dart';
 import 'preferences_service.dart';
 import 'reproductor_voz.dart';
+import 'respaldo.dart';
 import 'selector_imagen.dart';
 import 'texto_recibido.dart';
 
@@ -32,6 +33,7 @@ class ServiciosDispositivo {
     final descarga = DescargaVoces(
       carpetaDeDatos: getApplicationSupportDirectory,
       alTerminar: () => preferencias.elegirVoz(vozNaturalPorOmision),
+      excluirDelRespaldo: RespaldoDelSistema().excluir,
     );
     return ServiciosDispositivo(
       compartir: CompartirTextoSistema(),

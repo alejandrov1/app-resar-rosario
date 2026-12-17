@@ -65,6 +65,7 @@ class DescargaVoces extends ChangeNotifier {
     this._archivos = archivosDelModelo,
     String? urlBase,
     this._alTerminar,
+    this._excluirDelRespaldo,
     this._sinDatos = const Duration(seconds: 30),
   })  : _crearCliente = cliente ?? ClienteDescargaHttp.new,
         _urlBase = urlBase ?? urlBaseVoces;
@@ -74,6 +75,7 @@ class DescargaVoces extends ChangeNotifier {
   final List<ArchivoModelo> _archivos;
   final String _urlBase;
   final void Function()? _alTerminar;
+  final Future<void> Function(Directory carpeta)? _excluirDelRespaldo;
 
   /// Lo más que se espera, sin que llegue nada, a que la red entregue más bytes.
   final Duration _sinDatos;
@@ -103,7 +105,20 @@ class DescargaVoces extends ChangeNotifier {
     if (_estado == EstadoDescarga.descargando) return;
     final completas = await _completas();
     if (_estado == EstadoDescarga.descargando) return;
+    if (completas) await _marcar(await carpeta());
+    if (_estado == EstadoDescarga.descargando) return;
     _cambiar(completas ? EstadoDescarga.listas : EstadoDescarga.noDescargadas);
+  }
+
+  /// Pide que la carpeta no entre al respaldo de la nube. Si no se puede, la descarga sigue igual.
+  Future<void> _marcar(Directory dir) async {
+    final excluir = _excluirDelRespaldo;
+    if (excluir == null) return;
+    try {
+      await excluir(dir);
+    } catch (error) {
+      debugPrint('No se pudo excluir la carpeta del respaldo: $error');
+    }
   }
 
   Future<bool> _completas() async {
@@ -131,6 +146,7 @@ class DescargaVoces extends ChangeNotifier {
     try {
       final dir = await carpeta();
       await dir.create(recursive: true);
+      await _marcar(dir);
       for (final archivo in _archivos) {
         if (_cancelada) break;
         final destino = File('${dir.path}/${archivo.nombre}');

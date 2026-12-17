@@ -25,6 +25,12 @@ void main() {
     expect(delegado, contains('UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate'));
   });
 
+  test('el canal de respaldo marca la carpeta de las voces', () {
+    final delegado = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(delegado, contains('"santo_rosario/respaldo"'));
+    expect(delegado, contains('isExcludedFromBackup = true'));
+  });
+
   test('iOS mínimo 15.5, que exige el lector de texto', () {
     final proyecto = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     final versiones = RegExp(r'IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+);').allMatches(proyecto).map((m) => m.group(1)).toSet();

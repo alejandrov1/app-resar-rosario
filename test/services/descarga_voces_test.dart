@@ -19,9 +19,11 @@ void main() {
   late ClienteDescargaFalso cliente;
   late int terminadas;
   late DescargaVoces descarga;
+  late List<String> marcadas;
 
   setUp(() {
     datos = Directory.systemTemp.createTempSync('voces-');
+    marcadas = <String>[];
     cliente = ClienteDescargaFalso({'a.onnx': datosA, 'b.bin': datosB});
     terminadas = 0;
     descarga = DescargaVoces(
@@ -30,6 +32,7 @@ void main() {
       archivos: archivos,
       urlBase: 'https://ejemplo.test/voces/',
       alTerminar: () => terminadas++,
+      excluirDelRespaldo: (dir) async => marcadas.add(dir.path),
     );
   });
 
@@ -39,6 +42,37 @@ void main() {
   });
 
   File enLaCarpeta(String nombre) => File('${datos.path}/$carpetaDelModelo/$nombre');
+
+  test('al descargar marca la carpeta del modelo para que no entre al respaldo', () async {
+    await descarga.descargar();
+    expect(marcadas, contains('${datos.path}/$carpetaDelModelo'));
+  });
+
+  test('al revisar unas voces ya descargadas vuelve a marcar la carpeta', () async {
+    await descarga.descargar();
+    marcadas.clear();
+    await descarga.revisar();
+    expect(marcadas, ['${datos.path}/$carpetaDelModelo']);
+  });
+
+  test('si marcar la carpeta falla, la descarga igual queda lista', () async {
+    descarga.dispose();
+    descarga = DescargaVoces(
+      carpetaDeDatos: () async => datos,
+      cliente: () => cliente,
+      archivos: archivos,
+      urlBase: 'https://ejemplo.test/voces/',
+      excluirDelRespaldo: (_) async => throw Exception('sin canal'),
+    );
+    await descarga.descargar();
+    expect(descarga.estado, EstadoDescarga.listas);
+  });
+
+  test('en una instalación nueva revisar no marca nada', () async {
+    await descarga.revisar();
+    expect(marcadas, isEmpty);
+    expect(descarga.estado, EstadoDescarga.noDescargadas);
+  });
 
   test('sin archivos, revisar dice que no están descargadas', () async {
     await descarga.revisar();
