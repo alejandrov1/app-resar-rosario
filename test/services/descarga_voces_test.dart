@@ -68,6 +68,13 @@ void main() {
     expect(descarga.estado, EstadoDescarga.listas);
   });
 
+  test('al revisar una carpeta incompleta también la marca y no queda lista', () async {
+    enLaCarpeta('a.onnx').createSync(recursive: true);
+    await descarga.revisar();
+    expect(marcadas, ['${datos.path}/$carpetaDelModelo']);
+    expect(descarga.estado, isNot(EstadoDescarga.listas));
+  });
+
   test('en una instalación nueva revisar no marca nada', () async {
     await descarga.revisar();
     expect(marcadas, isEmpty);

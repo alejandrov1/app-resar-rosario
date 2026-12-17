@@ -105,9 +105,19 @@ class DescargaVoces extends ChangeNotifier {
     if (_estado == EstadoDescarga.descargando) return;
     final completas = await _completas();
     if (_estado == EstadoDescarga.descargando) return;
-    if (completas) await _marcar(await carpeta());
+    await _marcarSiExiste();
     if (_estado == EstadoDescarga.descargando) return;
     _cambiar(completas ? EstadoDescarga.listas : EstadoDescarga.noDescargadas);
+  }
+
+  /// Marca la carpeta en cada arranque si existe, completa o no. En una instalación nueva no hace nada.
+  Future<void> _marcarSiExiste() async {
+    try {
+      final dir = await carpeta();
+      if (await dir.exists()) await _marcar(dir);
+    } catch (error) {
+      debugPrint('No se pudo revisar la carpeta de las voces: $error');
+    }
   }
 
   /// Pide que la carpeta no entre al respaldo de la nube. Si no se puede, la descarga sigue igual.
