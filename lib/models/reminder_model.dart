@@ -78,8 +78,10 @@ class RosarioReminder {
     );
   }
 
+  bool get isEveryDay => daysOfWeek.toSet().length == 7;
+
   String get daysText {
-    if (daysOfWeek.toSet().length == 7) return 'Todos los días';
+    if (isEveryDay) return 'Todos los días';
     const nombres = {1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb', 7: 'Dom'};
     final ordenados = [...daysOfWeek]..sort();
     return ordenados.map((d) => nombres[d]!).join(', ');

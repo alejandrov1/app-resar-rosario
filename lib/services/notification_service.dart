@@ -22,7 +22,8 @@ class ReminderResult {
 
 /// Guarda los recordatorios y los programa como avisos semanales.
 class NotificationService extends ChangeNotifier {
-  NotificationService({required this._gateway, tz.TZDateTime Function()? now})
+  /// [maxPending] es el tope de avisos programados que admite el sistema (iPhone: 64); `null` es sin tope.
+  NotificationService({required this._gateway, tz.TZDateTime Function()? now, this._maxPending})
       : _now = now ?? (() => tz.TZDateTime.now(tz.local));
 
   static const String storageKey = 'rosario_reminders';
@@ -32,6 +33,7 @@ class NotificationService extends ChangeNotifier {
 
   final NotificationsGateway _gateway;
   final tz.TZDateTime Function() _now;
+  final int? _maxPending;
 
   List<RosarioReminder> _reminders = const [];
   NotificationPermissions _permissions = NotificationPermissions.none;
@@ -89,7 +91,10 @@ class NotificationService extends ChangeNotifier {
 
   Future<ReminderResult> addReminder(RosarioReminder draft) {
     final creado = draft.copyWith(id: nextReminderId(_reminders.map((r) => r.id)));
-    return _apply([..._reminders, creado], () async {
+    final siguiente = [..._reminders, creado];
+    final excede = _excedeElLimite(siguiente);
+    if (excede != null) return Future.value(excede);
+    return _apply(siguiente, () async {
       if (creado.isActive) await _schedule(creado);
     });
   }
@@ -98,7 +103,10 @@ class NotificationService extends ChangeNotifier {
     final indice = _reminders.indexWhere((r) => r.id == updated.id);
     if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
     final anterior = _reminders[indice];
-    return _apply([..._reminders]..[indice] = updated, () async {
+    final siguiente = [..._reminders]..[indice] = updated;
+    final excede = _excedeElLimite(siguiente);
+    if (excede != null) return excede;
+    return _apply(siguiente, () async {
       await _cancel(anterior);
       if (updated.isActive) await _schedule(updated);
     });
@@ -116,6 +124,18 @@ class NotificationService extends ChangeNotifier {
     if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
     final actual = _reminders[indice];
     return updateReminder(actual.copyWith(isActive: !actual.isActive));
+  }
+
+  /// Falla solo si el cambio sube el total de avisos por encima del tope; bajarlo o dejarlo igual siempre se permite.
+  ReminderResult? _excedeElLimite(List<RosarioReminder> siguiente) {
+    final tope = _maxPending;
+    if (tope == null) return null;
+    final total = pendingNotificationsFor(siguiente);
+    if (total <= tope || total <= pendingNotificationsFor(_reminders)) return null;
+    return ReminderResult.failure(
+      'En este iPhone caben hasta $tope avisos programados. '
+      'Desactiva o borra otro recordatorio, o elige menos días.',
+    );
   }
 
   /// Guarda [siguiente]; si no se puede, deja todo como estaba. Después sincroniza los avisos.
@@ -172,6 +192,18 @@ class NotificationService extends ChangeNotifier {
 
   Future<void> _schedule(RosarioReminder reminder) async {
     final ahora = _now();
+    if (reminder.isEveryDay) {
+      await _gateway.scheduleDaily(
+        id: dailyNotificationIdFor(reminder.id),
+        title: reminder.title,
+        body: reminder.description,
+        date: nextDailyDate(now: ahora, hour: reminder.time.hour, minute: reminder.time.minute),
+        isAlarm: reminder.type == ReminderType.alarm,
+        exact: _permissions.exactAlarms,
+        payload: 'reminder_${reminder.id}',
+      );
+      return;
+    }
     for (final dia in reminder.daysOfWeek) {
       await _gateway.scheduleWeekly(
         id: notificationIdFor(reminder.id, dia),
@@ -185,8 +217,9 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
-  /// Cancela los 7 días posibles: cubre los días que se quitaron al editar.
+  /// Cancela el aviso diario y los 7 días posibles: cubre lo que se quitó al editar.
   Future<void> _cancel(RosarioReminder reminder) async {
+    await _gateway.cancel(dailyNotificationIdFor(reminder.id));
     for (var dia = DateTime.monday; dia <= DateTime.sunday; dia++) {
       await _gateway.cancel(notificationIdFor(reminder.id, dia));
     }

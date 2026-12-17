@@ -29,6 +29,15 @@ abstract interface class NotificationsGateway {
     required bool exact,
     String? payload,
   });
+  Future<void> scheduleDaily({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required bool isAlarm,
+    required bool exact,
+    String? payload,
+  });
   Future<void> cancel(int id);
   /// Cancela solo lo programado: los avisos que ya se muestran (una alarma sonando) se quedan.
   Future<void> cancelAllPending();
@@ -132,6 +141,32 @@ class FlutterNotificationsGateway implements NotificationsGateway {
     required bool exact,
     String? payload,
   }) {
+    return _programar(DateTimeComponents.dayOfWeekAndTime, id, title, body, date, isAlarm, exact, payload);
+  }
+
+  @override
+  Future<void> scheduleDaily({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required bool isAlarm,
+    required bool exact,
+    String? payload,
+  }) {
+    return _programar(DateTimeComponents.time, id, title, body, date, isAlarm, exact, payload);
+  }
+
+  Future<void> _programar(
+    DateTimeComponents repite,
+    int id,
+    String title,
+    String body,
+    tz.TZDateTime date,
+    bool isAlarm,
+    bool exact,
+    String? payload,
+  ) {
     return _plugin.zonedSchedule(
       id: id,
       title: title,
@@ -139,7 +174,7 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       scheduledDate: date,
       notificationDetails: _detalles(isAlarm: isAlarm),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      matchDateTimeComponents: repite,
       payload: payload,
     );
   }

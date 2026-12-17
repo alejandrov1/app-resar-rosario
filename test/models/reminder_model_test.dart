@@ -42,6 +42,11 @@ void main() {
     expect(ejemplo().copyWith(daysOfWeek: [1, 2, 3, 4, 5, 6, 7]).daysText, 'Todos los días');
   });
 
+  test('isEveryDay es verdadero solo con los 7 días', () {
+    expect(ejemplo().copyWith(daysOfWeek: [7, 6, 5, 4, 3, 2, 1]).isEveryDay, isTrue);
+    expect(ejemplo().copyWith(daysOfWeek: [1, 2, 3, 4, 5, 6]).isEveryDay, isFalse);
+  });
+
   group('renumberIfNeeded', () {
     test('no cambia nada si los IDs ya son válidos', () {
       expect(renumberIfNeeded([ejemplo(id: 1), ejemplo(id: 2)]), isNull);

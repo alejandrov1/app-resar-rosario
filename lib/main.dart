@@ -32,7 +32,10 @@ Future<void> main() async {
   await configurarZonaHoraria();
 
   final preferencias = PreferencesService(await SharedPreferences.getInstance());
-  final notificaciones = NotificationService(gateway: FlutterNotificationsGateway());
+  final notificaciones = NotificationService(
+    gateway: FlutterNotificationsGateway(),
+    maxPending: Platform.isIOS ? 64 : null, // iOS guarda como máximo 64 avisos pendientes
+  );
   await notificaciones.initialize(); // nunca lanza: si algo falla queda "no disponible"
 
   Directory carpeta;

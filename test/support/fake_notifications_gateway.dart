@@ -3,8 +3,15 @@ import 'package:timezone/timezone.dart' as tz;
 
 /// Lo que el servicio pidió programar.
 class AvisoProgramado {
-  const AvisoProgramado({required this.title, required this.date, required this.isAlarm, required this.exact});
+  const AvisoProgramado({
+    required this.title,
+    required this.date,
+    required this.isAlarm,
+    required this.exact,
+    this.daily = false,
+  });
 
+  final bool daily;
   final String title;
   final tz.TZDateTime date;
   final bool isAlarm;
@@ -57,6 +64,20 @@ class FakeNotificationsGateway implements NotificationsGateway {
   }) async {
     if (failSchedule) throw Exception('No se pudo programar');
     scheduled[id] = AvisoProgramado(title: title, date: date, isAlarm: isAlarm, exact: exact);
+  }
+
+  @override
+  Future<void> scheduleDaily({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required bool isAlarm,
+    required bool exact,
+    String? payload,
+  }) async {
+    if (failSchedule) throw Exception('No se pudo programar');
+    scheduled[id] = AvisoProgramado(title: title, date: date, isAlarm: isAlarm, exact: exact, daily: true);
   }
 
   @override
