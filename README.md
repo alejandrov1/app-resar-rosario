@@ -1,11 +1,13 @@
 # Santo Rosario
 
-App para rezar el Santo Rosario de forma guiada, con los misterios del día, letanías, recordatorios
-y opciones de accesibilidad (tamaño de texto, alto contraste, botones grandes y modo oscuro).
+App para rezar el Santo Rosario de forma guiada, con los misterios del día, letanías, recordatorios,
+rosarios personalizados, una biblioteca de oraciones, lectura de oraciones impresas con la cámara,
+oraciones para compartir, voces naturales y opciones de accesibilidad (tamaño de texto, alto contraste,
+botones grandes y modo oscuro).
 
 - **Plataformas:** Android 7.0+ e iOS 15+.
 - **Paquete:** `com.alejandrovaldez.santorosario`.
-- **Privacidad:** no recopila ni envía datos; todo se guarda en el teléfono ([política](docs/privacidad.md)).
+- **Privacidad:** sin cuentas ni anuncios; tus datos se quedan en el teléfono, ML Kit envía a Google solo datos técnicos de diagnóstico y se usa internet únicamente para descargar las voces cuando tú lo pides ([política](docs/privacidad.md)).
 
 ## Desarrollo
 

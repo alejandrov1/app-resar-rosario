@@ -1,5 +1,7 @@
 # Publicación de Santo Rosario
 
+La publicación en tiendas está en pausa: por ahora la app se reparte con instalables (`docs/instalar.md`). Antes de publicar, revisar las respuestas de privacidad de cada tienda contra `docs/privacidad.md` (ML Kit y la descarga de voces).
+
 ## Antes de empezar (lo hace el dueño de la app)
 
 - [ ] Cuenta de Google Play Console (pago único).
