@@ -76,6 +76,12 @@ void main() {
     expect(File('.gitignore').readAsStringSync(), contains('/android/key.properties'));
   });
 
+  test('key.properties se lee y se cierra, y una clave faltante se explica', () {
+    expect(gradle, contains('keystorePropertiesFile.inputStream().use { load(it) }'));
+    expect(gradle, contains(r'Falta \"$nombre\" en android/key.properties'));
+    expect(gradle, isNot(contains('FileInputStream(')));
+  });
+
   test('las voces naturales no entran al respaldo; lo demás sí', () {
     expect(carpetaDelModelo, startsWith('voces/'));
     expect(manifest, contains('android:dataExtractionRules="@xml/reglas_respaldo"'));

@@ -1,11 +1,13 @@
-import java.io.FileInputStream
 import java.util.Properties
 
 // Clave de subida a Play. El archivo vive solo en la máquina del desarrollador (está en .gitignore).
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
+
+fun claveDeFirma(nombre: String): String =
+    keystoreProperties.getProperty(nombre) ?: throw GradleException("Falta \"$nombre\" en android/key.properties")
 
 plugins {
     id("com.android.application")
@@ -38,10 +40,10 @@ android {
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = claveDeFirma("keyAlias")
+                keyPassword = claveDeFirma("keyPassword")
+                storeFile = file(claveDeFirma("storeFile"))
+                storePassword = claveDeFirma("storePassword")
             }
         }
     }
