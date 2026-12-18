@@ -26,14 +26,21 @@ const _atajos = <(String, Set<int>)>[
 
 /// Crear o editar un recordatorio a pantalla completa. Devuelve el recordatorio guardado, o `null` si se cierra.
 class RecordatorioFormScreen extends StatefulWidget {
-  const RecordatorioFormScreen({super.key, this.recordatorio});
+  const RecordatorioFormScreen({super.key, this.recordatorio, this.validar});
 
   final RosarioReminder? recordatorio;
 
-  static Future<RosarioReminder?> abrir(BuildContext context, {RosarioReminder? recordatorio}) {
+  /// Revisa el recordatorio antes de guardarlo: si devuelve un texto, el formulario sigue abierto y lo explica.
+  final String? Function(RosarioReminder)? validar;
+
+  static Future<RosarioReminder?> abrir(
+    BuildContext context, {
+    RosarioReminder? recordatorio,
+    String? Function(RosarioReminder)? validar,
+  }) {
     return Navigator.of(context).push<RosarioReminder>(MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => RecordatorioFormScreen(recordatorio: recordatorio),
+      builder: (_) => RecordatorioFormScreen(recordatorio: recordatorio, validar: validar),
     ));
   }
 
@@ -136,7 +143,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
         _faltanDias = false;
       });
 
-  void _guardar() {
+  Future<void> _guardar() async {
     final tituloValido = _formulario.currentState!.validate();
     setState(() => _faltanDias = _dias.isEmpty);
     if (_dias.isEmpty || !tituloValido) {
@@ -151,8 +158,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       });
       return;
     }
-    _cerrando = true;
-    Navigator.of(context).pop(RosarioReminder(
+    final recordatorio = RosarioReminder(
       id: widget.recordatorio?.id ?? 0,
       title: _titulo.text.trim(),
       description: _descripcion,
@@ -161,7 +167,29 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       isActive: widget.recordatorio?.isActive ?? true,
       type: _tipo,
       createdAt: widget.recordatorio?.createdAt ?? DateTime.now(),
-    ));
+    );
+    final reparo = widget.validar?.call(recordatorio);
+    if (reparo != null) {
+      HapticFeedback.heavyImpact();
+      await _explicar(reparo);
+      return;
+    }
+    _cerrando = true;
+    Navigator.of(context).pop(recordatorio);
+  }
+
+  Future<void> _explicar(String mensaje) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        scrollable: true,
+        title: const Text('No se puede guardar'),
+        content: Text(mensaje),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialogo), child: const EtiquetaBoton('Entendido')),
+        ],
+      ),
+    );
   }
 
   Future<bool> _confirmarDescarte() async {

@@ -9,7 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   /// Abre el formulario desde una pantalla vacía y guarda lo que devuelve al cerrarse.
-  Future<List<RosarioReminder?>> abrir(WidgetTester tester, {RosarioReminder? recordatorio}) async {
+  Future<List<RosarioReminder?>> abrir(
+    WidgetTester tester, {
+    RosarioReminder? recordatorio,
+    String? Function(RosarioReminder)? validar,
+  }) async {
     final resultados = <RosarioReminder?>[];
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.claro(),
@@ -20,8 +24,9 @@ void main() {
         builder: (context) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () async =>
-                  resultados.add(await RecordatorioFormScreen.abrir(context, recordatorio: recordatorio)),
+              onPressed: () async => resultados.add(
+                await RecordatorioFormScreen.abrir(context, recordatorio: recordatorio, validar: validar),
+              ),
               child: const Text('Abrir'),
             ),
           ),
@@ -67,6 +72,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Escribe un título'), findsOneWidget);
     expect(resultados, isEmpty);
+  });
+
+  testWidgets('si el validador pone un reparo, el formulario sigue abierto y lo explica', (tester) async {
+    const reparo = 'En este iPhone caben hasta 64 avisos programados.';
+    final resultados = await abrir(tester, validar: (_) => reparo);
+    await tocar(tester, find.byTooltip('Lunes'));
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(reparo), findsOneWidget);
+    expect(find.text('No se puede guardar'), findsOneWidget);
+    expect(resultados, isEmpty);
+
+    await tester.tap(find.text('Entendido'));
+    await tester.pumpAndSettle();
+    expect(find.text('Guardar'), findsOneWidget);
+    expect(find.text(reparo), findsNothing);
+    expect(resultados, isEmpty);
+  });
+
+  testWidgets('si el validador no pone reparo, guarda', (tester) async {
+    final resultados = await abrir(tester, validar: (_) => null);
+    await tocar(tester, find.byTooltip('Lunes'));
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(resultados.single, isNotNull);
   });
 
   testWidgets('guarda con los días y el tipo elegidos', (tester) async {

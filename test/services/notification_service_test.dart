@@ -188,6 +188,21 @@ void main() {
     expect(servicio.reminders, hasLength(1));
   });
 
+  test('comprobarLimite avisa antes de guardar y deja pasar lo que no sube el total', () async {
+    SharedPreferences.setMockInitialValues({});
+    servicio = NotificationService(gateway: gateway, now: lunes6am, maxPending: 3);
+    await servicio.initialize();
+    await servicio.addReminder(borrador(dias: const [1, 3]));
+    final nuevo = servicio.comprobarLimite(borrador(dias: const [2, 4]));
+    expect(nuevo?.ok, isFalse);
+    expect(nuevo?.message, contains('caben hasta 3 avisos'));
+    expect(servicio.comprobarLimite(borrador(dias: const [2])), isNull);
+    final editado = servicio.reminders.single;
+    expect(servicio.comprobarLimite(editado.copyWith(daysOfWeek: const [2, 5])), isNull);
+    expect(servicio.comprobarLimite(editado.copyWith(daysOfWeek: const [1, 2, 3, 4])), isNotNull);
+    expect(servicio.reminders, hasLength(1));
+  });
+
   test('activar un recordatorio que pasaría del límite no lo activa', () async {
     SharedPreferences.setMockInitialValues({});
     servicio = NotificationService(gateway: gateway, now: lunes6am, maxPending: 2);

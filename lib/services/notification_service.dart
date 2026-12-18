@@ -108,6 +108,14 @@ class NotificationService extends ChangeNotifier {
         });
       });
 
+  /// Dice, sin guardar nada, si [recordatorio] pasaría del tope de avisos (iPhone): reemplaza el que tenga su ID o,
+  /// si no hay, se suma como nuevo. `null` es que cabe.
+  ReminderResult? comprobarLimite(RosarioReminder recordatorio) {
+    final indice = _reminders.indexWhere((r) => r.id == recordatorio.id);
+    final siguiente = indice == -1 ? [..._reminders, recordatorio] : ([..._reminders]..[indice] = recordatorio);
+    return _excedeElLimite(siguiente);
+  }
+
   Future<ReminderResult> updateReminder(RosarioReminder updated) => _inOrder(() => _update(updated));
 
   Future<ReminderResult> _update(RosarioReminder updated) async {

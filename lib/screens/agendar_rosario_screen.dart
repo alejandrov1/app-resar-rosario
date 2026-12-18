@@ -57,7 +57,11 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
   Future<void> _abrirFormulario({RosarioReminder? recordatorio}) async {
     HapticFeedback.lightImpact();
     final servicio = context.read<NotificationService>();
-    final guardado = await RecordatorioFormScreen.abrir(context, recordatorio: recordatorio);
+    final guardado = await RecordatorioFormScreen.abrir(
+      context,
+      recordatorio: recordatorio,
+      validar: (r) => servicio.comprobarLimite(r)?.message,
+    );
     if (guardado == null || !mounted) return;
     await _avisar(recordatorio == null ? servicio.addReminder(guardado) : servicio.updateReminder(guardado));
   }
