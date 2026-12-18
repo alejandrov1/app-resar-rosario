@@ -211,6 +211,16 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('el selector de hora limita la letra a 1.2 aunque la app esté al 200 %', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await abrir(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Hora: ')));
+    await tester.pumpAndSettle();
+    final escala = MediaQuery.textScalerOf(tester.element(find.byType(TimePickerDialog)));
+    expect(escala.scale(10), closeTo(12, 0.001));
+  });
+
   testWidgets('los encabezados del formulario son encabezados de sección', (tester) async {
     await abrir(tester);
     expect(find.descendant(of: find.byType(TituloSeccion), matching: find.text('Plantillas')), findsOneWidget);

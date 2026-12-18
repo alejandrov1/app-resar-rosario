@@ -116,8 +116,8 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
     final hora = await showTimePicker(
       context: context,
       initialTime: _hora,
-      // El selector es de Flutter y su reloj no cabe con letra muy grande: aquí se limita el aumento.
-      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
+      // El selector es de Flutter y los números de su reloj de 24 horas se enciman con letra grande: se limita a 1.2.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: child!),
     );
     if (hora != null) setState(() => _hora = hora);
   }
