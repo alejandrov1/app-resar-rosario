@@ -70,6 +70,28 @@ void main() {
     expect(manifest, isNot(contains('usesCleartextTraffic')));
   });
 
+  test('la app no se queda sobre la pantalla de bloqueo por sí sola', () {
+    final actividad = RegExp(r'<activity[^>]*android:name="\.MainActivity"[^>]*>').firstMatch(manifest)!.group(0)!;
+    expect(actividad, isNot(contains('showWhenLocked')));
+    expect(actividad, isNot(contains('turnScreenOn')));
+    expect(manifest, contains('android.permission.USE_FULL_SCREEN_INTENT'));
+  });
+
+  test('MainActivity consulta la pantalla completa y solo se muestra sobre el bloqueo con una alarma', () {
+    final actividad = File('android/app/src/main/kotlin/com/alejandrovaldez/santorosario/MainActivity.kt')
+        .readAsStringSync();
+    expect(actividad, contains('"santo_rosario/pantalla_completa"'));
+    expect(actividad, contains('canUseFullScreenIntent()'));
+    expect(actividad, contains('SELECT_NOTIFICATION'));
+    expect(actividad, contains('isKeyguardLocked'));
+    expect(actividad, contains('override fun onCreate'));
+    expect(actividad, contains('override fun onNewIntent'));
+    expect(actividad, matches(RegExp(r'override fun onStop\(\)[\s\S]*sobreElBloqueo\(false\)')));
+    expect(actividad, contains('setShowWhenLocked(activo)'));
+    expect(actividad, contains('setTurnScreenOn(activo)'));
+    expect(actividad, contains('FLAG_SHOW_WHEN_LOCKED'));
+  });
+
   test('la firma de release se lee de key.properties, que no está en git', () {
     expect(gradle, contains('rootProject.file("key.properties")'));
     expect(gradle, contains('signingConfigs.getByName("release")'));
