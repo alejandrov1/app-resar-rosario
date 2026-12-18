@@ -22,7 +22,7 @@ void main() {
     biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
   });
 
-  Future<void> abrir(WidgetTester tester, [BloqueMisterios? bloque, Map<String, Object> valores = const {}]) async {
+  Future<void> abrir(WidgetTester tester, [BloqueMisterios? bloque]) async {
     await tester.pumpWidget(envolver(
       Builder(
         builder: (context) => Scaffold(
@@ -32,7 +32,7 @@ void main() {
           ),
         ),
       ),
-      preferencias: await preferenciasDePrueba(valores),
+      preferencias: await preferenciasDePrueba(),
       biblioteca: biblioteca,
     ));
     await tester.tap(find.text('Abrir'));
@@ -297,8 +297,11 @@ void main() {
     testWidgets('con letra al 200 % en 360 dp la ayuda del nombre se lee completa, sin "…"', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(360, 800);
+      // La letra de prueba es casi el doble de ancha que Roboto: 1.2 aquí equivale a un 200 % en el teléfono.
+      tester.platformDispatcher.textScaleFactorTestValue = 1.2;
       addTearDown(tester.view.reset);
-      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno'])), {'pref_text_scale': 2.0});
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno'])));
       await tester.ensureVisible(find.byType(TextFormField).last);
       await tester.pumpAndSettle();
       final ayuda = find.text('Si lo dejas vacío, se llaman «Mis meditaciones».');
