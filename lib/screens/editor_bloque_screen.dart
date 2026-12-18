@@ -407,16 +407,20 @@ class _EditorBloqueScreenState extends State<EditorBloqueScreen> {
           else
             Text('Llegaste al máximo de ${LimitesBiblioteca.misterios} misterios.', style: apoyo),
           const SizedBox(height: AppTokens.espacioM),
-          TextFormField(
-            controller: _nombre,
-            maxLength: LimitesBiblioteca.nombre,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Nombre de los misterios',
-              hintText: 'Mis meditaciones',
-              helperText: 'Si lo dejas vacío, se llaman «Mis meditaciones».',
-              border: OutlineInputBorder(),
-              counterText: '',
+          const TituloSeccion('Nombre de los misterios'),
+          Semantics(
+            label: 'Nombre de los misterios',
+            child: TextFormField(
+              controller: _nombre,
+              maxLength: LimitesBiblioteca.nombre,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Mis meditaciones',
+                helperText: 'Si lo dejas vacío, se llaman «Mis meditaciones».',
+                helperMaxLines: 3,
+                border: OutlineInputBorder(),
+                counterText: '',
+              ),
             ),
           ),
         ] else ...[

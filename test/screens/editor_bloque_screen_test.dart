@@ -4,6 +4,7 @@ import 'package:app_resar_rosario/models/rosario.dart';
 import 'package:app_resar_rosario/screens/editor_bloque_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/almacen_en_memoria.dart';
@@ -21,7 +22,7 @@ void main() {
     biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
   });
 
-  Future<void> abrir(WidgetTester tester, [BloqueMisterios? bloque]) async {
+  Future<void> abrir(WidgetTester tester, [BloqueMisterios? bloque, Map<String, Object> valores = const {}]) async {
     await tester.pumpWidget(envolver(
       Builder(
         builder: (context) => Scaffold(
@@ -31,7 +32,7 @@ void main() {
           ),
         ),
       ),
-      preferencias: await preferenciasDePrueba(),
+      preferencias: await preferenciasDePrueba(valores),
       biblioteca: biblioteca,
     ));
     await tester.tap(find.text('Abrir'));
@@ -288,9 +289,23 @@ void main() {
 
     testWidgets('el nombre de los misterios se guarda con mis meditaciones', (tester) async {
       await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno'])));
-      await tester.enterText(find.widgetWithText(TextFormField, 'Nombre de los misterios'), 'Los siete dolores');
+      await tester.enterText(find.byType(TextFormField).last, 'Los siete dolores');
       await guardar(tester);
       expect(resultados.single!.nombre, 'Los siete dolores');
+    });
+
+    testWidgets('con letra al 200 % en 360 dp la ayuda del nombre se lee completa, sin "…"', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(tester.view.reset);
+      await abrir(tester, BloqueMisterios(id: 'b', anuncio: AnuncioMeditaciones(const ['Uno'])), {'pref_text_scale': 2.0});
+      await tester.ensureVisible(find.byType(TextFormField).last);
+      await tester.pumpAndSettle();
+      final ayuda = find.text('Si lo dejas vacío, se llaman «Mis meditaciones».');
+      expect(ayuda, findsOneWidget);
+      expect(tester.renderObject<RenderParagraph>(ayuda).didExceedMaxLines, isFalse);
+      expect(find.text('Nombre de los misterios'), findsOneWidget);
+      expect(find.bySemanticsLabel('Nombre de los misterios'), findsWidgets);
     });
 
     testWidgets('sin meditaciones no hay nombre propio', (tester) async {
