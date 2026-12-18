@@ -5,6 +5,7 @@ import 'package:app_resar_rosario/models/voz.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
 import 'package:app_resar_rosario/screens/licencia_voces_screen.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:app_resar_rosario/widgets/titulo_seccion.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +40,25 @@ void main() {
     expect(preferencias.useHighContrast, isTrue);
     expect(preferencias.useLargeButtons, isTrue);
     expect(preferencias.themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('en un teléfono de 360 dp el contenido no toca las orillas y en una tableta sigue centrado', (tester) async {
+    final preferencias = await preferenciasDePrueba();
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pumpWidget(envolver(const ConfiguracionScreen(), preferencias: preferencias));
+    final tarjeta = tester.getRect(find.byType(Card).first);
+    expect(tarjeta.left, greaterThanOrEqualTo(AppTokens.espacioM));
+    expect(360 - tarjeta.right, greaterThanOrEqualTo(AppTokens.espacioM));
+    expect(tester.getRect(find.text('Texto')).left, greaterThanOrEqualTo(AppTokens.espacioM));
+
+    tester.view.physicalSize = const Size(1000, 800);
+    await tester.pumpAndSettle();
+    final centrada = tester.getRect(find.byType(Card).first);
+    expect(centrada.left, closeTo(1000 - centrada.right, 0.5));
+    expect(centrada.width, lessThanOrEqualTo(AppTokens.anchoMaximo));
   });
 
   testWidgets('restablecer pide confirmación y vuelve a los valores por defecto', (tester) async {

@@ -35,6 +35,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('en un teléfono de 360 dp la tarjeta no toca las orillas y en una tableta sigue centrada', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(360, 800);
+    await mostrar(tester);
+    await crearRecordatorioDelLunes(tester);
+    final tarjeta = tester.getRect(find.byType(Card).first);
+    expect(tarjeta.left, greaterThanOrEqualTo(AppTokens.espacioM));
+    expect(360 - tarjeta.right, greaterThanOrEqualTo(AppTokens.espacioM));
+
+    tester.view.physicalSize = const Size(1000, 800);
+    await tester.pumpAndSettle();
+    final centrada = tester.getRect(find.byType(Card).first);
+    expect(centrada.left, closeTo(1000 - centrada.right, 0.5));
+    expect(centrada.width, lessThanOrEqualTo(AppTokens.anchoMaximo));
+  });
+
   testWidgets('sin recordatorios muestra el estado vacío', (tester) async {
     await mostrar(tester);
     expect(find.text('No hay recordatorios'), findsOneWidget);

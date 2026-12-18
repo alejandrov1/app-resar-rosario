@@ -25,9 +25,9 @@ class ConfiguracionScreen extends StatelessWidget {
       body: ListView(
         // El margen centra el contenido en tabletas y el inferior respeta la barra de navegación.
         padding: EdgeInsets.fromLTRB(
-          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           AppTokens.espacioM,
-          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           AppTokens.espacioM + MediaQuery.paddingOf(context).bottom,
         ),
         children: [

@@ -33,9 +33,9 @@ class LicenciaVocesScreen extends StatelessWidget {
           if (texto == null) return const Center(child: CircularProgressIndicator());
           return ListView(
             padding: EdgeInsets.fromLTRB(
-              AppTokens.margenLateral(ancho),
+              AppTokens.espacioM + AppTokens.margenLateral(ancho),
               AppTokens.espacioM,
-              AppTokens.margenLateral(ancho),
+              AppTokens.espacioM + AppTokens.margenLateral(ancho),
               AppTokens.espacioM + MediaQuery.paddingOf(context).bottom,
             ),
             children: [SelectableText(texto, style: Theme.of(context).textTheme.bodyLarge)],

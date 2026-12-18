@@ -97,9 +97,9 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           AppTokens.espacioS,
-          AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
+          AppTokens.espacioM + AppTokens.margenLateral(MediaQuery.sizeOf(context).width),
           MediaQuery.textScalerOf(context).scale(56) +
               AppTokens.espacioXL +
               AppTokens.espacioM +
