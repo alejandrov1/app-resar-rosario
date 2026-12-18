@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../logic/voces_naturales.dart';
 import '../logic/voces_telefono.dart';
 import '../models/voz.dart';
+import '../screens/licencia_voces_screen.dart';
 import '../services/descarga_voces.dart';
 import '../services/escuchar_en_voz.dart';
 import '../services/motor_voz.dart';
@@ -13,7 +14,6 @@ import '../services/preferences_service.dart';
 import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
-import '../screens/licencia_voces_screen.dart';
 import 'etiqueta_boton.dart';
 
 /// Clave de "La del teléfono" en el grupo de opciones.
