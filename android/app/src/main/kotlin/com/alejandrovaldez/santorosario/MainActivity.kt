@@ -55,7 +55,8 @@ class MainActivity : FlutterActivity() {
             setTurnScreenOn(activo)
             return
         }
-        val banderas = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        val banderas =
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
         if (activo) window.addFlags(banderas) else window.clearFlags(banderas)
     }
 
