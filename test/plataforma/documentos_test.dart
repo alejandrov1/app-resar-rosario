@@ -35,6 +35,7 @@ void main() {
       'Apple ID',
       'Confiar',
       'Permitir y reiniciar',
+      'Get-FileHash',
     ];
     for (final tema in temas) {
       expect(instalar, contains(tema), reason: tema);

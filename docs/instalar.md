@@ -11,7 +11,12 @@ Los archivos vienen en una carpeta (`santo-rosario-instalables`):
 
 ## Antes de empezar: comprobar un archivo (opcional)
 
-En Windows, abre una ventana de PowerShell en la carpeta y escribe `certutil -hashfile nombre-del-archivo SHA256`. El resultado debe ser igual a la línea de ese archivo en `SHA256.txt`.
+En Windows:
+
+1. Abre la carpeta donde guardaste los archivos.
+2. Haz clic derecho en un espacio vacío de la carpeta y elige la opción para abrir una terminal ahí (en Windows 11 suele decir "Abrir en Terminal"). Si no aparece, abre PowerShell desde el menú Inicio y escribe `cd`, un espacio y la ruta de la carpeta.
+3. Escribe `Get-FileHash nombre-del-archivo` y pulsa Enter. Por omisión usa SHA256, la misma huella de `SHA256.txt`; si quieres, puedes escribir `Get-FileHash nombre-del-archivo -Algorithm SHA256`.
+4. Compara el resultado de la columna `Hash` con la línea de ese archivo en `SHA256.txt`. Deben ser iguales.
 
 ## Android
 
@@ -65,3 +70,4 @@ Sideloadly también ofrece, al instalar, una opción para renovar la app automá
 
 - [Preguntas frecuentes de Sideloadly](https://sideloadly.io/faq): límite de 7 días, máximo de 3 apps, renovación automática, el perfil de confianza, el Modo de desarrollador y el envío de la contraseña solo a Apple.
 - [Apple: confiar en una app empresarial](https://support.apple.com/es-lamr/118254): la página de Apple donde se documenta el paso de **Confiar** y, en iOS 18 o posterior, **Permitir y reiniciar**.
+- [Microsoft: Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash): el cmdlet calcula la huella de un archivo y usa SHA256 por omisión.
