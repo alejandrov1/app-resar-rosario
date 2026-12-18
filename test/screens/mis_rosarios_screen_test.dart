@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/palabra_entera.dart';
 import '../support/recorridos_app.dart';
 
 void main() {
@@ -170,5 +171,22 @@ void main() {
     await mostrar(tester);
     expect(find.text('Plantillas'), findsNothing);
     expect(find.text('Partir de una plantilla o del tradicional'), findsNothing);
+  });
+
+  testWidgets('con letra al 200 % en 360 dp el nombre de un rosario no se parte a mitad de palabra', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await biblioteca.crearRosario('Divina Esperanza 2');
+    await tester.pumpWidget(envolver(
+      const MisRosariosScreen(),
+      preferencias: await preferenciasDePrueba(),
+      biblioteca: biblioteca,
+      sesion: sesion,
+    ));
+    await tester.pumpAndSettle();
+    expect(palabraEnUnRenglon(tester, find.text('Divina Esperanza 2'), 'Esperanza'), isTrue);
   });
 }

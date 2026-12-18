@@ -7,6 +7,7 @@ import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/titulo_tarjeta.dart';
 import 'recordatorio_form_screen.dart';
 
 /// Lista de recordatorios con alta, edición, activación y borrado.
@@ -270,7 +271,7 @@ class _TarjetaRecordatorio extends StatelessWidget {
                   children: [
                     Icon(recordatorio.type.icon, color: esquema.primary),
                     const SizedBox(width: AppTokens.espacioS),
-                    Expanded(child: Text(recordatorio.title, style: AppTheme.tituloTarjeta(context))),
+                    Expanded(child: TituloTarjeta(recordatorio.title)),
                     Semantics(
                       label: activo ? 'Desactivar ${recordatorio.title}' : 'Activar ${recordatorio.title}',
                       child: Switch(value: activo, onChanged: (_) => onCambiar()),

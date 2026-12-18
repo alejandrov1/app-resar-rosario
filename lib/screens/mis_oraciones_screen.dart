@@ -17,6 +17,7 @@ import '../theme/seccion_colores.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/titulo_seccion.dart';
+import '../widgets/titulo_tarjeta.dart';
 import 'leer_oracion_screen.dart';
 import 'oracion_form_screen.dart';
 
@@ -257,7 +258,7 @@ class _TarjetaOracion extends StatelessWidget {
           color: esquema.primary,
           semanticLabel: oracion.esDeLaApp ? 'Oración de la app' : 'Oración propia',
         ),
-        title: Text(oracion.titulo, style: AppTheme.tituloTarjeta(context)),
+        title: TituloTarjeta(oracion.titulo),
         subtitle: Text(oracion.texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.resumen(context)),
         onTap: onTap,
       ),

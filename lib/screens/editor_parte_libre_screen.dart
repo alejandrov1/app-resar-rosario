@@ -13,6 +13,7 @@ import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/selector_numero.dart';
 import '../widgets/titulo_seccion.dart';
+import '../widgets/titulo_tarjeta.dart';
 import 'mis_oraciones_screen.dart';
 
 enum _AccionOracion { ver, subir, bajar, quitar }
@@ -275,7 +276,7 @@ class _TarjetaElemento extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(titulo, style: AppTheme.tituloTarjeta(context))),
+                Expanded(child: TituloTarjeta(titulo)),
                 PopupMenuButton<_AccionOracion>(
                   tooltip: 'Opciones de $titulo',
                   onSelected: onAccion,

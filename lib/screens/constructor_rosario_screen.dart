@@ -12,6 +12,7 @@ import '../widgets/camino_cuentas.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_meditacion.dart';
 import '../widgets/pedir_nombre.dart';
+import '../widgets/titulo_tarjeta.dart';
 import 'editor_bloque_screen.dart';
 import 'editor_parte_libre_screen.dart';
 
@@ -448,7 +449,7 @@ class _TarjetaParte extends StatelessWidget {
                     ),
                   ),
                 Expanded(
-                  child: Text(parte.nombre, style: AppTheme.tituloTarjeta(context), semanticsLabel: '$posicion: ${parte.nombre}'),
+                  child: TituloTarjeta(parte.nombre, semanticsLabel: '$posicion: ${parte.nombre}'),
                 ),
                 if (editable)
                   PopupMenuButton<_AccionParte>(

@@ -12,6 +12,7 @@ import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
 import '../widgets/preguntar_anuncio.dart';
 import '../widgets/titulo_seccion.dart';
+import '../widgets/titulo_tarjeta.dart';
 import 'constructor_rosario_screen.dart';
 
 enum _AccionRosario { duplicar, eliminar }
@@ -277,7 +278,7 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(rosario.nombre, style: AppTheme.tituloTarjeta(context)),
+                        TituloTarjeta(rosario.nombre),
                         const SizedBox(height: AppTokens.espacioXS),
                         Text(resumen, style: AppTheme.resumen(context)),
                       ],
