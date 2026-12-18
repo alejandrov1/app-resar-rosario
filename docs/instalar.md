@@ -50,7 +50,7 @@ Dos cosas que conviene saber desde el principio:
 
 ### En el iPhone
 
-1. Abre **Ajustes → General → VPN y gestión de dispositivos**. Toca el perfil con el Apple ID que usaste y elige **Confiar**.
+1. Abre **Ajustes → General → VPN y gestión de dispositivos**. Toca el perfil con el Apple ID que usaste y elige **Confiar**. En iOS 18 o posterior, toca **Permitir y reiniciar**; cuando el iPhone se reinicie, sigue las instrucciones en la pantalla. En algunos iPhone este menú se llama **Admón. de dispositivos y VPN**.
 2. Activa el **Modo de desarrollador** (iOS 16 o posterior): **Ajustes → Privacidad y seguridad → Modo de desarrollador**. El iPhone se reinicia y pide confirmar. Si esa opción no aparece, instala primero la app con Sideloadly: aparece después.
 3. Abre Santo Rosario.
 
@@ -63,4 +63,5 @@ Sideloadly también ofrece, al instalar, una opción para renovar la app automá
 
 ## Fuentes
 
-- [Preguntas frecuentes de Sideloadly](https://sideloadly.io/faq): límite de 7 días, máximo de 3 apps, renovación automática y envío de la contraseña solo a Apple.
+- [Preguntas frecuentes de Sideloadly](https://sideloadly.io/faq): límite de 7 días, máximo de 3 apps, renovación automática, el perfil de confianza, el Modo de desarrollador y el envío de la contraseña solo a Apple.
+- [Apple: confiar en una app empresarial o de desarrollador](https://support.apple.com/es-lamr/118254): el paso de **Confiar** y, en iOS 18 o posterior, **Permitir y reiniciar**.

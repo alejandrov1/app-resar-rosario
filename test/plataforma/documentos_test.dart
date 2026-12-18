@@ -25,7 +25,18 @@ void main() {
 
   test('la guía de instalación cubre Android y iPhone', () {
     final instalar = File('docs/instalar.md').readAsStringSync();
-    for (final tema in ['arm64', 'universal', 'Sideloadly', 'iTunes', 'Modo de desarrollador', '7 días', 'Apple ID']) {
+    const temas = [
+      'arm64',
+      'universal',
+      'Sideloadly',
+      'iTunes',
+      'Modo de desarrollador',
+      '7 días',
+      'Apple ID',
+      'Confiar',
+      'Permitir y reiniciar',
+    ];
+    for (final tema in temas) {
       expect(instalar, contains(tema), reason: tema);
     }
   });
