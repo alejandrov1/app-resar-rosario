@@ -22,4 +22,11 @@ void main() {
     expect(publicacion, isNot(contains('no recopila')));
     expect(publicacion, isNot(contains('Datos no recopilados')));
   });
+
+  test('la guía de instalación cubre Android y iPhone', () {
+    final instalar = File('docs/instalar.md').readAsStringSync();
+    for (final tema in ['arm64', 'universal', 'Sideloadly', 'iTunes', 'Modo de desarrollador', '7 días', 'Apple ID']) {
+      expect(instalar, contains(tema), reason: tema);
+    }
+  });
 }
