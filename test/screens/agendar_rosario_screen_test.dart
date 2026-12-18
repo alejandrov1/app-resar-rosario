@@ -35,7 +35,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('en un teléfono de 360 dp la tarjeta no toca las orillas y en una tableta sigue centrada', (tester) async {
+  testWidgets('en un teléfono de 360 dp la tarjeta no toca las orillas y en una tableta sigue centrada',
+      (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     tester.view.physicalSize = const Size(360, 800);

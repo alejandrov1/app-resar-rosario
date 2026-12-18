@@ -209,7 +209,12 @@ final recorridos =<Recorrido>[
     await tester.scrollUntilVisible(find.text('Voz para rezar'), 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await revisar('voz para rezar');
-    await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200, maxScrolls: 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Restablecer configuración'),
+      200,
+      maxScrolls: 200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Restablecer configuración'));
     await revisar('¿Restablecer configuración?');

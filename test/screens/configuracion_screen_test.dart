@@ -42,7 +42,8 @@ void main() {
     expect(preferencias.themeMode, ThemeMode.dark);
   });
 
-  testWidgets('en un teléfono de 360 dp el contenido no toca las orillas y en una tableta sigue centrado', (tester) async {
+  testWidgets('en un teléfono de 360 dp el contenido no toca las orillas y en una tableta sigue centrado',
+      (tester) async {
     final preferencias = await preferenciasDePrueba();
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

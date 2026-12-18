@@ -308,7 +308,9 @@ void main() {
       expect(ayuda, findsOneWidget);
       expect(tester.renderObject<RenderParagraph>(ayuda).didExceedMaxLines, isFalse);
       expect(find.text('Nombre de los misterios'), findsOneWidget);
-      expect(find.bySemanticsLabel('Nombre de los misterios'), findsWidgets);
+      final semantica = tester.ensureSemantics();
+      expect(tester.getSemantics(find.byType(TextFormField).last).label, contains('Nombre de los misterios'));
+      semantica.dispose();
     });
 
     testWidgets('sin meditaciones no hay nombre propio', (tester) async {

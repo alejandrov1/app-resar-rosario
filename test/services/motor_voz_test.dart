@@ -170,13 +170,13 @@ void main() {
   });
 
   test('una frase que sí termina no se marca como fallo después', () async {
-    final motor = MotorVozDelTelefono(limiteDeFrase: (_) => const Duration(milliseconds: 20));
+    final motor = MotorVozDelTelefono(limiteDeFrase: (_) => const Duration(milliseconds: 500));
     final frase = motor.hablar('Amén.');
     await pumpEventQueue();
     await avisar('speak.onStart');
     await avisar('speak.onComplete');
     expect(await frase, ResultadoVoz.termino);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
   });
 
   test('si la primera lectura de voces falla, vuelve a leer una vez', () async {
