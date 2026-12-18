@@ -149,6 +149,74 @@ void main() {
     expect(gateway.requestExactAlarmsCalls, 1);
   });
 
+  group('aviso de pantalla completa', () {
+    const sinPantallaCompleta = NotificationPermissions(notifications: true, exactAlarms: true, fullScreen: false);
+    const texto = 'Tus alarmas sonarán, pero no aparecerán en pantalla completa. '
+        'Para verlas así, toca Permitir y activa el permiso.';
+
+    Future<void> crearAlarma(WidgetTester tester) async {
+      await tester.tap(find.text('Nuevo'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byTooltip('Lunes'));
+      await tester.tap(find.byTooltip('Lunes'));
+      await tester.ensureVisible(find.text('Alarma'));
+      await tester.tap(find.text('Alarma'));
+      await tester.ensureVisible(find.text('Guardar'));
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('con una alarma activa y sin el permiso, se ve y Permitir lo pide', (tester) async {
+      final gateway = FakeNotificationsGateway()..permissions = sinPantallaCompleta;
+      await mostrar(tester, gateway: gateway);
+      await crearAlarma(tester);
+
+      expect(find.text(texto), findsOneWidget);
+      expect(find.byIcon(Icons.alarm_outlined), findsWidgets);
+      await tester.tap(find.text('Permitir'));
+      await tester.pumpAndSettle();
+      expect(gateway.requestFullScreenCalls, 1);
+    });
+
+    testWidgets('sin alarmas, o con solo notificaciones, no se ve', (tester) async {
+      final gateway = FakeNotificationsGateway()..permissions = sinPantallaCompleta;
+      await mostrar(tester, gateway: gateway);
+      expect(find.text(texto), findsNothing);
+      await crearRecordatorioDelLunes(tester);
+      expect(find.text(texto), findsNothing);
+    });
+
+    testWidgets('si la única alarma está desactivada, no se ve', (tester) async {
+      final gateway = FakeNotificationsGateway()..permissions = sinPantallaCompleta;
+      await mostrar(tester, gateway: gateway);
+      await crearAlarma(tester);
+      expect(find.text(texto), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text(texto), findsNothing);
+    });
+
+    testWidgets('con el permiso concedido, no se ve', (tester) async {
+      final gateway = FakeNotificationsGateway();
+      await mostrar(tester, gateway: gateway);
+      await crearAlarma(tester);
+      expect(find.text(texto), findsNothing);
+    });
+
+    testWidgets('con las notificaciones apagadas sale el aviso de notificaciones y no este', (tester) async {
+      final gateway = FakeNotificationsGateway()
+        ..permissions = const NotificationPermissions(notifications: true, exactAlarms: true, fullScreen: false);
+      await mostrar(tester, gateway: gateway);
+      await crearAlarma(tester);
+      gateway.permissions = const NotificationPermissions(notifications: false, exactAlarms: true, fullScreen: false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('notificaciones están desactivadas'), findsOneWidget);
+      expect(find.text(texto), findsNothing);
+    });
+  });
+
   testWidgets('la tarjeta de un recordatorio usa el título del tema y no tiene margen propio', (tester) async {
     await mostrar(tester);
     await crearRecordatorioDelLunes(tester);

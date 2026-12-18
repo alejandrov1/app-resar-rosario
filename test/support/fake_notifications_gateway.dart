@@ -33,6 +33,7 @@ class FakeNotificationsGateway implements NotificationsGateway {
   int cancelAllPendingCalls = 0;
   int openSettingsCalls = 0;
   int requestExactAlarmsCalls = 0;
+  int requestFullScreenCalls = 0;
 
   @override
   Future<void> initialize() async {
@@ -48,6 +49,11 @@ class FakeNotificationsGateway implements NotificationsGateway {
   @override
   Future<void> requestExactAlarms() async {
     requestExactAlarmsCalls++;
+  }
+
+  @override
+  Future<void> requestFullScreen() async {
+    requestFullScreenCalls++;
   }
 
   @override

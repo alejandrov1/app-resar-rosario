@@ -248,6 +248,22 @@ void main() {
     expect(gateway.requestExactAlarmsCalls, 1);
   });
 
+  test('pedir pantalla completa llama al plugin, vuelve a revisar los permisos y avisa', () async {
+    gateway.permissions =
+        const NotificationPermissions(notifications: true, exactAlarms: true, fullScreen: false);
+    await iniciar();
+    expect(servicio.permissions.fullScreen, isFalse);
+    gateway.permissions = const NotificationPermissions(notifications: true, exactAlarms: true);
+    var avisos = 0;
+    servicio.addListener(() => avisos++);
+
+    await servicio.requestFullScreen();
+
+    expect(gateway.requestFullScreenCalls, 1);
+    expect(servicio.permissions.fullScreen, isTrue);
+    expect(avisos, greaterThan(0));
+  });
+
   test('dos cambios seguidos sin esperar no mezclan los avisos', () async {
     await iniciar();
     await servicio.addReminder(borrador(dias: const [1, 3, 5]).copyWith(isActive: false));

@@ -1,16 +1,21 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Estado de los permisos de notificación.
 class NotificationPermissions {
-  const NotificationPermissions({required this.notifications, required this.exactAlarms});
+  const NotificationPermissions({required this.notifications, required this.exactAlarms, this.fullScreen = true});
 
-  static const none = NotificationPermissions(notifications: false, exactAlarms: false);
+  static const none = NotificationPermissions(notifications: false, exactAlarms: false, fullScreen: false);
 
   final bool notifications;
 
   /// Android 12+: permiso de "Alarmas y recordatorios". En iOS siempre es `true`.
   final bool exactAlarms;
+
+  /// Android 14+: permiso para que una alarma aparezca en pantalla completa. En iOS siempre es `true`.
+  final bool fullScreen;
 }
 
 /// Lo mínimo que la app necesita del sistema de notificaciones. En pruebas se usa un doble.
@@ -19,6 +24,7 @@ abstract interface class NotificationsGateway {
   Future<NotificationPermissions> checkPermissions();
   Future<NotificationPermissions> requestPermissions();
   Future<void> requestExactAlarms();
+  Future<void> requestFullScreen();
   Future<void> openSettings();
   Future<void> scheduleWeekly({
     required int id,
@@ -49,6 +55,9 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
+
+  // El plugin solo sabe pedir este permiso, no consultarlo: la consulta la hace MainActivity.
+  static const _canalPantallaCompleta = MethodChannel('santo_rosario/pantalla_completa');
 
   static const String _icono = 'ic_notification';
   static const String _sonidoAlarma = 'alarm_sound';
@@ -104,6 +113,7 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       return NotificationPermissions(
         notifications: await android.areNotificationsEnabled() ?? false,
         exactAlarms: await android.canScheduleExactNotifications() ?? false,
+        fullScreen: await _puedeUsarPantallaCompleta(),
       );
     }
     final ios = _ios;
@@ -112,6 +122,16 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       return NotificationPermissions(notifications: opciones?.isEnabled ?? false, exactAlarms: true);
     }
     return NotificationPermissions.none;
+  }
+
+  /// Si no se puede saber, se toma `true`: es mejor no avisar que mostrar un aviso falso.
+  Future<bool> _puedeUsarPantallaCompleta() async {
+    try {
+      return await _canalPantallaCompleta.invokeMethod<bool>('puedeUsar') ?? true;
+    } catch (error) {
+      debugPrint('No se pudo consultar el permiso de pantalla completa: $error');
+      return true;
+    }
   }
 
   @override
@@ -124,6 +144,11 @@ class FlutterNotificationsGateway implements NotificationsGateway {
   @override
   Future<void> requestExactAlarms() async {
     await _android?.requestExactAlarmsPermission();
+  }
+
+  @override
+  Future<void> requestFullScreen() async {
+    await _android?.requestFullScreenIntentPermission();
   }
 
   @override

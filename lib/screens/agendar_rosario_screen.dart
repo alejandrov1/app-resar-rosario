@@ -159,6 +159,16 @@ class _AvisoPermisos extends StatelessWidget {
         onAccion: servicio.requestExactAlarms,
       );
     }
+    final hayAlarmaActiva = servicio.reminders.any((r) => r.isActive && r.type == ReminderType.alarm);
+    if (hayAlarmaActiva && !servicio.permissions.fullScreen) {
+      return _Aviso(
+        icono: Icons.alarm_outlined,
+        texto: 'Tus alarmas sonarán, pero no aparecerán en pantalla completa. '
+            'Para verlas así, toca Permitir y activa el permiso.',
+        accion: 'Permitir',
+        onAccion: servicio.requestFullScreen,
+      );
+    }
     return const SizedBox.shrink();
   }
 }

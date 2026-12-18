@@ -77,6 +77,12 @@ class NotificationService extends ChangeNotifier {
     await refreshPermissions();
   }
 
+  Future<void> requestFullScreen() async {
+    if (!_isAvailable) return;
+    await _gateway.requestFullScreen();
+    await refreshPermissions();
+  }
+
   /// Se llama al volver a la app (por ejemplo, desde los ajustes del sistema).
   Future<void> refreshPermissions() async {
     if (!_isAvailable) return;
