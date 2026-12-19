@@ -120,7 +120,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
         context: context,
         builder: (dialogo) => AlertDialog(
           scrollable: true,
-          title: const Text('Descargar voces naturales'),
+          title: const Text('Descargar voces con IA'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +173,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
         context: context,
         builder: (dialogo) => AlertDialog(
           scrollable: true,
-          title: const Text('¿Borrar las voces naturales?'),
+          title: const Text('¿Borrar las voces con IA?'),
           content: Text('Se liberarán $total MB. Podrás descargarlas otra vez.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
@@ -260,7 +260,15 @@ class _TarjetaVozState extends State<TarjetaVoz> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (conNaturales) ...[
-              const _Encabezado('Voces naturales'),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppTokens.dentroDeTarjeta,
+                  AppTokens.dentroDeTarjeta,
+                  AppTokens.dentroDeTarjeta,
+                  AppTokens.espacioS,
+                ),
+                child: _TituloVocesConIA(),
+              ),
               for (final voz in naturales) _opcion(voz, nombreDeVozNatural(voz)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -269,7 +277,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
                   AppTokens.dentroDeTarjeta,
                   0,
                 ),
-                child: Semantics(container: true, child: Text('Generadas por computadora.', style: nota)),
+                child: Semantics(container: true, child: Text('Creadas con inteligencia artificial.', style: nota)),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioS),
@@ -278,7 +286,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
                   child: TextButton.icon(
                     onPressed: _borrar,
                     icon: const Icon(Icons.delete_outline),
-                    label: const EtiquetaBoton('Borrar voces naturales'),
+                    label: const EtiquetaBoton('Borrar voces con IA'),
                   ),
                 ),
               ),
@@ -322,6 +330,40 @@ class _Encabezado extends StatelessWidget {
   }
 }
 
+/// "Voces con IA" con un ícono de destellos que crece con la letra. El lector de pantalla dice "Voces con inteligencia
+/// artificial" y no lee el ícono.
+class _TituloVocesConIA extends StatelessWidget {
+  const _TituloVocesConIA();
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = AppTheme.tituloTarjeta(context);
+    final renglon = MediaQuery.textScalerOf(context).scale(estilo.fontSize!) * estilo.height!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Del alto de un renglón: si el título ocupa dos, el ícono queda junto al primero.
+        SizedBox(
+          height: renglon,
+          child: Icon(
+            Icons.auto_awesome,
+            size: estilo.fontSize,
+            applyTextScaling: true,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(width: AppTokens.espacioS),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text('Voces con IA', semanticsLabel: 'Voces con inteligencia artificial', style: estilo),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Antes de tener las voces naturales: qué son, cuánto pesan y el botón para bajarlas; mientras bajan, el progreso;
 /// si falla, por qué y "Reintentar".
 class _BloqueDescarga extends StatelessWidget {
@@ -339,10 +381,11 @@ class _BloqueDescarga extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text('Voces naturales', style: AppTheme.tituloTarjeta(context))),
+          const _TituloVocesConIA(),
           const SizedBox(height: AppTokens.espacioS),
           Text(
-            'Voces que suenan más naturales. Se descargan una sola vez: $total MB. Generadas por computadora.',
+            'Creadas con inteligencia artificial, suenan más naturales. '
+            'Se descargan una vez ($total MB) y funcionan sin internet.',
             style: AppTheme.resumen(context),
           ),
           const SizedBox(height: AppTokens.espacioM),
@@ -372,7 +415,7 @@ class _BloqueDescarga extends StatelessWidget {
             FilledButton.tonalIcon(
               onPressed: onDescargar,
               icon: const Icon(Icons.download_outlined),
-              label: const EtiquetaBoton('Descargar voces naturales'),
+              label: const EtiquetaBoton('Descargar voces con IA'),
             ),
         ],
       ),

@@ -306,19 +306,43 @@ void main() {
 
     testWidgets('sin descargar ofrece la descarga con su peso y dice que son generadas', (tester) async {
       await abrir(tester);
-      await verTexto(tester, 'Descargar voces naturales');
+      await verTexto(tester, 'Descargar voces con IA');
       expect(
-        find.text('Voces que suenan más naturales. Se descargan una sola vez: 145 MB. Generadas por computadora.'),
+        find.text(
+          'Creadas con inteligencia artificial, suenan más naturales. '
+          'Se descargan una vez (145 MB) y funcionan sin internet.',
+        ),
         findsOneWidget,
       );
       await verTexto(tester, 'La del teléfono');
       expect(find.text('Voces del teléfono'), findsOneWidget);
     });
 
+    testWidgets('el título dice que son voces con IA, antes y después de descargarlas', (tester) async {
+      for (final estado in [EstadoDescarga.noDescargadas, EstadoDescarga.listas]) {
+        final semantica = tester.ensureSemantics();
+        try {
+          await abrir(tester, estado: estado);
+          await verTexto(tester, 'Voces con IA');
+          expect(find.text('Voces con IA'), findsOneWidget, reason: '$estado');
+          expect(find.byIcon(Icons.auto_awesome), findsOneWidget, reason: '$estado');
+          expect(
+            tester.getSemantics(find.text('Voces con IA')),
+            isSemantics(label: 'Voces con inteligencia artificial', isHeader: true),
+            reason: 'el lector de pantalla no deletrea "IA" ni lee el ícono',
+          );
+          expect(find.textContaining('oces naturales'), findsNothing, reason: '$estado');
+        } finally {
+          semantica.dispose();
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('Descargar pide confirmar y solo con Descargar empieza a bajar', (tester) async {
       final d = await abrir(tester);
-      await verTexto(tester, 'Descargar voces naturales');
-      await tester.tap(find.text('Descargar voces naturales'));
+      await verTexto(tester, 'Descargar voces con IA');
+      await tester.tap(find.text('Descargar voces con IA'));
       await tester.pumpAndSettle();
       expect(
         find.text('Se descargarán 145 MB. Mejor con Wi-Fi, para no gastar tus datos. Después funcionan sin internet.'),
@@ -327,7 +351,7 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(d.descarga.descargas, 0);
-      await tester.tap(find.text('Descargar voces naturales'));
+      await tester.tap(find.text('Descargar voces con IA'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Descargar'));
       await tester.pump();
@@ -373,7 +397,7 @@ void main() {
       await tester.pump();
       await tester.scrollUntilVisible(find.text('Mujer 1'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Mujer 1'), findsOneWidget);
-      expect(find.text('Descargar voces naturales'), findsNothing);
+      expect(find.text('Descargar voces con IA'), findsNothing);
       expect(find.text('Voces del teléfono'), findsNothing);
       motor.lectura.complete([...vocesNaturales, ...motor.voces]);
       await tester.pumpAndSettle();
@@ -386,9 +410,9 @@ void main() {
         await verTexto(tester, nombre);
         expect(find.text(nombre), findsOneWidget);
       }
-      await verTexto(tester, 'Generadas por computadora.');
+      await verTexto(tester, 'Creadas con inteligencia artificial.');
       expect(
-        tester.getSize(find.text('Generadas por computadora.')).height,
+        tester.getSize(find.text('Creadas con inteligencia artificial.')).height,
         lessThan(tester.getSize(find.text('Hombre 5')).height),
         reason: 'la nota va en letra más chica',
       );
@@ -416,13 +440,13 @@ void main() {
       await tester.pumpAndSettle();
       await verTexto(tester, 'Vienen instaladas en tu teléfono.');
       final leyenda = tester.widget<Text>(find.text('Vienen instaladas en tu teléfono.'));
-      final nota = tester.widget<Text>(find.text('Generadas por computadora.'));
+      final nota = tester.widget<Text>(find.text('Creadas con inteligencia artificial.'));
       expect(leyenda.style?.fontSize, nota.style?.fontSize);
       expect(leyenda.style?.color, nota.style?.color);
       expect(leyenda.style?.color, isNotNull);
       expect(
         tester.getTopLeft(find.text('Vienen instaladas en tu teléfono.')).dx,
-        tester.getTopLeft(find.text('Generadas por computadora.')).dx,
+        tester.getTopLeft(find.text('Creadas con inteligencia artificial.')).dx,
         reason: 'alineada a la izquierda, como la nota de las naturales',
       );
     });
@@ -438,8 +462,8 @@ void main() {
         tester.getSemantics(find.text('Vienen instaladas en tu teléfono.')).label,
         'Vienen instaladas en tu teléfono.',
       );
-      await verTexto(tester, 'Generadas por computadora.');
-      expect(tester.getSemantics(find.text('Generadas por computadora.')).label, 'Generadas por computadora.');
+      await verTexto(tester, 'Creadas con inteligencia artificial.');
+      expect(tester.getSemantics(find.text('Creadas con inteligencia artificial.')).label, 'Creadas con inteligencia artificial.');
       semantica.dispose();
     });
 
@@ -480,8 +504,8 @@ void main() {
 
     testWidgets('Borrar pide confirmar, borra y la voz pasa a la del teléfono', (tester) async {
       final d = await abrir(tester, estado: EstadoDescarga.listas, guardado: {'pref_voz': 'natural-mujer-1|es'});
-      await verTexto(tester, 'Borrar voces naturales');
-      await tester.tap(find.text('Borrar voces naturales'));
+      await verTexto(tester, 'Borrar voces con IA');
+      await tester.tap(find.text('Borrar voces con IA'));
       await tester.pumpAndSettle();
       expect(find.text('Se liberarán 145 MB. Podrás descargarlas otra vez.'), findsOneWidget);
       await tester.tap(find.text('Borrar'));
@@ -507,18 +531,18 @@ void main() {
 
     testWidgets('un aviso del motor sale como mensaje', (tester) async {
       final d = await abrir(tester);
-      d.motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
+      d.motor.avisosDePrueba.add('La voz con IA no pudo arrancar. Se usa la voz del teléfono.');
       await tester.pump();
       // El aviso llega en un cuadro y el mensaje se construye en el siguiente.
       await tester.pump();
-      expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
+      expect(find.text('La voz con IA no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
   });
 
   group('Acerca de', () {
     const resumen = 'Tus oraciones, rosarios, recordatorios y preferencias se guardan en este teléfono, y también en '
         'la copia de seguridad del teléfono si la tienes activada. La app no pide cuentas ni muestra anuncios. Usa '
-        'internet para descargar las voces naturales, solo cuando tú lo pides. La lectura con la cámara envía a '
+        'internet para descargar las voces con IA, solo cuando tú lo pides. La lectura con la cámara envía a '
         'Google datos técnicos de diagnóstico y estadísticas de uso, nunca tus fotos ni tus textos.';
     const lineaLicencia = 'Al descargarlas aceptas su licencia de uso, que prohíbe usarlas para engañar, suplantar a '
         'otras personas o causar daño.';
@@ -554,8 +578,8 @@ void main() {
 
     testWidgets('el diálogo de descarga menciona la licencia y deja leerla', (tester) async {
       await abrir(tester);
-      await tester.scrollUntilVisible(find.text('Descargar voces naturales'), 200);
-      await tocar(tester, find.text('Descargar voces naturales'));
+      await tester.scrollUntilVisible(find.text('Descargar voces con IA'), 200);
+      await tocar(tester, find.text('Descargar voces con IA'));
       expect(find.text(lineaLicencia), findsOneWidget);
       await tocar(tester, find.text('Leer la licencia'));
       expect(find.byType(LicenciaVocesScreen), findsOneWidget);
@@ -566,8 +590,8 @@ void main() {
       await abrir(tester, {'pref_text_scale': 2.0});
       await irALicencias(tester);
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(find.text('Descargar voces naturales'), -200);
-      await tocar(tester, find.text('Descargar voces naturales'));
+      await tester.scrollUntilVisible(find.text('Descargar voces con IA'), -200);
+      await tocar(tester, find.text('Descargar voces con IA'));
       expect(find.text(lineaLicencia), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

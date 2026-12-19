@@ -28,7 +28,7 @@ Future<void> main() async {
   });
   LicenseRegistry.addLicense(() async* {
     final licencia = await rootBundle.loadString(licenciaDeLasVoces);
-    yield LicenseEntryWithLineBreaks(const ['Supertonic 3 (voces naturales, Supertone)'], licencia);
+    yield LicenseEntryWithLineBreaks(const ['Supertonic 3 (voces con IA, Supertone)'], licencia);
   });
   await configurarZonaHoraria();
 

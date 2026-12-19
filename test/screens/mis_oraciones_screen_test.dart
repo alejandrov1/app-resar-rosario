@@ -292,11 +292,11 @@ void main() {
 
     testWidgets('un aviso del motor sale como mensaje', (tester) async {
       await abrirAveMaria(tester);
-      motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
+      motor.avisosDePrueba.add('La voz con IA no pudo arrancar. Se usa la voz del teléfono.');
       await tester.pump();
       // El aviso llega en un cuadro y el mensaje se construye en el siguiente.
       await tester.pump();
-      expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
+      expect(find.text('La voz con IA no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
 
     testWidgets('Escuchar va arriba del texto y lee la oración completa, frase por frase', (tester) async {

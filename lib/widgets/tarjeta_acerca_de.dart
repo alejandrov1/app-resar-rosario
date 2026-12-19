@@ -52,7 +52,7 @@ class _TarjetaAcercaDeState extends State<TarjetaAcercaDe> {
             child: Text(
               'Tus oraciones, rosarios, recordatorios y preferencias se guardan en este teléfono, y también en '
               'la copia de seguridad del teléfono si la tienes activada. La app no pide cuentas ni muestra anuncios. '
-              'Usa internet para descargar las voces naturales, solo cuando tú lo pides. La lectura con la cámara '
+              'Usa internet para descargar las voces con IA, solo cuando tú lo pides. La lectura con la cámara '
               'envía a Google datos técnicos de diagnóstico y estadísticas de uso, nunca tus fotos ni tus textos.',
               style: AppTheme.resumen(context),
             ),

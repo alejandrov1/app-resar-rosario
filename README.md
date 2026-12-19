@@ -2,7 +2,7 @@
 
 App para rezar el Santo Rosario de forma guiada, con los misterios del día, letanías, recordatorios,
 rosarios personalizados, una biblioteca de oraciones, lectura de oraciones impresas con la cámara,
-oraciones para compartir, voces naturales y opciones de accesibilidad (tamaño de texto, alto contraste,
+oraciones para compartir, voces con IA y opciones de accesibilidad (tamaño de texto, alto contraste,
 botones grandes y modo oscuro).
 
 - **Plataformas:** Android 7.0+ e iOS 15+.

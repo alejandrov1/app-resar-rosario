@@ -399,9 +399,9 @@ final recorridos =<Recorrido>[
     biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
   ),
   Recorrido('voces naturales sin descargar', (tester, revisar) async {
-    await _configuracionHasta(tester, 'Descargar voces naturales');
+    await _configuracionHasta(tester, 'Descargar voces con IA');
     await revisar('bloque de descarga');
-    await tocar(tester, find.text('Descargar voces naturales'));
+    await tocar(tester, find.text('Descargar voces con IA'));
     await revisar('confirmar la descarga');
     await tocar(tester, find.text('Cancelar'));
   }),
@@ -430,12 +430,16 @@ final recorridos =<Recorrido>[
     (tester, revisar) async {
       await _configuracionHasta(tester, 'Mujer 1');
       await revisar('voces naturales');
-      await tester.scrollUntilVisible(find.text('Generadas por computadora.'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Creadas con inteligencia artificial.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await revisar('nota y borrar');
       await tocar(tester, find.text('Ver voces del teléfono (3)'));
       await revisar('voces del teléfono abiertas');
-      await tocar(tester, find.text('Borrar voces naturales'));
+      await tocar(tester, find.text('Borrar voces con IA'));
       await revisar('confirmar borrar');
       await tocar(tester, find.text('Cancelar'));
     },

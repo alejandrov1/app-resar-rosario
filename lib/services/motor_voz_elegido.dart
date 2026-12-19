@@ -9,7 +9,7 @@ import 'motor_voz_natural.dart';
 class MotorVozElegido implements MotorVoz {
   MotorVozElegido({required this._telefono, required this._natural});
 
-  static const String avisoNoArranco = 'La voz natural no pudo arrancar. Se usa la voz del teléfono.';
+  static const String avisoNoArranco = 'La voz con IA no pudo arrancar. Se usa la voz del teléfono.';
 
   final MotorVoz _telefono;
   final MotorVoz _natural;

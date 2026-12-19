@@ -75,10 +75,10 @@ class _RezoScreenState extends State<RezoScreen> {
       context: context,
       builder: (dialogo) => AlertDialog(
         scrollable: true,
-        title: const Text('Voces más naturales'),
+        title: const Text('Voces con IA'),
         content: Text(
-          'Hay voces más naturales para rezar. Puedes descargarlas en Configuración '
-          '(${megabytes(bytesDelModelo)} MB, mejor con Wi-Fi).',
+          'Hay voces creadas con inteligencia artificial que suenan más naturales. '
+          'Puedes descargarlas en Configuración (${megabytes(bytesDelModelo)} MB, mejor con Wi-Fi).',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Ir a Configuración')),

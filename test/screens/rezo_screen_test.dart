@@ -372,9 +372,12 @@ void main() {
     testWidgets('la primera vez, la bocina ofrece las voces naturales; Rezar ahora empieza la voz', (tester) async {
       final d = await conVoz(tester, avisoVisto: false);
       await tocarBocina(tester);
-      expect(find.text('Voces más naturales'), findsOneWidget);
+      expect(find.text('Voces con IA'), findsOneWidget);
       expect(
-        find.text('Hay voces más naturales para rezar. Puedes descargarlas en Configuración (145 MB, mejor con Wi-Fi).'),
+        find.text(
+          'Hay voces creadas con inteligencia artificial que suenan más naturales. '
+          'Puedes descargarlas en Configuración (145 MB, mejor con Wi-Fi).',
+        ),
         findsOneWidget,
       );
       expect(d.motor.dichos, isEmpty);
@@ -385,7 +388,7 @@ void main() {
       await tester.tap(find.text('Detener voz'));
       await tester.pumpAndSettle();
       await tocarBocina(tester);
-      expect(find.text('Voces más naturales'), findsNothing, reason: 'sale una sola vez');
+      expect(find.text('Voces con IA'), findsNothing, reason: 'sale una sola vez');
     });
 
     testWidgets('Ir a Configuración la abre encima del rezo, sin voz; al volver sigue en el mismo paso', (tester) async {
@@ -405,7 +408,7 @@ void main() {
     testWidgets('con las voces naturales descargadas o descargándose no ofrece nada', (tester) async {
       final d = await conVoz(tester, avisoVisto: false, descarga: DescargaVocesFalsa(estado: EstadoDescarga.listas));
       await tocarBocina(tester);
-      expect(find.text('Voces más naturales'), findsNothing);
+      expect(find.text('Voces con IA'), findsNothing);
       expect(d.motor.dichos, [senal]);
     });
 
@@ -442,10 +445,10 @@ void main() {
 
     testWidgets('un aviso del motor sale como mensaje', (tester) async {
       final d = await conVoz(tester);
-      d.motor.avisosDePrueba.add('La voz natural no pudo arrancar. Se usa la voz del teléfono.');
+      d.motor.avisosDePrueba.add('La voz con IA no pudo arrancar. Se usa la voz del teléfono.');
       await tester.pump();
       await tester.pump();
-      expect(find.text('La voz natural no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
+      expect(find.text('La voz con IA no pudo arrancar. Se usa la voz del teléfono.'), findsOneWidget);
     });
 
     testWidgets('con Configuración encima, un aviso del motor sale una sola vez', (tester) async {
@@ -453,7 +456,7 @@ void main() {
       await tocarBocina(tester);
       await tester.tap(find.text('Ir a Configuración'));
       await tester.pumpAndSettle();
-      const aviso = 'La voz natural no pudo arrancar. Se usa la voz del teléfono.';
+      const aviso = 'La voz con IA no pudo arrancar. Se usa la voz del teléfono.';
       d.motor.avisosDePrueba.add(aviso);
       await tester.pump();
       await tester.pump();
