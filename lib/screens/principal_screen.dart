@@ -25,6 +25,7 @@ class PrincipalScreen extends StatefulWidget {
 
 class _PrincipalScreenState extends State<PrincipalScreen> {
   StreamSubscription<String>? _suscripcion;
+  bool _abrioTextoCompartido = false;
 
   @override
   void initState() {
@@ -42,7 +43,13 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
     if (!mounted) return;
     final recibido = context.read<ServiciosDispositivo>().textoRecibido;
     _suscripcion = recibido.nuevos.listen(_abrir);
-    final inicial = await recibido.inicial();
+    String? inicial;
+    try {
+      inicial = await recibido.inicial();
+    } catch (error) {
+      // Sin poder saber si hubo texto compartido, se sigue como si no lo hubiera.
+      debugPrint('No se pudo leer el texto compartido al abrir: $error');
+    }
     if (inicial != null) {
       // La oración compartida se abre sola: esta vez no sale la guía; saldrá la próxima vez que se abra la app.
       await _abrir(inicial);
@@ -54,6 +61,8 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
   /// La guía sale sola hasta que se ve. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
   void _abrirGuiaSiFalta() {
     if (!mounted || context.read<PreferencesService>().guiaVista) return;
+    // Si mientras tanto llegó un texto compartido, "Nueva oración" ya está abierta y la guía no la tapa.
+    if (_abrioTextoCompartido) return;
     // En las pruebas de una sola pantalla no hay servicio de recordatorios.
     if (context.read<NotificationService?>()?.launchedByNotification ?? false) return;
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GuiaScreen()));
@@ -64,6 +73,7 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
     if (!mounted) return;
     final recibido = context.read<ServiciosDispositivo>().textoRecibido;
     final limpio = texto.trim();
+    if (limpio.isNotEmpty) _abrioTextoCompartido = true;
     await recibido.limpiar();
     if (limpio.isEmpty || !mounted) return;
     final recortado = limpio.length > LimitesBiblioteca.textoOracion ? limpio.substring(0, LimitesBiblioteca.textoOracion) : limpio;

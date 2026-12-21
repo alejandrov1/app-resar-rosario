@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
@@ -280,6 +282,32 @@ void main() {
       recibido.controlador.add('Señor, escúchame');
       await tester.pumpAndSettle();
       expect(find.text('Nueva oración'), findsOneWidget);
+    });
+
+    testWidgets('un texto que llega mientras se consulta el inicial abre solo Nueva oración', (tester) async {
+      final recibido = TextoRecibidoFalso();
+      final inicial = Completer<String?>();
+      recibido.inicialPendiente = inicial.future;
+      await tester.pumpWidget(await appDePrueba(
+        preferencias: {'pref_guia_vista': false},
+        servicios: serviciosDePrueba(textoRecibido: recibido),
+      ));
+      await tester.pump();
+      recibido.controlador.add('Señor, escúchame');
+      await tester.pumpAndSettle();
+      inicial.complete(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Nueva oración'), findsOneWidget);
+      expect(find.text(bienvenida), findsNothing);
+      expect(await guardada(), isFalse);
+    });
+
+    testWidgets('si no se puede consultar el texto inicial, Inicio sale y la guía se abre', (tester) async {
+      final recibido = TextoRecibidoFalso()..errorInicial = StateError('sin texto');
+      await abrirPorPrimeraVez(tester, recibido: recibido);
+      expect(find.text(bienvenida), findsOneWidget);
+      await tocar(tester, find.text('Saltar'));
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
     });
 
     testWidgets('si la abrió un aviso, esa vez no sale y tampoco queda vista', (tester) async {

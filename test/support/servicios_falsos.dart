@@ -61,8 +61,18 @@ class TextoRecibidoFalso implements TextoRecibido {
   final StreamController<String> controlador = StreamController<String>.broadcast();
   int limpiezas = 0;
 
+  /// Si se pone, `inicial()` espera a este futuro en lugar de responder [textoInicial].
+  Future<String?>? inicialPendiente;
+
+  /// Si se pone, `inicial()` falla con este error.
+  Object? errorInicial;
+
   @override
-  Future<String?> inicial() async => textoInicial;
+  Future<String?> inicial() async {
+    final error = errorInicial;
+    if (error != null) throw error;
+    return inicialPendiente ?? textoInicial;
+  }
 
   @override
   Stream<String> get nuevos => controlador.stream;
