@@ -1,4 +1,5 @@
 import 'package:app_resar_rosario/screens/guia_screen.dart';
+import 'package:app_resar_rosario/screens/inicio_screen.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,5 +167,39 @@ void main() {
     await tester.pump();
     expect(find.text('Reza paso a paso'), findsOneWidget);
     expect(find.text('Bienvenido a Santo Rosario'), findsNothing);
+  });
+  group('el control de letra del último paso', () {
+    Future<void> hastaElUltimo(WidgetTester tester) async {
+      for (var i = 0; i < 6; i++) {
+        await tocar(tester, find.text('Siguiente'));
+      }
+    }
+
+    testWidgets('es el de Configuración y cambia la misma preferencia', (tester) async {
+      final preferencias = await abrirGuia(tester);
+      expect(find.byType(Slider), findsNothing);
+      await hastaElUltimo(tester);
+      expect(find.text('Tamaño del texto'), findsOneWidget);
+      expect(find.text('100 %'), findsOneWidget);
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(1.5);
+      await tester.pumpAndSettle();
+      expect(preferencias.textScaleFactor, 1.5);
+      expect(find.text('150 %'), findsOneWidget);
+    });
+
+    testWidgets('al moverlo, la guía cambia de tamaño en ese momento', (tester) async {
+      await tester.pumpWidget(await appDePrueba());
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(InicioScreen))).push(
+        MaterialPageRoute<void>(builder: (_) => const GuiaScreen()),
+      );
+      await tester.pumpAndSettle();
+      await hastaElUltimo(tester);
+      double escala() => MediaQuery.textScalerOf(tester.element(find.text('A tu medida'))).scale(10) / 10;
+      expect(escala(), closeTo(1.0, 0.001));
+      tester.widget<Slider>(find.byType(Slider)).onChanged!(1.5);
+      await tester.pump();
+      expect(escala(), closeTo(1.5, 0.001));
+    });
   });
 }

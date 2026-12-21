@@ -6,6 +6,7 @@ import '../services/preferences_service.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
+import '../widgets/control_tamano_texto.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/ilustracion_guia.dart';
 import '../widgets/titulo_tarjeta.dart';
@@ -221,6 +222,11 @@ class _Pagina extends StatelessWidget {
           Semantics(header: true, child: TituloTarjeta(paso.titulo)),
           const SizedBox(height: AppTokens.espacioS),
           Text(paso.texto, style: Theme.of(context).textTheme.bodyLarge),
+          // El último paso trae el control de Configuración: al moverlo, la guía cambia de tamaño en ese momento.
+          if (paso.ilustracion == Ilustracion.letra) ...[
+            const SizedBox(height: AppTokens.espacioL),
+            const Card(margin: EdgeInsets.zero, child: ControlTamanoTexto()),
+          ],
         ],
       ),
     );
