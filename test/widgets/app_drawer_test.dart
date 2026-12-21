@@ -56,4 +56,23 @@ void main() {
     final nombre = tester.widget<Text>(find.descendant(of: find.byType(AboutDialog), matching: find.text('Santo Rosario')));
     expect(nombre.style?.fontFamily, AppTheme.letraOraciones);
   });
+
+  testWidgets('"Cómo usar la app" está antes de "Acerca de", con su subtítulo', (tester) async {
+    await abrirMenu(tester);
+    expect(find.text('Guía paso a paso'), findsOneWidget);
+    final guia = tester.getRect(find.text('Cómo usar la app'));
+    expect(guia.top, lessThan(tester.getRect(find.text('Acerca de')).top));
+  });
+
+  testWidgets('"Cómo usar la app" abre la guía y al saltarla regresa a Inicio', (tester) async {
+    await tester.pumpWidget(await appDePrueba());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tocar(tester, find.text('Cómo usar la app'));
+    expect(find.text('Bienvenido a Santo Rosario'), findsOneWidget);
+    await tocar(tester, find.text('Saltar'));
+    expect(find.text('Bienvenido a Santo Rosario'), findsNothing);
+    expect(find.text('Comenzar a Rezar'), findsOneWidget);
+  });
 }

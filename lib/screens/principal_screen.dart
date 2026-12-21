@@ -6,12 +6,16 @@ import 'package:provider/provider.dart';
 import '../logic/limpieza_texto.dart';
 import '../logic/rosario_session.dart';
 import '../models/oracion.dart';
+import '../services/notification_service.dart';
+import '../services/preferences_service.dart';
 import '../services/servicios_dispositivo.dart';
+import 'guia_screen.dart';
 import 'inicio_screen.dart';
 import 'oracion_form_screen.dart';
 import 'rezo_screen.dart';
 
-/// Muestra el inicio o el rezo según la sesión, y atiende el texto que comparten otras apps.
+/// Muestra el inicio o el rezo según la sesión, atiende el texto que comparten otras apps y, la primera vez, abre la
+/// guía de la app.
 class PrincipalScreen extends StatefulWidget {
   const PrincipalScreen({super.key});
 
@@ -39,7 +43,20 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
     final recibido = context.read<ServiciosDispositivo>().textoRecibido;
     _suscripcion = recibido.nuevos.listen(_abrir);
     final inicial = await recibido.inicial();
-    if (inicial != null) await _abrir(inicial);
+    if (inicial != null) {
+      // La oración compartida se abre sola: esta vez no sale la guía; saldrá la próxima vez que se abra la app.
+      await _abrir(inicial);
+      return;
+    }
+    _abrirGuiaSiFalta();
+  }
+
+  /// La guía sale sola hasta que se ve. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
+  void _abrirGuiaSiFalta() {
+    if (!mounted || context.read<PreferencesService>().guiaVista) return;
+    // En las pruebas de una sola pantalla no hay servicio de recordatorios.
+    if (context.read<NotificationService?>()?.launchedByNotification ?? false) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GuiaScreen()));
   }
 
   /// Abre "Nueva oración" con el texto cargado; el usuario decide si la guarda.

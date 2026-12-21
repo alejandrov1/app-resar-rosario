@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../screens/agendar_rosario_screen.dart';
 import '../screens/configuracion_screen.dart';
+import '../screens/guia_screen.dart';
 import '../screens/mis_oraciones_screen.dart';
 import '../screens/mis_rosarios_screen.dart';
 import '../screens/misterios_semana_screen.dart';
@@ -95,6 +96,12 @@ class AppDrawer extends StatelessWidget {
               title: const Text('Configuración'),
               subtitle: const Text('Texto, contraste y tema'),
               onTap: () => abrirDesdeMenu(context, (_) => const ConfiguracionScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: const Text('Cómo usar la app'),
+              subtitle: const Text('Guía paso a paso'),
+              onTap: () => abrirDesdeMenu(context, (_) => const GuiaScreen()),
             ),
             ListTile(
               leading: const Icon(Icons.info_outline),

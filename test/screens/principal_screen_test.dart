@@ -1,15 +1,20 @@
+import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/data/oraciones.dart';
 import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/screens/principal_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/widgets/rosary_image_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/fake_notifications_gateway.dart';
+import '../support/recorridos_app.dart';
 import '../support/servicios_falsos.dart';
 
 void main() {
@@ -195,5 +200,93 @@ void main() {
     for (final nombre in nombres) {
       expect(nombre.style?.fontFamily, 'Lora');
     }
+  });
+
+  group('la guía de la primera vez', () {
+    const bienvenida = 'Bienvenido a Santo Rosario';
+
+    Future<void> abrirPorPrimeraVez(
+      WidgetTester tester, {
+      FakeNotificationsGateway? gateway,
+      TextoRecibidoFalso? recibido,
+    }) async {
+      await tester.pumpWidget(await appDePrueba(
+        preferencias: {'pref_guia_vista': false},
+        gateway: gateway,
+        servicios: serviciosDePrueba(textoRecibido: recibido),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    /// Cierra la app y la vuelve a abrir con lo que quedó guardado.
+    Future<void> reabrir(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      final biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
+      await biblioteca.cargar();
+      await tester.pumpWidget(SantoRosarioApp(
+        preferencias: PreferencesService(await SharedPreferences.getInstance()),
+        notificaciones: await notificacionesDePrueba(FakeNotificationsGateway()),
+        biblioteca: biblioteca,
+        servicios: serviciosDePrueba(),
+        reloj: () => lunes,
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Future<bool?> guardada() async => (await SharedPreferences.getInstance()).getBool('pref_guia_vista');
+
+    testWidgets('sale sola la primera vez; saltarla regresa a Inicio y no vuelve a salir', (tester) async {
+      await abrirPorPrimeraVez(tester);
+      expect(find.text(bienvenida), findsOneWidget);
+      await tocar(tester, find.text('Saltar'));
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
+      expect(await guardada(), isTrue);
+      await reabrir(tester);
+      expect(find.text(bienvenida), findsNothing);
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
+    });
+
+    testWidgets('terminarla con Empezar la deja vista', (tester) async {
+      await abrirPorPrimeraVez(tester);
+      for (var i = 0; i < 6; i++) {
+        await tocar(tester, find.text('Siguiente'));
+      }
+      await tocar(tester, find.text('Empezar'));
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
+      expect(await guardada(), isTrue);
+    });
+
+    testWidgets('cerrarla con el botón Atrás del sistema la deja vista', (tester) async {
+      await abrirPorPrimeraVez(tester);
+      await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+      await tester.pumpAndSettle();
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
+      expect(await guardada(), isTrue);
+    });
+
+    testWidgets('si la app se abrió con un texto compartido, esa vez no sale; sale la siguiente', (tester) async {
+      await abrirPorPrimeraVez(tester, recibido: TextoRecibidoFalso()..textoInicial = 'Señor, escúchame');
+      expect(find.text('Nueva oración'), findsOneWidget);
+      expect(find.text(bienvenida), findsNothing);
+      expect(await guardada(), isFalse);
+      await reabrir(tester);
+      expect(find.text(bienvenida), findsOneWidget);
+    });
+
+    testWidgets('un texto compartido con la guía abierta abre Nueva oración encima', (tester) async {
+      final recibido = TextoRecibidoFalso();
+      await abrirPorPrimeraVez(tester, recibido: recibido);
+      expect(find.text(bienvenida), findsOneWidget);
+      recibido.controlador.add('Señor, escúchame');
+      await tester.pumpAndSettle();
+      expect(find.text('Nueva oración'), findsOneWidget);
+    });
+
+    testWidgets('si la abrió un aviso, esa vez no sale y tampoco queda vista', (tester) async {
+      await abrirPorPrimeraVez(tester, gateway: FakeNotificationsGateway()..launchedApp = true);
+      expect(find.text('Comenzar a Rezar'), findsOneWidget);
+      expect(find.text(bienvenida), findsNothing);
+      expect(await guardada(), isFalse);
+    });
   });
 }
