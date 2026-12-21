@@ -5,6 +5,7 @@ import 'package:app_resar_rosario/screens/constructor_rosario_screen.dart';
 import 'package:app_resar_rosario/screens/mis_rosarios_screen.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,14 +25,13 @@ void main() {
     sesion = RosarioSession(reloj: () => lunes);
   });
 
-  Future<void> mostrar(WidgetTester tester) async {
-    await tester.pumpWidget(envolver(
-      const MisRosariosScreen(),
-      preferencias: await preferenciasDePrueba(),
-      biblioteca: biblioteca,
-      sesion: sesion,
-    ));
+  Future<PreferencesService> mostrar(WidgetTester tester, {Map<String, Object> preferencias = const {}}) async {
+    final p = await preferenciasDePrueba(preferencias);
+    await tester.pumpWidget(
+      envolver(const MisRosariosScreen(), preferencias: p, biblioteca: biblioteca, sesion: sesion),
+    );
     await tester.pumpAndSettle();
+    return p;
   }
 
   Future<void> hastaLaPregunta(WidgetTester tester, String nombre) async {
@@ -188,5 +188,59 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(palabraEnUnRenglon(tester, find.text('Divina Esperanza 2'), 'Esperanza'), isTrue);
+  });
+
+  group('rosario de «Comenzar a Rezar»', () {
+    const marca = 'Empieza con «Comenzar a Rezar»';
+    const usar = 'Usar en Comenzar a Rezar';
+    Finder enLaTarjeta(String nombre, Finder hijo) =>
+        find.descendant(of: find.widgetWithText(Card, nombre), matching: hijo);
+
+    testWidgets('sin elegir nada, la marca está en el tradicional y no se ofrece usarlo', (tester) async {
+      await mostrar(tester);
+      expect(enLaTarjeta('Rosario tradicional', find.text(marca)), findsOneWidget);
+      expect(find.text(usar), findsNothing);
+    });
+
+    testWidgets('el menú de un rosario propio lo elige; el tradicional ofrece volver', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('De mi familia', anunciarMisteriosDelDia: true);
+      final p = await mostrar(tester);
+      await tocar(tester, find.byTooltip('Opciones de De mi familia'));
+      await tocar(tester, find.text(usar));
+      expect(p.rosarioDeInicio, r.id);
+      expect(enLaTarjeta('De mi familia', find.text(marca)), findsOneWidget);
+      expect(enLaTarjeta('Rosario tradicional', find.text(marca)), findsNothing);
+
+      // El elegido ya no lo ofrece en su menú; solo queda el botón del tradicional.
+      await tocar(tester, find.byTooltip('Opciones de De mi familia'));
+      expect(find.text('Duplicar'), findsOneWidget);
+      expect(find.text(usar), findsOneWidget);
+      Navigator.of(tester.element(find.text('Duplicar'))).pop();
+      await tester.pumpAndSettle();
+
+      await tocar(tester, enLaTarjeta('Rosario tradicional', find.text(usar)));
+      expect(p.rosarioDeInicio, isNull);
+      expect(enLaTarjeta('Rosario tradicional', find.text(marca)), findsOneWidget);
+      expect(find.text(usar), findsNothing);
+    });
+
+    testWidgets('un rosario que no se puede rezar no se ofrece', (tester) async {
+      await biblioteca.crearRosario('Sin oraciones');
+      await mostrar(tester);
+      await tocar(tester, find.byTooltip('Opciones de Sin oraciones'));
+      expect(find.text('Duplicar'), findsOneWidget);
+      expect(find.text(usar), findsNothing);
+    });
+
+    testWidgets('si se borra el elegido, la marca vuelve al tradicional y la elección se guarda', (tester) async {
+      final r = await biblioteca.crearRosarioEnBlanco('De mi familia', anunciarMisteriosDelDia: true);
+      final p = await mostrar(tester, preferencias: {'pref_rosario_inicio': r.id});
+      await tocar(tester, find.byTooltip('Opciones de De mi familia'));
+      await tocar(tester, find.text('Eliminar'));
+      await tocar(tester, find.widgetWithText(FilledButton, 'Eliminar'));
+      expect(enLaTarjeta('Rosario tradicional', find.text(marca)), findsOneWidget);
+      expect(find.text(usar), findsNothing);
+      expect(p.rosarioDeInicio, r.id);
+    });
   });
 }

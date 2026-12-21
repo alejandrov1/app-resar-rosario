@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../data/rosario_tradicional.dart';
 import '../logic/edicion_rosario.dart';
+import '../logic/rosario_de_inicio.dart';
 import '../logic/rosario_session.dart';
 import '../models/rosario.dart';
 import '../services/biblioteca_service.dart';
+import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/etiqueta_boton.dart';
@@ -15,7 +17,7 @@ import '../widgets/titulo_seccion.dart';
 import '../widgets/titulo_tarjeta.dart';
 import 'constructor_rosario_screen.dart';
 
-enum _AccionRosario { duplicar, eliminar }
+enum _AccionRosario { usarEnInicio, duplicar, eliminar }
 
 /// El tradicional y los rosarios propios.
 class MisRosariosScreen extends StatefulWidget {
@@ -109,11 +111,16 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
     final biblioteca = context.watch<BibliotecaService>();
     final margen = AppTokens.margenLateral(MediaQuery.sizeOf(context).width);
     final propios = biblioteca.rosariosPropios;
+    final deInicio = rosarioDeInicio(
+      id: context.watch<PreferencesService>().rosarioDeInicio,
+      propios: propios,
+      oraciones: biblioteca.mapaOraciones,
+    ).id;
 
     List<Widget> tarjetas(List<Rosario> rosarios) => [
           for (var i = 0; i < rosarios.length; i++) ...[
             if (i > 0) const SizedBox(height: AppTokens.entreTarjetas),
-            _TarjetaRosario(key: ValueKey(rosarios[i].id), rosario: rosarios[i]),
+            _TarjetaRosario(key: ValueKey(rosarios[i].id), rosario: rosarios[i], deInicio: rosarios[i].id == deInicio),
           ],
         ];
 
@@ -138,7 +145,7 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
             ),
           if (biblioteca.errorAlGuardar)
             const _Aviso('No se pudieron guardar tus últimos cambios. Revisa el espacio libre de tu teléfono.'),
-          _TarjetaRosario(rosario: rosarioTradicional),
+          _TarjetaRosario(rosario: rosarioTradicional, deInicio: deInicio == rosarioTradicional.id),
           const SizedBox(height: AppTokens.entreTarjetas),
           const TituloSeccion('Mis rosarios'),
           if (propios.isEmpty)
@@ -183,9 +190,12 @@ class _Aviso extends StatelessWidget {
 }
 
 class _TarjetaRosario extends StatefulWidget {
-  const _TarjetaRosario({super.key, required this.rosario});
+  const _TarjetaRosario({super.key, required this.rosario, required this.deInicio});
 
   final Rosario rosario;
+
+  /// Si es el que empieza con «Comenzar a Rezar».
+  final bool deInicio;
 
   @override
   State<_TarjetaRosario> createState() => _TarjetaRosarioState();
@@ -230,6 +240,8 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
 
   void _alElegir(_AccionRosario accion) {
     switch (accion) {
+      case _AccionRosario.usarEnInicio:
+        context.read<PreferencesService>().elegirRosarioDeInicio(widget.rosario.id);
       case _AccionRosario.duplicar:
         _unaVez(() => context.read<BibliotecaService>().duplicarRosario(widget.rosario.id));
       case _AccionRosario.eliminar:
@@ -281,6 +293,10 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
                         TituloTarjeta(rosario.nombre),
                         const SizedBox(height: AppTokens.espacioXS),
                         Text(resumen, style: AppTheme.resumen(context)),
+                        if (widget.deInicio) ...[
+                          const SizedBox(height: AppTokens.espacioXS),
+                          const _MarcaDeInicio(),
+                        ],
                       ],
                     ),
                   ),
@@ -288,26 +304,62 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
                     PopupMenuButton<_AccionRosario>(
                       tooltip: 'Opciones de ${rosario.nombre}',
                       onSelected: _alElegir,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: _AccionRosario.duplicar, child: Text('Duplicar')),
-                        PopupMenuItem(value: _AccionRosario.eliminar, child: Text('Eliminar')),
+                      itemBuilder: (_) => [
+                        if (sePuedeRezar && !widget.deInicio)
+                          const PopupMenuItem(
+                            value: _AccionRosario.usarEnInicio,
+                            child: Text('Usar en Comenzar a Rezar'),
+                          ),
+                        const PopupMenuItem(value: _AccionRosario.duplicar, child: Text('Duplicar')),
+                        const PopupMenuItem(value: _AccionRosario.eliminar, child: Text('Eliminar')),
                       ],
                     ),
                 ],
               ),
               const SizedBox(height: AppTokens.espacioM),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonalIcon(
-                  onPressed: sePuedeRezar ? () => rezarRosario(context, rosario) : null,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const EtiquetaBoton('Rezar'),
-                ),
+              Wrap(
+                spacing: AppTokens.espacioS,
+                runSpacing: AppTokens.espacioS,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: sePuedeRezar ? () => rezarRosario(context, rosario) : null,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const EtiquetaBoton('Rezar'),
+                  ),
+                  // La tarjeta del tradicional no tiene menú: aquí se vuelve a elegir.
+                  if (rosario.esProtegido && !widget.deInicio)
+                    TextButton(
+                      onPressed: () => context.read<PreferencesService>().elegirRosarioDeInicio(null),
+                      child: const EtiquetaBoton('Usar en Comenzar a Rezar'),
+                    ),
+                ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Marca de la tarjeta del rosario que empieza con «Comenzar a Rezar».
+class _MarcaDeInicio extends StatelessWidget {
+  const _MarcaDeInicio();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Row(
+      children: [
+        Icon(Icons.play_circle_outline, size: 18, color: color),
+        const SizedBox(width: AppTokens.espacioXS),
+        Flexible(
+          child: Text(
+            'Empieza con «Comenzar a Rezar»',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }
