@@ -3,13 +3,18 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../data/rosario_tradicional.dart';
+import '../logic/rosario_de_inicio.dart';
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
+import '../services/biblioteca_service.dart';
+import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/elegir_rosario_de_inicio.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/misterios_del_dia_modal.dart';
 import '../widgets/rosary_image_widget.dart';
@@ -39,6 +44,13 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final sesion = context.watch<RosarioSession>();
+    final biblioteca = context.watch<BibliotecaService>();
+    final oraciones = biblioteca.mapaOraciones;
+    final rosario = rosarioDeInicio(
+      id: context.watch<PreferencesService>().rosarioDeInicio,
+      propios: biblioteca.rosariosPropios,
+      oraciones: oraciones,
+    );
     final secciones = context.secciones;
     final colores = secciones.iniciales;
     final textos = Theme.of(context).textTheme;
@@ -122,7 +134,12 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                         FilledButton(
                           onPressed: () {
                             HapticFeedback.lightImpact();
-                            sesion.comenzar();
+                            // El tradicional empieza exactamente como siempre: los mismos 93 pasos.
+                            if (rosario.id == rosarioTradicional.id) {
+                              sesion.comenzar();
+                            } else {
+                              sesion.comenzar(rosario: rosario, oraciones: oraciones);
+                            }
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: colores.boton,
@@ -139,6 +156,16 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                                 Text('Comenzar a Rezar', maxLines: 1),
                               ],
                             ),
+                          ),
+                        ),
+                        // Qué rosario empieza; toda la línea abre la hoja para elegir otro.
+                        TextButton(
+                          onPressed: () => mostrarElegirRosarioDeInicio(context),
+                          style: TextButton.styleFrom(foregroundColor: secciones.tituloInicio),
+                          child: Semantics(
+                            label: 'Rosario que empieza: ${rosario.nombre}. Cambiar',
+                            excludeSemantics: true,
+                            child: EtiquetaBoton('${rosario.nombre} · Cambiar'),
                           ),
                         ),
                         TextButton(
