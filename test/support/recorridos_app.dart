@@ -398,6 +398,35 @@ final recorridos =<Recorrido>[
     },
     biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
   ),
+  Recorrido('guía de la app', (tester, revisar) async {
+    await _abrirDesdeMenu(tester, 'Cómo usar la app');
+    for (var paso = 1; paso <= 7; paso++) {
+      await revisar('guía, paso $paso');
+      await tocar(tester, find.text(paso == 7 ? 'Empezar' : 'Siguiente'));
+    }
+  }),
+  Recorrido(
+    'rosario de Comenzar a Rezar',
+    (tester, revisar) async {
+      await tocar(tester, find.text('Rosario tradicional · Cambiar'));
+      await revisar('elegir qué rosario empieza');
+      await tocar(tester, find.text('Siete Dolores de María'));
+      await revisar('inicio con otro rosario');
+      await tocar(tester, find.text('Mis rosarios'));
+      await revisar('mis rosarios con la marca en otro rosario');
+      await tester.scrollUntilVisible(
+        find.byTooltip('Opciones de Divina Misericordia'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tocar(tester, find.byTooltip('Opciones de Divina Misericordia'));
+      await revisar('menú con usar en Comenzar a Rezar');
+      // El botón de la tarjeta del tradicional también dice lo mismo: la opción del menú es la última.
+      await tocar(tester, find.text('Usar en Comenzar a Rezar').last);
+      await revisar('mis rosarios con la marca en el elegido desde el menú');
+    },
+    biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
+  ),
   Recorrido('voces naturales sin descargar', (tester, revisar) async {
     await _configuracionHasta(tester, 'Descargar voces con IA');
     await revisar('bloque de descarga');
