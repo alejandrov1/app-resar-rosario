@@ -173,6 +173,7 @@ void main() {
     expect(find.text('Reza paso a paso'), findsOneWidget);
     expect(find.text('Bienvenido a Santo Rosario'), findsNothing);
   });
+
   group('un doble toque no se salta pasos', () {
     testWidgets('sin animaciones, dos toques seguidos en Siguiente avanzan un solo paso', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
