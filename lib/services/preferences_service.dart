@@ -14,7 +14,9 @@ class PreferencesService extends ChangeNotifier {
         _themeMode = _leerTema(_prefs),
         _voz = _leerVoz(_prefs),
         _velocidadVoz = _leerVelocidad(_prefs),
-        _avisoVocesNaturales = _prefs.get(_kAvisoVocesNaturales) == true;
+        _avisoVocesNaturales = _prefs.get(_kAvisoVocesNaturales) == true,
+        _guiaVista = _prefs.get(_kGuiaVista) == true,
+        _rosarioDeInicio = _leerRosarioDeInicio(_prefs);
 
   static const double minTextScale = 0.8;
   static const double maxTextScale = 2.0;
@@ -26,6 +28,8 @@ class PreferencesService extends ChangeNotifier {
   static const String _kVoz = 'pref_voz';
   static const String _kVelocidadVoz = 'pref_voz_velocidad';
   static const String _kAvisoVocesNaturales = 'pref_aviso_voces_naturales';
+  static const String _kGuiaVista = 'pref_guia_vista';
+  static const String _kRosarioDeInicio = 'pref_rosario_inicio';
 
   final SharedPreferences _prefs;
   double _textScaleFactor;
@@ -35,6 +39,8 @@ class PreferencesService extends ChangeNotifier {
   ({String nombre, String idioma})? _voz;
   VelocidadVoz _velocidadVoz;
   bool _avisoVocesNaturales;
+  bool _guiaVista;
+  String? _rosarioDeInicio;
 
   double get textScaleFactor => _textScaleFactor;
   bool get useHighContrast => _useHighContrast;
@@ -70,6 +76,32 @@ class PreferencesService extends ChangeNotifier {
     if (_avisoVocesNaturales) return;
     _avisoVocesNaturales = true;
     unawaited(_prefs.setBool(_kAvisoVocesNaturales, true));
+    notifyListeners();
+  }
+
+  /// Si ya se vio la guía de la app (terminada, saltada o cerrada con Atrás). "Restablecer configuración" no lo borra.
+  bool get guiaVista => _guiaVista;
+
+  void marcarGuiaVista() {
+    if (_guiaVista) return;
+    _guiaVista = true;
+    unawaited(_prefs.setBool(_kGuiaVista, true));
+    notifyListeners();
+  }
+
+  /// El id del rosario que empieza con «Comenzar a Rezar»; `null` es el tradicional. "Restablecer configuración" no
+  /// lo cambia: es una elección sobre qué se reza, no una preferencia de pantalla.
+  String? get rosarioDeInicio => _rosarioDeInicio;
+
+  /// Con `null`, vuelve al tradicional.
+  void elegirRosarioDeInicio(String? id) {
+    if (id == _rosarioDeInicio) return;
+    _rosarioDeInicio = id;
+    if (id == null) {
+      unawaited(_prefs.remove(_kRosarioDeInicio));
+    } else {
+      unawaited(_prefs.setString(_kRosarioDeInicio, id));
+    }
     notifyListeners();
   }
 
@@ -131,6 +163,12 @@ class PreferencesService extends ChangeNotifier {
     final separador = valor.lastIndexOf('|');
     if (separador <= 0 || separador == valor.length - 1) return null;
     return (nombre: valor.substring(0, separador), idioma: valor.substring(separador + 1));
+  }
+
+  /// Lo que no sea un texto con algo escrito se ignora: empieza el tradicional.
+  static String? _leerRosarioDeInicio(SharedPreferences prefs) {
+    final valor = prefs.get(_kRosarioDeInicio);
+    return valor is String && valor.isNotEmpty ? valor : null;
   }
 
   static VelocidadVoz _leerVelocidad(SharedPreferences prefs) {

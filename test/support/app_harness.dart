@@ -19,9 +19,10 @@ import 'servicios_falsos.dart';
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
 final DateTime lunes = DateTime(2026, 11, 9, 8);
 
-/// Preferencias de prueba, vacías o con [valores] ya guardados.
+/// Preferencias de prueba, vacías o con [valores] ya guardados. La guía de la app se da por vista para que la app
+/// abra en Inicio; una prueba de la guía pasa `{'pref_guia_vista': false}`.
 Future<PreferencesService> preferenciasDePrueba([Map<String, Object> valores = const {}]) async {
-  SharedPreferences.setMockInitialValues(valores);
+  SharedPreferences.setMockInitialValues({'pref_guia_vista': true, ...valores});
   return PreferencesService(await SharedPreferences.getInstance());
 }
 

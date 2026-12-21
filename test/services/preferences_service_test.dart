@@ -135,4 +135,77 @@ void main() {
       expect(reabierta.avisoVocesNaturalesVisto, isTrue);
     });
   });
+
+  group('guía de la app', () {
+    test('sin nada guardado no se ha visto; marcada se recuerda y restablecer no la borra', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = PreferencesService(await SharedPreferences.getInstance());
+      expect(p.guiaVista, isFalse);
+      p.marcarGuiaVista();
+      expect(p.guiaVista, isTrue);
+      p.resetToDefaults();
+      expect(p.guiaVista, isTrue);
+      expect(PreferencesService(await SharedPreferences.getInstance()).guiaVista, isTrue);
+    });
+
+    test('marcarla otra vez no avisa de nuevo', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = PreferencesService(await SharedPreferences.getInstance());
+      var avisos = 0;
+      p.addListener(() => avisos++);
+      p
+        ..marcarGuiaVista()
+        ..marcarGuiaVista();
+      expect(avisos, 1);
+    });
+
+    test('las pruebas la dan por vista salvo que pidan lo contrario', () async {
+      expect((await preferenciasDePrueba()).guiaVista, isTrue);
+      expect((await preferenciasDePrueba({'pref_guia_vista': false})).guiaVista, isFalse);
+    });
+  });
+
+  group('rosario de inicio', () {
+    test('por omisión es el tradicional', () async {
+      expect((await preferenciasDePrueba()).rosarioDeInicio, isNull);
+    });
+
+    test('se guarda y se recupera; null vuelve al tradicional y borra lo guardado', () async {
+      final p = await preferenciasDePrueba();
+      p.elegirRosarioDeInicio('r1');
+      final guardado = await SharedPreferences.getInstance();
+      expect(guardado.getString('pref_rosario_inicio'), 'r1');
+      expect(PreferencesService(guardado).rosarioDeInicio, 'r1');
+      p.elegirRosarioDeInicio(null);
+      expect(p.rosarioDeInicio, isNull);
+      expect(guardado.containsKey('pref_rosario_inicio'), isFalse);
+    });
+
+    test('restablecer la configuración no lo cambia', () async {
+      final p = await preferenciasDePrueba({'pref_rosario_inicio': 'r1'});
+      p.resetToDefaults();
+      expect(p.rosarioDeInicio, 'r1');
+      expect(PreferencesService(await SharedPreferences.getInstance()).rosarioDeInicio, 'r1');
+    });
+
+    test('lo guardado dañado o vacío vuelve al tradicional', () async {
+      for (final guardado in <Map<String, Object>>[
+        {'pref_rosario_inicio': 7},
+        {'pref_rosario_inicio': ''},
+      ]) {
+        expect((await preferenciasDePrueba(guardado)).rosarioDeInicio, isNull, reason: '$guardado');
+      }
+    });
+
+    test('avisa al cambiar y no avisa si se elige el mismo', () async {
+      final p = await preferenciasDePrueba();
+      var avisos = 0;
+      p.addListener(() => avisos++);
+      p
+        ..elegirRosarioDeInicio('r1')
+        ..elegirRosarioDeInicio('r1')
+        ..elegirRosarioDeInicio(null);
+      expect(avisos, 2);
+    });
+  });
 }
