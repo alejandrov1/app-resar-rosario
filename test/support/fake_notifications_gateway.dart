@@ -23,6 +23,9 @@ class FakeNotificationsGateway implements NotificationsGateway {
   NotificationPermissions permissions = const NotificationPermissions(notifications: true, exactAlarms: true);
   NotificationPermissions permissionsAfterRequest = const NotificationPermissions(notifications: true, exactAlarms: true);
   bool failInitialize = false;
+
+  /// Si la app "se abrió" al tocar un aviso.
+  bool launchedApp = false;
   bool failSchedule = false;
 
   /// Si no es `null`, cancelar y programar esperan este tiempo, para exponer cambios que se mezclan.
@@ -39,6 +42,9 @@ class FakeNotificationsGateway implements NotificationsGateway {
   Future<void> initialize() async {
     if (failInitialize) throw Exception('El plugin no está disponible');
   }
+
+  @override
+  Future<bool> didNotificationLaunchApp() async => launchedApp;
 
   @override
   Future<NotificationPermissions> checkPermissions() async => permissions;

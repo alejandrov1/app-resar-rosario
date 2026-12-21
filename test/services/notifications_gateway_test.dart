@@ -5,11 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Registra solo las llamadas de cancelación; el resto del plugin no se usa aquí.
 class _PluginStub implements FlutterLocalNotificationsPlugin {
-  _PluginStub({this.android, this.ios});
+  _PluginStub({this.android, this.ios, this.lanzamiento});
 
   final AndroidFlutterLocalNotificationsPlugin? android;
   final IOSFlutterLocalNotificationsPlugin? ios;
   final List<String> llamadas = [];
+
+  /// Lo que responde `getNotificationAppLaunchDetails`; `null` hace que falle.
+  final NotificationAppLaunchDetails? lanzamiento;
+
+  @override
+  Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async {
+    final detalles = lanzamiento;
+    if (detalles == null) throw PlatformException(code: 'error');
+    return detalles;
+  }
 
   @override
   Future<void> cancelAll() async => llamadas.add('cancelAll');
@@ -117,5 +127,13 @@ void main() {
     final android = _AndroidStub();
     await FlutterNotificationsGateway(_PluginStub(android: android)).requestFullScreen();
     expect(android.pidioPantallaCompleta, 1);
+  });
+
+  test('sabe si un aviso abrió la app, y si el plugin falla dice que no', () async {
+    Future<bool> abrio(NotificationAppLaunchDetails? detalles) =>
+        FlutterNotificationsGateway(_PluginStub(lanzamiento: detalles)).didNotificationLaunchApp();
+    expect(await abrio(const NotificationAppLaunchDetails(true)), isTrue);
+    expect(await abrio(const NotificationAppLaunchDetails(false)), isFalse);
+    expect(await abrio(null), isFalse);
   });
 }

@@ -21,6 +21,9 @@ class NotificationPermissions {
 /// Lo mínimo que la app necesita del sistema de notificaciones. En pruebas se usa un doble.
 abstract interface class NotificationsGateway {
   Future<void> initialize();
+
+  /// Si la app se abrió al tocar un aviso (o lo abrió una alarma en pantalla completa). Nunca lanza.
+  Future<bool> didNotificationLaunchApp();
   Future<NotificationPermissions> checkPermissions();
   Future<NotificationPermissions> requestPermissions();
   Future<void> requestExactAlarms();
@@ -103,6 +106,16 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       await android.createNotificationChannel(_canalAvisos);
       await android.createNotificationChannel(_canalAlarmas);
       await android.deleteNotificationChannel(channelId: 'rosario_alarms'); // canal anterior, sin sonido propio
+    }
+  }
+
+  @override
+  Future<bool> didNotificationLaunchApp() async {
+    try {
+      return (await _plugin.getNotificationAppLaunchDetails())?.didNotificationLaunchApp ?? false;
+    } catch (error) {
+      debugPrint('No se pudo saber si un aviso abrió la app: $error');
+      return false;
     }
   }
 

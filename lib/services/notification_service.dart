@@ -38,12 +38,16 @@ class NotificationService extends ChangeNotifier {
   List<RosarioReminder> _reminders = const [];
   NotificationPermissions _permissions = NotificationPermissions.none;
   bool _isAvailable = false;
+  bool _launchedByNotification = false;
   String? _initError;
   Future<void> _queue = Future.value();
 
   List<RosarioReminder> get reminders => List.unmodifiable(_reminders);
   NotificationPermissions get permissions => _permissions;
   bool get isAvailable => _isAvailable;
+
+  /// Si esta vez la app se abrió al tocar un aviso: entonces no se muestra la guía de la primera vez.
+  bool get launchedByNotification => _launchedByNotification;
   String? get initError => _initError;
 
   /// Prepara el plugin, carga lo guardado y reprograma. Nunca lanza: si algo falla, queda "no disponible".
@@ -51,6 +55,7 @@ class NotificationService extends ChangeNotifier {
     try {
       await _gateway.initialize();
       _isAvailable = true;
+      _launchedByNotification = await _gateway.didNotificationLaunchApp();
     } catch (e) {
       _initError = 'Las notificaciones no están disponibles en este dispositivo.';
       debugPrint('$_initError Detalle: $e');

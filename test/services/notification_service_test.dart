@@ -275,4 +275,15 @@ void main() {
     expect(servicio.reminders.single.isActive, isFalse);
     expect(gateway.scheduled, isEmpty);
   });
+
+  test('sabe si un aviso abrió la app; si el plugin no está disponible, no', () async {
+    await iniciar();
+    expect(servicio.launchedByNotification, isFalse);
+    gateway.launchedApp = true;
+    await iniciar();
+    expect(servicio.launchedByNotification, isTrue);
+    gateway.failInitialize = true;
+    await iniciar();
+    expect(servicio.launchedByNotification, isFalse);
+  });
 }
