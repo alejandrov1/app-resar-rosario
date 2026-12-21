@@ -65,3 +65,18 @@ El usuario pidió probarla en un emulador en lugar del teléfono. Emulador `rosa
 **Veredicto:** el usuario aprobó seguir sin escucharla ("apruébalo y lo escuchamos al final en el teléfono"). El sonido de Rápida y Lenta, las pausas y la fluidez se escuchan en su teléfono durante la verificación final (Task 14 del plan del cierre), con el APK definitivo.
 
 Las capturas están en `.superpowers/evidencias/voz-6b/` y `.superpowers/evidencias/voz-6b-ronda2/` (fuera de git).
+
+## Ronda M3 en el teléfono (Task 14, prueba 15)
+
+Infinix X6871 (Android 16), APK de versión arm64. El resultado completo está en `docs/verificacion-constructor.md`, prueba 15.
+
+- **Comprobado:**
+  - La voz natural lee el rosario completo sin que salga "Preparando la voz…" ni una vez.
+  - Rápida y Lenta cambian al instante.
+  - La voz del teléfono avanza.
+- **Falta escuchar:** el "Amén" completo, las Letanías y las pausas entre oraciones.
+
+## Voces con IA (21 de diciembre de 2026)
+
+El apartado se llama ahora "Voces con IA" (commit `2934ad9`). Lo único que cambió son los textos: el motor y el modelo
+son los mismos. En el emulador se ve bien al 100 % y al 200 % (detalle en `docs/verificacion-constructor.md`).
