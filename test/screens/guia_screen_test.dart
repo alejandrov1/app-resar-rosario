@@ -173,6 +173,53 @@ void main() {
     expect(find.text('Reza paso a paso'), findsOneWidget);
     expect(find.text('Bienvenido a Santo Rosario'), findsNothing);
   });
+  group('un doble toque no se salta pasos', () {
+    testWidgets('sin animaciones, dos toques seguidos en Siguiente avanzan un solo paso', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final semantica = tester.ensureSemantics();
+      try {
+        await abrirGuia(tester);
+        await tester.tap(find.text('Siguiente'));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tap(find.text('Siguiente'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.bySemanticsLabel('Paso 2\u00A0de\u00A07'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+      } finally {
+        semantica.dispose();
+      }
+    });
+
+    testWidgets('en el paso 6, un doble toque no cierra la guía antes del último', (tester) async {
+      final preferencias = await abrirGuia(tester);
+      for (var i = 0; i < 5; i++) {
+        await tocar(tester, find.text('Siguiente'));
+      }
+      await tester.tap(find.text('Siguiente'));
+      await tester.pump(); // el primer cuadro solo marca el inicio de la animación
+      await tester.pump(const Duration(milliseconds: 100));
+      // A los 100 ms el botón ya dice «Empezar»: el segundo toque cae en el mismo botón.
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(GuiaScreen), findsOneWidget);
+      expect(find.text('A tu medida'), findsOneWidget);
+      expect(preferencias.guiaVista, isFalse);
+    });
+
+    testWidgets('pasada la pausa, el toque siguiente sí avanza', (tester) async {
+      await abrirGuia(tester);
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reza en voz alta'), findsOneWidget);
+    });
+  });
+
   group('el control de letra del último paso', () {
     Future<void> hastaElUltimo(WidgetTester tester) async {
       for (var i = 0; i < 6; i++) {

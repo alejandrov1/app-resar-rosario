@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -68,19 +70,36 @@ class GuiaScreen extends StatefulWidget {
 }
 
 class _GuiaScreenState extends State<GuiaScreen> {
+  /// Tras cada cambio de paso, los botones Atrás, Siguiente y Empezar no responden este tiempo: el paso cambia a
+  /// mitad de la animación (o al instante, sin animaciones) y el segundo toque de un doble toque caería en el paso
+  /// nuevo, saltándose uno o cerrando la guía antes del último.
+  static const Duration _pausaTrasCambio = Duration(milliseconds: 400);
+
   final PageController _paginas = PageController();
+  Timer? _pausa;
+  bool _enPausa = false;
   int _paso = 0;
 
   bool get _esUltimo => _paso == _pasos.length - 1;
 
   @override
   void dispose() {
+    _pausa?.cancel();
     _paginas.dispose();
     super.dispose();
   }
 
+  /// Empieza la pausa en la que los botones de paso ignoran los toques.
+  void _pausar() {
+    _enPausa = true;
+    _pausa?.cancel();
+    _pausa = Timer(_pausaTrasCambio, () => _enPausa = false);
+  }
+
   /// Sin animaciones (lo pide el teléfono), el paso cambia de golpe.
   void _irA(int paso) {
+    if (_enPausa) return;
+    _pausar();
     if (MediaQuery.disableAnimationsOf(context)) {
       _paginas.jumpToPage(paso);
     } else {
@@ -127,7 +146,10 @@ class _GuiaScreenState extends State<GuiaScreen> {
                     child: PageView.builder(
                       controller: _paginas,
                       itemCount: _pasos.length,
-                      onPageChanged: (paso) => setState(() => _paso = paso),
+                      onPageChanged: (paso) {
+                        _pausar();
+                        setState(() => _paso = paso);
+                      },
                       itemBuilder: (_, i) => _Pagina(_pasos[i], margen: margen),
                     ),
                   ),
@@ -158,7 +180,11 @@ class _GuiaScreenState extends State<GuiaScreen> {
                             const SizedBox(width: AppTokens.espacioM),
                             Flexible(
                               child: FilledButton(
-                                onPressed: _esUltimo ? () => Navigator.pop(context) : () => _irA(_paso + 1),
+                                onPressed: _esUltimo
+                                    ? () {
+                                        if (!_enPausa) Navigator.pop(context);
+                                      }
+                                    : () => _irA(_paso + 1),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: colores.boton,
                                   foregroundColor: colores.sobreBoton,
