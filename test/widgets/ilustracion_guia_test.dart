@@ -47,6 +47,12 @@ void main() {
         final nodo = tester.getSemantics(find.bySemanticsLabel('Marco'));
         expect(nodo.label, 'Marco', reason: tipo.name);
         expect(nodo.childrenCount, 0, reason: tipo.name);
+        // Todo el dibujo cuelga de un ExcludeSemantics: si se quitara, esta línea falla aunque hoy el dibujo no
+        // tenga etiquetas que leer.
+        // (Los íconos traen el suyo por dentro; el que importa es el más externo, el primero.)
+        final excluido =
+            find.descendant(of: find.byType(IlustracionGuia), matching: find.byType(ExcludeSemantics)).first;
+        expect(find.descendant(of: excluido, matching: find.byType(FittedBox)), findsOneWidget, reason: tipo.name);
       }
     } finally {
       semantica.dispose();

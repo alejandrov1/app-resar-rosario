@@ -106,6 +106,11 @@ void main() {
     try {
       await abrirGuia(tester);
       expect(find.bySemanticsLabel('Paso 1\u00A0de\u00A07'), findsOneWidget);
+      // Es una región viva: el lector anuncia el paso nuevo al cambiar sin que la persona lo busque.
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Paso 1\u00A0de\u00A07')),
+        isSemantics(label: 'Paso 1\u00A0de\u00A07', isLiveRegion: true),
+      );
       expect(
         tester.getSemantics(find.text('Bienvenido a Santo Rosario')),
         isSemantics(label: 'Bienvenido a Santo Rosario', isHeader: true),
