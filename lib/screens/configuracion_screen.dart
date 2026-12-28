@@ -8,6 +8,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/boton_destructivo.dart';
 import '../widgets/control_tamano_texto.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/selector_opciones.dart';
 import '../widgets/tarjeta_acerca_de.dart';
 import '../widgets/tarjeta_voz.dart';
 import '../widgets/titulo_seccion.dart';
@@ -61,18 +62,15 @@ class ConfiguracionScreen extends StatelessWidget {
                     AppTokens.dentroDeTarjeta,
                     AppTokens.dentroDeTarjeta,
                   ),
-                  child: SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: EtiquetaBoton('Sistema'),
-                        icon: Icon(Icons.brightness_auto),
-                      ),
-                      ButtonSegment(value: ThemeMode.light, label: EtiquetaBoton('Claro'), icon: Icon(Icons.light_mode)),
-                      ButtonSegment(value: ThemeMode.dark, label: EtiquetaBoton('Oscuro'), icon: Icon(Icons.dark_mode)),
-                    ],
-                    selected: {prefs.themeMode},
-                    onSelectionChanged: (seleccion) => prefs.updateThemeMode(seleccion.first),
+                  child: SelectorOpciones<ThemeMode>(
+                    opciones: const {ThemeMode.system: 'Sistema', ThemeMode.light: 'Claro', ThemeMode.dark: 'Oscuro'},
+                    iconos: const {
+                      ThemeMode.system: Icons.brightness_auto,
+                      ThemeMode.light: Icons.light_mode,
+                      ThemeMode.dark: Icons.dark_mode,
+                    },
+                    seleccion: prefs.themeMode,
+                    onCambio: prefs.updateThemeMode,
                   ),
                 ),
               ],

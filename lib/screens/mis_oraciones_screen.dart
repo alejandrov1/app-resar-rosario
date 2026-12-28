@@ -17,12 +17,15 @@ import '../theme/seccion_colores.dart';
 import '../widgets/boton_destructivo.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
+import '../widgets/selector_opciones.dart';
 import '../widgets/titulo_seccion.dart';
 import '../widgets/titulo_tarjeta.dart';
 import 'leer_oracion_screen.dart';
 import 'oracion_form_screen.dart';
 
 enum _Filtro { todas, app, mias }
+
+const _filtros = {_Filtro.todas: 'Todas', _Filtro.app: 'De la app', _Filtro.mias: 'Mías'};
 
 /// Las dos formas de crear una oración desde la hoja.
 enum _Origen { escribir, foto }
@@ -165,15 +168,11 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
         ),
       ),
       const SizedBox(height: AppTokens.espacioM),
-      SegmentedButton<_Filtro>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: _Filtro.todas, label: EtiquetaBoton('Todas')),
-          ButtonSegment(value: _Filtro.app, label: EtiquetaBoton('De la app')),
-          ButtonSegment(value: _Filtro.mias, label: EtiquetaBoton('Mías')),
-        ],
-        selected: {_filtro},
-        onSelectionChanged: (seleccion) => setState(() => _filtro = seleccion.first),
+      SelectorOpciones<_Filtro>(
+        conPalomita: false,
+        opciones: _filtros,
+        seleccion: _filtro,
+        onCambio: (filtro) => setState(() => _filtro = filtro),
       ),
     ];
     final lista = <Widget>[
@@ -212,7 +211,14 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
           // Fija solo si no tapa más de la mitad del alto: con letra muy grande se desplaza con la lista.
           // El alto se cuenta sin el teclado, para que abrirlo no cambie la decisión y el campo no pierda el foco.
           final altoSinTeclado = restricciones.maxHeight + MediaQuery.viewInsetsOf(context).bottom;
-          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 <= altoSinTeclado / 2;
+          final enFila = SelectorOpciones.cabeEnFila(
+            context,
+            _filtros.values,
+            restricciones.maxWidth - lateral * 2,
+            conIcono: false,
+          );
+          final extraColumna = enFila ? 0 : AppTheme.altoBoton(context) * (_filtros.length - 1);
+          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 + extraColumna <= altoSinTeclado / 2;
           if (!fija) {
             return ListView(
               padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioM, lateral, inferior),

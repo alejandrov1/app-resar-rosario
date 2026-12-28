@@ -74,6 +74,10 @@ Future<void> _tocarOracion(WidgetTester tester, String busqueda, String titulo) 
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField).first, busqueda);
   await tester.pumpAndSettle();
+  // Con letra grande en horizontal, el buscador y el filtro llenan la pantalla y el resultado queda más abajo.
+  if (find.text(titulo).evaluate().isEmpty) {
+    await tester.dragUntilVisible(find.text(titulo), find.byType(ListView).first, const Offset(0, -80));
+  }
   await tocar(tester, find.text(titulo));
 }
 

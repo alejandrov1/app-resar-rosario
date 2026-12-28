@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/selector_opciones.dart';
 import '../widgets/titulo_seccion.dart';
 
 const _diasSemana = [
@@ -304,17 +305,11 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                       ],
                       const SizedBox(height: AppTokens.entreTarjetas),
                       const TituloSeccion('Tipo'),
-                      SegmentedButton<ReminderType>(
-                        segments: [
-                          for (final tipo in ReminderType.values)
-                            ButtonSegment(
-                              value: tipo,
-                              icon: Icon(tipo.icon),
-                              label: EtiquetaBoton(tipo.displayName),
-                            ),
-                        ],
-                        selected: {_tipo},
-                        onSelectionChanged: (seleccion) => setState(() => _tipo = seleccion.first),
+                      SelectorOpciones<ReminderType>(
+                        opciones: {for (final tipo in ReminderType.values) tipo: tipo.displayName},
+                        iconos: {for (final tipo in ReminderType.values) tipo: tipo.icon},
+                        seleccion: _tipo,
+                        onCambio: (tipo) => setState(() => _tipo = tipo),
                       ),
                       const SizedBox(height: AppTokens.espacioS),
                       Text(_tipo.description, style: AppTheme.resumen(context)),

@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'boton_destructivo.dart';
 import 'etiqueta_boton.dart';
+import 'selector_opciones.dart';
 
 /// Clave de "La del teléfono" en el grupo de opciones.
 const String _delTelefono = '';
@@ -444,13 +445,10 @@ class _Velocidad extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text('Velocidad', style: AppTheme.tituloTarjeta(context))),
           const SizedBox(height: AppTokens.espacioS),
-          SegmentedButton<VelocidadVoz>(
-            segments: [
-              for (final velocidad in VelocidadVoz.values)
-                ButtonSegment(value: velocidad, label: EtiquetaBoton(velocidad.nombre)),
-            ],
-            selected: {prefs.velocidadVoz},
-            onSelectionChanged: (seleccion) => prefs.cambiarVelocidadVoz(seleccion.first),
+          SelectorOpciones<VelocidadVoz>(
+            opciones: {for (final velocidad in VelocidadVoz.values) velocidad: velocidad.nombre},
+            seleccion: prefs.velocidadVoz,
+            onCambio: prefs.cambiarVelocidadVoz,
           ),
         ],
       ),
