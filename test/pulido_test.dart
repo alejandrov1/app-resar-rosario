@@ -137,7 +137,7 @@ void main() {
         await tester.pumpAndSettle();
         final tema = Theme.of(tester.element(find.text('Menú principal'))).extension<SeccionesTema>()!;
         final estilo = SystemChrome.latestStyle!;
-        expect(contraste(iconos(estilo.statusBarIconBrightness!), tema.iniciales.boton), greaterThanOrEqualTo(3));
+        expect(contraste(iconos(estilo.statusBarIconBrightness!), tema.cabecera), greaterThanOrEqualTo(3));
       });
     }
   });

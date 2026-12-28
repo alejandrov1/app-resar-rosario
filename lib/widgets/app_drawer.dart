@@ -19,7 +19,7 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = context.secciones.iniciales;
+    final secciones = context.secciones;
     final textos = Theme.of(context).textTheme;
 
     // Todo el menú se desplaza junto: con letra grande o en horizontal la cabecera, las opciones y la versión
@@ -30,9 +30,9 @@ class AppDrawer extends StatelessWidget {
           children: [
             // Los iconos de la barra de estado se leen sobre la cabecera, no sobre la barra de la pantalla de abajo.
             AnnotatedRegion<SystemUiOverlayStyle>(
-              value: estiloBarras(iconosSobre(colores.boton)),
+              value: estiloBarras(iconosSobre(secciones.cabecera)),
               child: ColoredBox(
-                color: colores.boton,
+                color: secciones.cabecera,
                 child: SizedBox(
                   width: double.infinity,
                   child: SafeArea(
@@ -41,7 +41,7 @@ class AppDrawer extends StatelessWidget {
                       padding: const EdgeInsets.all(AppTokens.espacioL),
                       child: Row(
                         children: [
-                          Icon(Icons.favorite, size: 32, color: colores.sobreBoton),
+                          Icon(Icons.favorite, size: 32, color: secciones.sobreCabecera),
                           const SizedBox(width: AppTokens.espacioM),
                           Expanded(
                             child: Column(
@@ -51,11 +51,11 @@ class AppDrawer extends StatelessWidget {
                                   'Santo Rosario',
                                   style: textos.titleLarge?.copyWith(
                                     fontFamily: AppTheme.letraOraciones,
-                                    color: colores.sobreBoton,
+                                    color: secciones.sobreCabecera,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text('Menú principal', style: textos.bodyMedium?.copyWith(color: colores.sobreBoton)),
+                                Text('Menú principal', style: textos.bodyMedium?.copyWith(color: secciones.sobreCabecera)),
                               ],
                             ),
                           ),

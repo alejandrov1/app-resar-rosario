@@ -51,6 +51,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     required this.finales,
     required this.fondoInicio,
     required this.tituloInicio,
+    required this.cabecera,
+    required this.sobreCabecera,
     required this.cuenta,
     required this.bordeCuenta,
   });
@@ -65,6 +67,10 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   /// Título y textos sobre [fondoInicio].
   final Color tituloInicio;
 
+  /// Cabecera del menú y lo que va encima. En oscuro no es el color del botón: sería una franja clara que deslumbra.
+  final Color cabecera;
+  final Color sobreCabecera;
+
   /// Relleno y borde de las cuentas del rosario ya rezadas.
   final Color cuenta;
   final Color bordeCuenta;
@@ -73,7 +79,7 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   static const claro = SeccionesTema(
     iniciales: SeccionColores(
       fondo: [Color(0xFF1E40AF), Color(0xFF2563EB)],
-      boton: Color(0xFF2563EB),
+      boton: Color(0xFF1D4ED8),
       sobreBoton: Color(0xFFFFFFFF),
       suave: Color(0xFFE3F2FD),
       acento: Color(0xFF1E40AF),
@@ -95,6 +101,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     ),
     fondoInicio: [Color(0xFFE0F2FE), Color(0xFFBAE6FD), Color(0xFF7DD3FC)],
     tituloInicio: Color(0xFF1E3A8A),
+    cabecera: Color(0xFF1D4ED8),
+    sobreCabecera: Color(0xFFFFFFFF),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFB45309),
   );
@@ -102,27 +110,30 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   static const oscuro = SeccionesTema(
     iniciales: SeccionColores(
       fondo: [Color(0xFF0B1220), Color(0xFF172554)],
-      boton: Color(0xFF1E3A8A),
-      sobreBoton: Color(0xFFFFFFFF),
+      // Tono claro con letra oscura, como en Material 3: así el botón se distingue de la tarjeta.
+      boton: Color(0xFFB6C4FF),
+      sobreBoton: Color(0xFF132A6B),
       suave: Color(0xFF1E2B4D),
       acento: Color(0xFFBFDBFE),
     ),
     misterio: SeccionColores(
       fondo: [Color(0xFF140821), Color(0xFF3B0764)],
-      boton: Color(0xFF581C87),
-      sobreBoton: Color(0xFFFFFFFF),
+      boton: Color(0xFFDDB8FF),
+      sobreBoton: Color(0xFF4A0C7A),
       suave: Color(0xFF2E1A47),
       acento: Color(0xFFE9D5FF),
     ),
     finales: SeccionColores(
       fondo: [Color(0xFF04140A), Color(0xFF052E16)],
-      boton: Color(0xFF14532D),
-      sobreBoton: Color(0xFFFFFFFF),
+      boton: Color(0xFF9BD5A8),
+      sobreBoton: Color(0xFF06391A),
       suave: Color(0xFF15301F),
       acento: Color(0xFFBBF7D0),
     ),
     fondoInicio: [Color(0xFF0B1220), Color(0xFF0F1E3D), Color(0xFF172554)],
     tituloInicio: Color(0xFFBFDBFE),
+    cabecera: Color(0xFF1E2B4D),
+    sobreCabecera: Color(0xFFBFDBFE),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFFDE68A),
   );
@@ -155,6 +166,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     ),
     fondoInicio: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
     tituloInicio: Color(0xFF172554),
+    cabecera: Color(0xFF172554),
+    sobreCabecera: Color(0xFFFFFFFF),
     cuenta: Color(0xFF000000),
     bordeCuenta: Color(0xFF000000),
   );
@@ -187,6 +200,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     ),
     fondoInicio: [Color(0xFF000000), Color(0xFF000000), Color(0xFF000000)],
     tituloInicio: Color(0xFFFFFFFF),
+    cabecera: Color(0xFFBFDBFE),
+    sobreCabecera: Color(0xFF000000),
     cuenta: Color(0xFFFFFFFF),
     bordeCuenta: Color(0xFFFFFFFF),
   );
@@ -213,6 +228,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     SeccionColores? finales,
     List<Color>? fondoInicio,
     Color? tituloInicio,
+    Color? cabecera,
+    Color? sobreCabecera,
     Color? cuenta,
     Color? bordeCuenta,
   }) {
@@ -222,6 +239,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
       finales: finales ?? this.finales,
       fondoInicio: fondoInicio ?? this.fondoInicio,
       tituloInicio: tituloInicio ?? this.tituloInicio,
+      cabecera: cabecera ?? this.cabecera,
+      sobreCabecera: sobreCabecera ?? this.sobreCabecera,
       cuenta: cuenta ?? this.cuenta,
       bordeCuenta: bordeCuenta ?? this.bordeCuenta,
     );
@@ -238,6 +257,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
         for (var i = 0; i < fondoInicio.length; i++) Color.lerp(fondoInicio[i], other.fondoInicio[i], t)!,
       ],
       tituloInicio: Color.lerp(tituloInicio, other.tituloInicio, t)!,
+      cabecera: Color.lerp(cabecera, other.cabecera, t)!,
+      sobreCabecera: Color.lerp(sobreCabecera, other.sobreCabecera, t)!,
       cuenta: Color.lerp(cuenta, other.cuenta, t)!,
       bordeCuenta: Color.lerp(bordeCuenta, other.bordeCuenta, t)!,
     );

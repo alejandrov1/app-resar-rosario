@@ -7,6 +7,9 @@ import 'seccion_colores.dart';
 abstract final class AppTheme {
   static const Color semilla = Color(0xFF1E3A8A);
 
+  /// El azul del tema claro: el de la semilla sale grisáceo y no combina con el de Inicio y el rezo.
+  static const Color azul = Color(0xFF1D4ED8);
+
   /// Letra de las oraciones y del nombre "Santo Rosario".
   static const String letraOraciones = 'Lora';
 
@@ -42,11 +45,13 @@ abstract final class AppTheme {
       );
 
   static ThemeData _crear(Brightness brillo, {required bool altoContraste, required bool botonesGrandes}) {
-    final esquema = ColorScheme.fromSeed(
+    final deSemilla = ColorScheme.fromSeed(
       seedColor: semilla,
       brightness: brillo,
       contrastLevel: altoContraste ? 1.0 : 0.0,
     );
+    final esquema =
+        brillo == Brightness.light && !altoContraste ? deSemilla.copyWith(primary: azul, surfaceTint: azul) : deSemilla;
     final alto = botonesGrandes ? AppTokens.botonGrande : AppTokens.botonNormal;
     final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioM));
     const textoBoton = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
