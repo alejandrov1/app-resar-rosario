@@ -11,8 +11,9 @@ Future<bool> confirmarDescarte(BuildContext context) async {
       scrollable: true,
       title: const Text('¿Descartar los cambios?'),
       actions: [
-        FilledButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Seguir editando')),
+        // La opción segura va al final, igual que «Seguir rezando».
         BotonDestructivo(texto: 'Descartar', onPressed: () => Navigator.pop(dialogo, true)),
+        FilledButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Seguir editando')),
       ],
     ),
   );

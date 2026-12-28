@@ -17,6 +17,9 @@ abstract final class AppTokens {
   static const double botonNormal = 48;
   static const double botonGrande = 64;
 
+  /// Alto de la barra superior con "Botones grandes".
+  static const double barraGrande = 72;
+
   /// Margen horizontal del formulario: con 12 dp a cada lado, 360 dp de pantalla alcanzan para 7 botones de 48 dp.
   static const double margenFormulario = espacioS + espacioXS;
 

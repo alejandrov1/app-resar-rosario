@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 296 es lo que queda dentro de una tarjeta en un teléfono de 360 dp.
-Future<void> _mostrar(WidgetTester tester, {double ancho = 296, double escala = 1, ValueChanged<int>? onCambio}) {
+Future<void> _mostrar(WidgetTester tester, {double ancho = 296, double escala = 1, bool grandes = false, ValueChanged<int>? onCambio}) {
   return tester.pumpWidget(MaterialApp(
-    theme: AppTheme.claro(),
+    theme: AppTheme.claro(botonesGrandes: grandes),
     home: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(escala)),
       child: Scaffold(
@@ -42,7 +42,8 @@ Future<void> _cargarRoboto() async {
   await cargador.load();
 }
 
-Axis _direccion(WidgetTester tester) => tester.widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>)).direction;
+Axis _direccion(WidgetTester tester) =>
+    tester.widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>)).direction;
 
 void main() {
   setUpAll(_cargarRoboto);
@@ -65,10 +66,40 @@ void main() {
     expect(_direccion(tester), Axis.vertical);
   });
 
+  for (final (grandes, alto) in [(false, 48.0), (true, 64.0)]) {
+    testWidgets('mide $alto, ${grandes ? 'con' : 'sin'} "Botones grandes", en fila y en columna', (tester) async {
+      Size opcion() => tester.getSize(
+            find.descendant(
+              of: find.ancestor(of: find.text('Claro'), matching: find.bySubtype<ButtonStyleButton>()),
+              matching: find.byType(InkWell),
+            ),
+          );
+      await _mostrar(tester, grandes: grandes);
+      expect(_direccion(tester), Axis.horizontal);
+      expect(opcion().height, closeTo(alto, .5));
+      await _mostrar(tester, grandes: grandes, ancho: 200);
+      expect(_direccion(tester), Axis.vertical);
+      expect(opcion().height, closeTo(alto, .5));
+    });
+  }
+
+  testWidgets('la elegida lleva palomita, también sin íconos', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.oscuro(),
+      home: Scaffold(
+        body: SelectorOpciones<int>(opciones: const {0: 'Todas', 1: 'Mías'}, seleccion: 1, onCambio: (_) {}),
+      ),
+    ));
+    final segmento = find.ancestor(of: find.text('Mías'), matching: find.bySubtype<ButtonStyleButton>());
+    expect(find.descendant(of: segmento, matching: find.byIcon(Icons.check)), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+  });
+
   testWidgets('en columna cada opción mide al menos 48 y responde', (tester) async {
     int? elegida;
     await _mostrar(tester, escala: 2, onCambio: (valor) => elegida = valor);
-    expect(tester.getCenter(find.text('Claro')).dy - tester.getCenter(find.text('Sistema')).dy, greaterThanOrEqualTo(48));
+    final separacion = tester.getCenter(find.text('Claro')).dy - tester.getCenter(find.text('Sistema')).dy;
+    expect(separacion, greaterThanOrEqualTo(48));
     await tester.tap(find.text('Claro'));
     expect(elegida, 1);
   });

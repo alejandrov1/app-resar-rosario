@@ -41,12 +41,11 @@ void main() {
   });
 
   test('ningún aviso destaca la acción que borra', () {
-    final relleno = RegExp(r"FilledButton\([^;]*?EtiquetaBoton\('(Eliminar|Borrar|Restablecer|Descartar)'\)");
+    final relleno = RegExp(r"FilledButton(\.\w+)?\(((?!Button\b)[^;])*?EtiquetaBoton\('(Eliminar|Borrar|Restablecer|Descartar)'\)");
+    expect(relleno.hasMatch("FilledButton.tonal(\n  onPressed: x,\n  child: const EtiquetaBoton('Borrar'))"), isTrue);
     for (final archivo in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!archivo.path.endsWith('.dart')) continue;
-      for (final linea in archivo.readAsLinesSync()) {
-        expect(relleno.hasMatch(linea), isFalse, reason: '${archivo.path}: $linea');
-      }
+      expect(relleno.hasMatch(archivo.readAsStringSync()), isFalse, reason: archivo.path);
     }
   });
 }

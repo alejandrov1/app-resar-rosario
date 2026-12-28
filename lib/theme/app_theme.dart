@@ -90,10 +90,8 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(minimumSize: Size(64, alto), shape: forma, textStyle: textoBoton),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: Size.square(alto))),
-      // Los selectores conservan su letra: sus opciones ya van justas en 360 dp.
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(minimumSize: Size(AppTokens.botonNormal, alto)),
-      ),
+      // Con "Botones grandes", la barra superior crece para que sus botones no se recorten a 56.
+      appBarTheme: botonesGrandes ? const AppBarTheme(toolbarHeight: AppTokens.barraGrande) : null,
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         extendedTextStyle: textoBoton,
         extendedSizeConstraints: BoxConstraints.tightFor(

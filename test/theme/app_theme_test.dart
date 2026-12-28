@@ -47,7 +47,7 @@ void main() {
             expect(letra.fontFamily, tema.textTheme.labelLarge!.fontFamily, reason: nombre);
           }
           expect(altoMinimo(tema.iconButtonTheme.style), alto);
-          expect(altoMinimo(tema.segmentedButtonTheme.style), alto);
+          expect(tema.appBarTheme.toolbarHeight, grandes ? 72 : null);
           final flotante = tema.floatingActionButtonTheme;
           expect(flotante.extendedTextStyle!.fontSize, AppTokens.textoBoton);
           expect(flotante.extendedTextStyle!.fontFamily, tema.textTheme.labelLarge!.fontFamily);

@@ -1,10 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import 'etiqueta_boton.dart';
 
 /// Selector de una opción entre pocas. Van en fila si todas caben a tamaño completo; si no, en columna, para que
-/// ninguna se encoja y todas tengan la misma letra.
+/// ninguna se encoja y todas tengan la misma letra. La elegida lleva una palomita, no solo otro color.
 class SelectorOpciones<T> extends StatelessWidget {
   const SelectorOpciones({
     super.key,
@@ -12,7 +15,6 @@ class SelectorOpciones<T> extends StatelessWidget {
     required this.seleccion,
     required this.onCambio,
     this.iconos,
-    this.conPalomita = true,
   });
 
   /// Cada valor con su texto, en el orden en que se muestran.
@@ -20,11 +22,8 @@ class SelectorOpciones<T> extends StatelessWidget {
   final T seleccion;
   final ValueChanged<T> onCambio;
 
-  /// Ícono de cada opción, si lo lleva.
+  /// Ícono de cada opción, si lo lleva. En la elegida lo reemplaza la palomita.
   final Map<T, IconData>? iconos;
-
-  /// Marca la opción elegida con una palomita, en lugar de su ícono.
-  final bool conPalomita;
 
   static const double _lados = AppTokens.espacioS;
   static const double _icono = 18;
@@ -34,18 +33,17 @@ class SelectorOpciones<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, limites) {
-        final enFila = cabeEnFila(
-          context,
-          opciones.values,
-          limites.maxWidth,
-          conIcono: conPalomita || iconos != null,
-        );
+        final enFila = cabeEnFila(context, opciones.values, limites.maxWidth);
         return SegmentedButton<T>(
           direction: enFila ? Axis.horizontal : Axis.vertical,
           // La marca se dibuja en la etiqueta: con el ícono propio de Flutter el margen es fijo (28) y no cabrían.
           showSelectedIcon: false,
           style: SegmentedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: _lados),
+            // El alto se da con el relleno: Flutter no usa el alto mínimo del tema en las opciones.
+            padding: EdgeInsets.symmetric(
+              horizontal: _lados,
+              vertical: (altoOpcion(context) - _altoRenglon(context)) / 2,
+            ),
             // En columna, el borde ovalado de fábrica recortaría las esquinas de la primera y la última.
             shape: enFila ? null : RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioL)),
           ),
@@ -53,7 +51,7 @@ class SelectorOpciones<T> extends StatelessWidget {
             for (final MapEntry(key: valor, value: texto) in opciones.entries)
               ButtonSegment(
                 value: valor,
-                label: _etiqueta(texto, conPalomita && valor == seleccion ? Icons.check : iconos?[valor]),
+                label: _etiqueta(texto, valor == seleccion ? Icons.check : iconos?[valor]),
               ),
           ],
           selected: {seleccion},
@@ -72,8 +70,17 @@ class SelectorOpciones<T> extends StatelessWidget {
     );
   }
 
+  static double _altoRenglon(BuildContext context) {
+    final estilo = Theme.of(context).textTheme.labelLarge!;
+    return MediaQuery.textScalerOf(context).scale(estilo.fontSize!) * estilo.height!;
+  }
+
+  /// Alto de cada opción: el de los demás botones, o más si la letra grande lo necesita.
+  static double altoOpcion(BuildContext context) =>
+      max(AppTheme.altoBoton(context), _altoRenglon(context) + AppTokens.espacioS * 2);
+
   /// Si todas las opciones caben en una fila de ese ancho sin que ninguna se encoja.
-  static bool cabeEnFila(BuildContext context, Iterable<String> textos, double ancho, {required bool conIcono}) {
+  static bool cabeEnFila(BuildContext context, Iterable<String> textos, double ancho) {
     final estilo = Theme.of(context).textTheme.labelLarge!;
     final pintor = TextPainter(
       textDirection: Directionality.of(context),
@@ -91,7 +98,7 @@ class SelectorOpciones<T> extends StatelessWidget {
       if (pintor.width > mayor) mayor = pintor.width;
     }
     pintor.dispose();
-    final opcion = mayor.ceilToDouble() + (conIcono ? _icono + AppTokens.espacioS : 0) + _lados * 2 + _bordes;
+    final opcion = mayor.ceilToDouble() + _icono + AppTokens.espacioS + _lados * 2 + _bordes;
     return opcion * textos.length <= ancho;
   }
 }

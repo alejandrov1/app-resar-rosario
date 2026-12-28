@@ -6,6 +6,7 @@ import 'package:app_resar_rosario/screens/configuracion_screen.dart';
 import 'package:app_resar_rosario/screens/licencia_voces_screen.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/boton_destructivo.dart';
 import 'package:flutter/material.dart';
 import 'package:app_resar_rosario/widgets/titulo_seccion.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +73,7 @@ void main() {
       find.text('El tamaño del texto, el contraste, los botones, el tema y la voz vuelven a sus valores iniciales.'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Restablecer'));
+    await tester.tap(find.widgetWithText(BotonDestructivo, 'Restablecer'));
     await tester.pumpAndSettle();
 
     expect(preferencias.useLargeButtons, isFalse);
@@ -173,7 +174,7 @@ void main() {
       // La tarjeta trae ahora el bloque de descarga: el botón queda más abajo y hay que desplazar hasta él.
       await tester.scrollUntilVisible(find.text('Restablecer configuración'), 200, scrollable: find.byType(Scrollable).first);
       await tocar(tester, find.text('Restablecer configuración'));
-      await tester.tap(find.text('Restablecer'));
+      await tester.tap(find.widgetWithText(BotonDestructivo, 'Restablecer'));
       await tester.pumpAndSettle();
       expect(d.preferencias.voz, isNull);
       expect(d.preferencias.velocidadVoz, VelocidadVoz.normal);
@@ -508,7 +509,7 @@ void main() {
       await tester.tap(find.text('Borrar voces con IA'));
       await tester.pumpAndSettle();
       expect(find.text('Se liberarán 145 MB. Podrás descargarlas otra vez.'), findsOneWidget);
-      await tester.tap(find.text('Borrar'));
+      await tester.tap(find.widgetWithText(BotonDestructivo, 'Borrar'));
       await tester.pumpAndSettle();
       expect(d.descarga.borrados, 1);
       expect(d.motor.soltadas, greaterThanOrEqualTo(1));
@@ -523,7 +524,7 @@ void main() {
       );
       await verTexto(tester, 'Restablecer configuración');
       await tocar(tester, find.text('Restablecer configuración'));
-      await tester.tap(find.text('Restablecer'));
+      await tester.tap(find.widgetWithText(BotonDestructivo, 'Restablecer'));
       await tester.pumpAndSettle();
       expect(d.preferencias.voz, vozNaturalPorOmision.clave);
       expect(d.preferencias.velocidadVoz, VelocidadVoz.normal);

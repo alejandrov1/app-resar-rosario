@@ -55,7 +55,10 @@ class AppDrawer extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text('Menú principal', style: textos.bodyMedium?.copyWith(color: secciones.sobreCabecera)),
+                                Text(
+                                  'Menú principal',
+                                  style: textos.bodyMedium?.copyWith(color: secciones.sobreCabecera),
+                                ),
                               ],
                             ),
                           ),

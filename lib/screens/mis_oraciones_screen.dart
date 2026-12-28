@@ -169,7 +169,6 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
       ),
       const SizedBox(height: AppTokens.espacioM),
       SelectorOpciones<_Filtro>(
-        conPalomita: false,
         opciones: _filtros,
         seleccion: _filtro,
         onCambio: (filtro) => setState(() => _filtro = filtro),
@@ -211,14 +210,11 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
           // Fija solo si no tapa más de la mitad del alto: con letra muy grande se desplaza con la lista.
           // El alto se cuenta sin el teclado, para que abrirlo no cambie la decisión y el campo no pierda el foco.
           final altoSinTeclado = restricciones.maxHeight + MediaQuery.viewInsetsOf(context).bottom;
-          final enFila = SelectorOpciones.cabeEnFila(
-            context,
-            _filtros.values,
-            restricciones.maxWidth - lateral * 2,
-            conIcono: false,
-          );
-          final extraColumna = enFila ? 0 : AppTheme.altoBoton(context) * (_filtros.length - 1);
-          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 + extraColumna <= altoSinTeclado / 2;
+          final enFila = SelectorOpciones.cabeEnFila(context, _filtros.values, restricciones.maxWidth - lateral * 2);
+          // La cuenta de abajo ya incluye un filtro en fila de 48.
+          final extraFiltro =
+              SelectorOpciones.altoOpcion(context) * (enFila ? 1 : _filtros.length) - AppTokens.botonNormal;
+          final fija = MediaQuery.textScalerOf(context).scale(104) + 40 + extraFiltro <= altoSinTeclado / 2;
           if (!fija) {
             return ListView(
               padding: EdgeInsets.fromLTRB(lateral, AppTokens.espacioM, lateral, inferior),

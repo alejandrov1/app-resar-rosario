@@ -1,6 +1,7 @@
 import 'package:app_resar_rosario/screens/agendar_rosario_screen.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/boton_destructivo.dart';
 import 'package:app_resar_rosario/widgets/etiqueta_boton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -63,6 +64,16 @@ void main() {
     await crearRecordatorioDelLunes(tester);
     expect(find.text('Rezar el Santo Rosario'), findsOneWidget);
     expect(gateway.scheduled.keys, [11]);
+  });
+
+  testWidgets('eliminar pide confirmar, sin destacar el botón que borra', (tester) async {
+    await mostrar(tester);
+    await crearRecordatorioDelLunes(tester);
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(BotonDestructivo, 'Eliminar'));
+    await tester.pumpAndSettle();
+    expect(find.text('No hay recordatorios'), findsOneWidget);
   });
 
   testWidgets('tocar la tarjeta abre la edición', (tester) async {

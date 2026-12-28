@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -174,8 +176,8 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                             ),
                           ),
                         ),
-                        // En horizontal van lado a lado: apilados, con letra grande no dejarían ver el contenido.
-                        if (MediaQuery.orientationOf(context) == Orientation.landscape)
+                        // En una pantalla baja van lado a lado: apilados no dejarían ver el contenido.
+                        if (_pantallaBaja(context))
                           Row(
                             children: [
                               Expanded(child: cambiar),
@@ -195,6 +197,13 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
       ),
     );
   }
+}
+
+/// En horizontal y con menos alto que siete botones, contando la letra grande y "Botones grandes".
+bool _pantallaBaja(BuildContext context) {
+  final conLetra = MediaQuery.textScalerOf(context).scale(AppTokens.textoBoton) * 1.2 + AppTokens.espacioM;
+  return MediaQuery.orientationOf(context) == Orientation.landscape &&
+      MediaQuery.sizeOf(context).height < max(AppTheme.altoBoton(context), conLetra) * 7;
 }
 
 /// La foto del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y [AppTokens.imagenInicioMaxima].
