@@ -38,36 +38,67 @@ Si ya había un "Santo Rosario" instalado con la misma clave de firma, no lo des
 
 ## iPhone, con una computadora Windows
 
-La app no está en la App Store. Se instala con un programa llamado Sideloadly y un Apple ID gratuito.
+La app no está en el App Store. Se instala gratis con **SideStore**, una tienda de apps comunitaria que se pone en el iPhone una sola vez, desde la computadora, con el programa **iloader**. Después, SideStore renueva la app desde el propio iPhone, sin computadora.
 
-Dos cosas que conviene saber desde el principio:
+Lo que conviene saber desde el principio:
 
-- La app **deja de abrir a los 7 días**. Hay que volver a instalarla con los mismos pasos (o usar la renovación automática, si se configura; ver más abajo).
-- Un iPhone puede tener **máximo 3 apps instaladas de esta manera** con un Apple ID gratuito.
+- Con un Apple ID gratuito, Apple firma cada app por **7 días**. SideStore la renueva antes de que venza. Si pasan los 7 días sin renovarla, la app no abre hasta que se renueve, pero sus datos se quedan en el iPhone.
+- Para renovar, el iPhone necesita **Wi-Fi** y la app gratuita **LocalDevVPN** conectada.
+- Con un Apple ID gratuito caben **máximo 3 apps** instaladas así. SideStore ocupa una y Santo Rosario otra.
+- SideStore depende de que Apple no cambie sus sistemas. Si un día falla, ve a "Si algo falla", al final de esta sección.
 
-### En la computadora
+### Lo que necesitas
 
-1. Instala **iTunes** y **iCloud desde el sitio de Apple**, no las versiones de Microsoft Store.
-2. Instala **Sideloadly** desde su sitio oficial, sideloadly.io.
-3. Se recomienda crear un **Apple ID aparte**, solo para esto. Sideloadly es de un tercero y pide la contraseña del Apple ID; dice que solo la envía a Apple, pero es más seguro no usar el Apple ID principal.
-4. Conecta el iPhone a la computadora con el cable. Si el iPhone pregunta, toca **Confiar** y escribe su código.
-5. Abre Sideloadly, arrastra el archivo `.ipa` y escribe el Apple ID de firma. Pulsa **Start** y escribe la contraseña cuando la pida.
+- Una computadora con Windows de 64 bits. No sirve en Windows de 32 bits ni en Windows 10 para ARM.
+- El cable USB del iPhone.
+- Un código de bloqueo puesto en el iPhone.
+- Un **Apple ID**. Se recomienda uno aparte, creado solo para esto: iloader y SideStore son programas de terceros y piden su contraseña. Usa siempre el mismo Apple ID; así la app se renueva y se reinstala sin perder sus datos.
 
-### En el iPhone
+### 1. En la computadora: poner SideStore en el iPhone
 
-1. Abre **Ajustes → General → VPN y gestión de dispositivos**. Toca el perfil con el Apple ID que usaste y elige **Confiar**. Si el iPhone muestra **Permitir y reiniciar** (según Apple, en iOS 18 o posterior), tócalo y, cuando se reinicie, sigue las instrucciones en la pantalla. En algunos iPhone este menú se llama **Admón. de dispositivos y VPN**.
-2. Activa el **Modo de desarrollador** (iOS 16 o posterior): **Ajustes → Privacidad y seguridad → Modo de desarrollador**. El iPhone se reinicia y pide confirmar. Si esa opción no aparece, instala primero la app con Sideloadly: aparece después.
-3. Abre Santo Rosario.
+1. Instala **iTunes**, desde Microsoft Store o desde el sitio de Apple. Si después iloader no reconoce el iPhone, prueba con la app **Dispositivos Apple** de Microsoft Store.
+2. Instala **iloader** desde su página oficial, github.com/nab138/iloader (en la sección *Releases*, el archivo que termina en `.msi`).
+3. Conecta el iPhone a la computadora con el cable. Si el iPhone pregunta, toca **Confiar** y escribe su código.
+4. Abre iloader, inicia sesión con el Apple ID (respeta mayúsculas y minúsculas), elige el iPhone y pulsa **Install SideStore (Stable)**. Espera a que termine.
 
-### Cada 7 días
+### 2. En el iPhone: preparar SideStore
 
-1. Cuando la app deje de abrir, repite los pasos de la computadora con el mismo archivo `.ipa` y **el mismo Apple ID**. Así se conservan los datos de la app.
-2. Con otro Apple ID no se garantiza que se conserven los datos.
+1. Abre **Ajustes → General → VPN y gestión de dispositivos**. En **App de desarrollador**, toca el Apple ID que usaste y elige **Confiar**. Si aparece **Permitir y reiniciar**, tócalo y escribe el código cuando lo pida. En algunos iPhone este menú se llama **Admón. de dispositivos y VPN**.
+2. Activa el **Modo de desarrollador**: **Ajustes → Privacidad y seguridad**, hasta abajo. El iPhone se reinicia y pide confirmar.
+3. Instala **LocalDevVPN** desde el App Store (es gratis). Ábrela, acepta que agregue su configuración de VPN y toca **Connect**.
+4. Abre SideStore. Si pregunta por la red local o por las notificaciones, toca **Permitir**.
+5. Inicia sesión con el mismo Apple ID que usaste en iloader.
+6. Ve a **My Apps** y toca el contador **7 DAYS** junto a SideStore. Si pregunta por un certificado, toca **Yes** o **Refresh Now**. Al terminar, el iPhone vuelve a la pantalla de inicio y muestra una notificación.
 
-Sideloadly también ofrece, al instalar, una opción para renovar la app automáticamente. Según su página de preguntas frecuentes, para que funcione hace falta una computadora con Sideloadly y el iPhone conectado por USB, o en la misma red Wi-Fi si se activó la conexión por Wi-Fi; además, el iPhone debe tener la pantalla encendida para ser detectado, y a veces hay que abrir iTunes. Si no se cumple, se renueva a mano como se explicó arriba.
+### 3. Instalar Santo Rosario
+
+1. Pasa el archivo `.ipa` a la app **Archivos** del iPhone. Por ejemplo, súbelo desde la computadora a Google Drive o a iCloud Drive. En el iPhone, ábrelo desde la app de esa nube y elige **Guardar en Archivos** (con iCloud Drive ya aparece en Archivos).
+2. Revisa que LocalDevVPN esté conectada.
+3. En SideStore, ve a **My Apps**, toca **+** (arriba a la izquierda) y elige el archivo `.ipa`. Si pregunta por el identificador de la app, deja el que propone.
+4. Espera a que termine. Santo Rosario aparece en My Apps, con su contador de días, y en la pantalla de inicio.
+5. Abre Santo Rosario.
+
+### Para que no caduque
+
+1. Deja LocalDevVPN conectada. SideStore intenta renovar las apps por su cuenta, en segundo plano, cuando hay Wi-Fi.
+2. Una vez por semana, abre SideStore, ve a **My Apps** y revisa los contadores. Si alguno marca 2 días o menos, toca **Refresh All**.
+3. No borres SideStore: sin él no se puede renovar la app.
+
+### Si algo falla
+
+- **"No Wi-Fi or VPN Connection" o "AFC Connection Failure":** revisa que haya Wi-Fi y que LocalDevVPN esté conectada. Apaga cualquier bloqueador de anuncios o de DNS. Cierra y abre SideStore, y desconecta y vuelve a conectar LocalDevVPN. Si sigue, renueva el archivo de emparejamiento (el punto siguiente).
+- **Error del archivo de emparejamiento** (suele pasar después de actualizar o restablecer el iPhone): conecta el iPhone a la computadora, abre iloader y pulsa **Delete Stored Pairing**. Toca **Confiar** en el iPhone, pulsa **Manage Pairing File** y luego **Place** junto a SideStore.
+- **Error al iniciar sesión (503, -22441 o -45063):** en los ajustes de SideStore, en la parte de Anisette, apaga **On-Device Anisette**, elige el servidor **SideStore (new)**, apaga **Auto Rotation**, reinicia **adi.pb** y vuelve a iniciar sesión.
+- **SideStore ya no abre** (pasaron los 7 días sin renovar) **o dejó de funcionar después de actualizar iOS:** repite la sección 1 con el mismo Apple ID. Después, si Santo Rosario no abre, renuévalo en My Apps; si no aparece ahí, repite la sección 3 con el mismo Apple ID: se instala encima y conserva sus datos.
 
 ## Fuentes
 
-- [Preguntas frecuentes de Sideloadly](https://sideloadly.io/faq): límite de 7 días, máximo de 3 apps, renovación automática, el perfil de confianza, el Modo de desarrollador y el envío de la contraseña solo a Apple.
+- [SideStore: requisitos](https://docs.sidestore.io/docs/installation/prerequisites): Windows de 64 bits, iTunes o Dispositivos Apple, iloader, y que la VPN debe estar encendida para instalar o renovar.
+- [SideStore: instalación](https://docs.sidestore.io/docs/installation/install): los pasos en iloader y en el iPhone (Confiar, Permitir y reiniciar, Modo de desarrollador, iniciar sesión y el contador de 7 días).
+- [SideStore: problemas comunes](https://docs.sidestore.io/docs/troubleshooting/common-issues) y [archivo de emparejamiento](https://docs.sidestore.io/docs/advanced/pairing-file): las soluciones de "Si algo falla" y el botón **+** para importar un `.ipa`.
+- [SideStore en GitHub](https://github.com/SideStore/SideStore): la renovación en segundo plano y el periodo de 7 días; [sus versiones](https://github.com/SideStore/SideStore/releases): reinstalar con iloader tras el cambio de iOS 26.4.
+- [iloader](https://github.com/nab138/iloader): el programa para poner SideStore en el iPhone y colocar el archivo de emparejamiento.
+- [LocalDevVPN en el App Store](https://apps.apple.com/app/id6755608044) y [guía de Gigazine](https://gigazine.net/gsc_news/en/20260628-sidestore-sideloading-ios/): conectar LocalDevVPN y el botón **Refresh All**.
+- [Apple: comparar membresías](https://developer.apple.com/support/compare-memberships): con un Apple ID gratuito, las apps duran 7 días y caben 3 por dispositivo.
 - [Apple: confiar en una app empresarial](https://support.apple.com/es-lamr/118254): la página de Apple donde se documenta el paso de **Confiar** y, en iOS 18 o posterior, **Permitir y reiniciar**.
 - [Microsoft: Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash): el cmdlet calcula la huella de un archivo y usa SHA256 por omisión.

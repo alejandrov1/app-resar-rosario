@@ -28,7 +28,10 @@ void main() {
     const temas = [
       'arm64',
       'universal',
-      'Sideloadly',
+      'SideStore',
+      'iloader',
+      'LocalDevVPN',
+      'Refresh All',
       'iTunes',
       'Modo de desarrollador',
       '7 días',

@@ -11,7 +11,7 @@ void main() {
     expect(ci, contains('constructor-rosarios'));
   });
 
-  test('iOS empaqueta un IPA para Sideloadly y lo guarda', () {
+  test('iOS empaqueta un IPA sin firma y lo guarda', () {
     expect(ios, contains('xcodebuild -version'));
     expect(ios, contains('cp -R build/ios/iphoneos/Runner.app Payload/'));
     expect(ios, contains('-iphone.ipa'));

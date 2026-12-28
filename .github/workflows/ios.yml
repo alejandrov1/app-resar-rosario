@@ -27,7 +27,7 @@ jobs:
       - name: Versión de Xcode
         run: xcodebuild -version
       - run: flutter build ios --release --no-codesign
-      # El IPA sin firma sirve para instalarlo con Sideloadly, que lo firma con el Apple ID del usuario.
+      # El IPA sin firma se instala con SideStore (o Sideloadly), que lo firma con el Apple ID del usuario.
       - name: Empaquetar el IPA
         run: |
           mkdir -p Payload
