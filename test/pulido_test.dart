@@ -1,9 +1,7 @@
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
-import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/theme/seccion_colores.dart';
 import 'package:app_resar_rosario/widgets/paso_oracion_layout.dart';
-import 'package:app_resar_rosario/widgets/rosary_image_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -253,29 +251,5 @@ void main() {
     final boton = tester.getSize(find.byTooltip('Volver al inicio'));
     expect(boton.width, greaterThanOrEqualTo(48));
     expect(boton.height, greaterThanOrEqualTo(48));
-  });
-
-  group('U1 marco de la foto', () {
-    Future<Color?> colorDelMarco(WidgetTester tester, ThemeData tema) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: tema,
-        home: const Scaffold(
-          body: RosaryImageWidget(width: 100, height: 100, imagePath: 'assets/images/imagen-rosario.png'),
-        ),
-      ));
-      final contenedor = tester.widget<Container>(find.descendant(
-        of: find.byType(RosaryImageWidget),
-        matching: find.byType(Container),
-      ));
-      return (contenedor.decoration! as BoxDecoration).color;
-    }
-
-    testWidgets('en tema oscuro usa el gris lavanda suave', (tester) async {
-      expect(await colorDelMarco(tester, AppTheme.oscuro()), AppTokens.fondoFotoOscuro);
-    });
-
-    testWidgets('en tema claro conserva el blanco', (tester) async {
-      expect(await colorDelMarco(tester, AppTheme.claro()), AppTokens.fondoFoto);
-    });
   });
 }

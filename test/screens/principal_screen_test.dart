@@ -8,7 +8,7 @@ import 'package:app_resar_rosario/screens/principal_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/theme/app_tokens.dart';
-import 'package:app_resar_rosario/widgets/rosary_image_widget.dart';
+import 'package:app_resar_rosario/widgets/dibujo_rosario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -129,7 +129,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    double altoDeLaImagen(WidgetTester tester) => tester.getSize(find.byType(RosaryImageWidget)).height;
+    double altoDeLaImagen(WidgetTester tester) => tester.getSize(find.byType(DibujoRosario)).height;
 
     ScrollPosition desplazamiento(WidgetTester tester) => tester
         .state<ScrollableState>(find.descendant(of: find.byType(SingleChildScrollView).first, matching: find.byType(Scrollable)).first)

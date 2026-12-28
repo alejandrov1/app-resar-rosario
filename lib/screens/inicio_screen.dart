@@ -16,10 +16,10 @@ import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/dibujo_rosario.dart';
 import '../widgets/elegir_rosario_de_inicio.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/misterios_del_dia_modal.dart';
-import '../widgets/rosary_image_widget.dart';
 import 'mis_rosarios_screen.dart';
 
 class InicioScreen extends StatefulWidget {
@@ -130,7 +130,7 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                                     _MisterioDelDia(dia: nombreDelDia(sesion.hoy), tipo: sesion.tipoMisterio, colores: colores),
                                     const SizedBox(height: AppTokens.espacioM),
                                     Text(
-                                      '"El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María"',
+                                      'El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María',
                                       textAlign: TextAlign.center,
                                       style: textos.bodyLarge?.copyWith(fontStyle: FontStyle.italic, color: secciones.tituloInicio),
                                     ),
@@ -206,7 +206,7 @@ bool _pantallaBaja(BuildContext context) {
       MediaQuery.sizeOf(context).height < max(AppTheme.altoBoton(context), conLetra) * 7;
 }
 
-/// La foto del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y [AppTokens.imagenInicioMaxima].
+/// El dibujo del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y [AppTokens.imagenInicioMaxima].
 class _Ilustracion extends StatelessWidget {
   const _Ilustracion();
 
@@ -214,18 +214,8 @@ class _Ilustracion extends StatelessWidget {
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppTokens.imagenInicioMinima, maxHeight: AppTokens.imagenInicioMaxima),
-      // Un Stack sin hijos fuera de Positioned no pide alto propio: así la foto no empuja a lo demás al medir.
-      child: const Stack(
-        children: [
-          Positioned.fill(
-            child: RosaryImageWidget(
-              width: double.infinity,
-              height: double.infinity,
-              imagePath: 'assets/images/imagen-rosario.png',
-            ),
-          ),
-        ],
-      ),
+      // Un Stack sin hijos fuera de Positioned no pide alto propio: así el dibujo no empuja a lo demás al medir.
+      child: const Stack(children: [Positioned.fill(child: DibujoRosario())]),
     );
   }
 }

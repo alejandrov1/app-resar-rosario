@@ -1,7 +1,4 @@
-import 'package:flutter/painting.dart';
-
-/// Medidas compartidas de la interfaz. Los colores viven en `app_theme.dart` y `seccion_colores.dart`,
-/// salvo los de la foto del rosario, que no cambian con la variante del tema.
+/// Medidas compartidas de la interfaz. Los colores viven en `app_theme.dart` y `seccion_colores.dart`.
 abstract final class AppTokens {
   static const double espacioXS = 4;
   static const double espacioS = 8;
@@ -56,14 +53,4 @@ abstract final class AppTokens {
   /// Alto de la ilustración de Inicio: toma lo que sobra en la pantalla, entre estos dos valores.
   static const double imagenInicioMinima = 96;
   static const double imagenInicioMaxima = 320;
-
-  /// Fondo blanco que enmarca la foto del rosario (pertenece a la foto, igual en todas las variantes).
-  static const Color fondoFoto = Color(0xFFFFFFFF);
-
-  /// Marco de la foto en los temas oscuros: gris lavanda muy claro, sin el deslumbramiento del blanco,
-  /// que deja bien visible el trazo morado del dibujo.
-  static const Color fondoFotoOscuro = Color(0xFFE4E1EC);
-
-  /// Sombra bajo la foto del rosario (negro al 20 %).
-  static const Color sombraFoto = Color(0x33000000);
 }
