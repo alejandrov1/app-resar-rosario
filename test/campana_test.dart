@@ -15,7 +15,7 @@ void main() {
     expect(onda.sublist(onda.length - 441).every((x) => x.abs() < .01), isTrue);
   });
 
-  test('el sonido de la alarma no lleva etiquetas ni créditos de otro programa', () {
+  test('el sonido de la alarma no lleva etiquetas ID3 y dura de 8 a 12 segundos', () {
     final mp3 = File('android/app/src/main/res/raw/alarm_sound.mp3').readAsBytesSync();
     // Empieza directo con audio: sin etiqueta ID3 al inicio ni al final.
     expect(mp3[0], 0xFF);

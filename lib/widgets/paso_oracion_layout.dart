@@ -99,7 +99,7 @@ class PasoOracionLayout extends StatelessWidget {
                           final escala = MediaQuery.textScalerOf(context).scale(1);
                           final factor = escala > escalaSinAjusteBarra ? escala / escalaSinAjusteBarra : 1.0;
                           final voz = this.voz;
-                          // Con "Botones grandes" crecen la barra y los botones de abajo y, con la voz, también su fila.
+                          // Con "Botones grandes" crecen la barra, los botones de abajo y la fila de la voz.
                           final extraBotones =
                               (AppTheme.altoBoton(context) - AppTokens.botonNormal) * (voz == null ? 2 : 3);
                           final barraFija = limites.maxHeight >= altoMinimoBarraFija * factor + extraBotones;

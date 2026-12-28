@@ -172,7 +172,7 @@ class PintorRosario extends CustomPainter {
     final orillaDorada = Paint()
       ..color = bordeDorado
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2 * e;
+      ..strokeWidth = max(1, 1.2 * e);
 
     canvas.drawPath(geometria.cadena, linea);
     for (final cuenta in geometria.cuentas) {

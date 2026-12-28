@@ -118,6 +118,8 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
     final hora = await showTimePicker(
       context: context,
       initialTime: _hora,
+      // El texto de Flutter va en mayúsculas y no combina con «Cancelar».
+      confirmText: 'Aceptar',
       // El selector es de Flutter y los números de su reloj de 24 horas se enciman con letra grande: se limita a 1.2.
       builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: child!),
     );

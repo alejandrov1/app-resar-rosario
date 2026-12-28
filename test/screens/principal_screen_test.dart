@@ -152,6 +152,17 @@ void main() {
       });
     }
 
+    const acomodos = [(Size(640, 360), true), (Size(1280, 800), false), (Size(411, 914), false)];
+    for (final (tamano, ladoALado) in acomodos) {
+      testWidgets('en ${tamano.width.round()}×${tamano.height.round()} los dos botones de abajo van '
+          '${ladoALado ? 'lado a lado' : 'uno sobre otro'}', (tester) async {
+        await abrirInicio(tester, tamano, 1.0);
+        final cambiar = tester.getCenter(find.textContaining('Cambiar')).dy;
+        final rosarios = tester.getCenter(find.text('Mis rosarios')).dy;
+        expect((rosarios - cambiar).abs() < 1, ladoALado);
+      });
+    }
+
     testWidgets('la imagen nunca mide menos de 96 ni más de 320', (tester) async {
       for (final tamano in const [Size(360, 640), Size(411, 914), Size(640, 360), Size(800, 1280)]) {
         for (final escala in const [1.0, 2.0]) {

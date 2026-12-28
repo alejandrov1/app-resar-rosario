@@ -7,7 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 296 es lo que queda dentro de una tarjeta en un teléfono de 360 dp.
-Future<void> _mostrar(WidgetTester tester, {double ancho = 296, double escala = 1, bool grandes = false, ValueChanged<int>? onCambio}) {
+Future<void> _mostrar(
+  WidgetTester tester, {
+  double ancho = 296,
+  double escala = 1,
+  bool grandes = false,
+  ValueChanged<int>? onCambio,
+}) {
   return tester.pumpWidget(MaterialApp(
     theme: AppTheme.claro(botonesGrandes: grandes),
     home: MediaQuery(

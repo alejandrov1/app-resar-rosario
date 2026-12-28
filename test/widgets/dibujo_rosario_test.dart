@@ -48,6 +48,8 @@ void main() {
       final secciones = tema.extension<SeccionesTema>()!;
       for (final fondo in secciones.fondoInicio) {
         expect(contraste(secciones.dibujo, fondo), greaterThanOrEqualTo(3));
+        // Las cuentas doradas se distinguen por su orilla.
+        expect(contraste(secciones.bordeCuenta, fondo), greaterThanOrEqualTo(3));
       }
       expect(contraste(secciones.sobreCuenta, secciones.cuenta), greaterThanOrEqualTo(4.5));
     });

@@ -276,7 +276,7 @@ La fuente principal es el Compendio del Catecismo de la Iglesia Católica (© 20
 - **Consultada:** 28 de diciembre de 2026.
 - **Diferencias de palabras:** en la tercera respuesta, "Ten piedad de nosotros" / "ten misericordia de nosotros". Es lo contrario de las letanías: la app dice "misericordia" donde la fuente dice "piedad", y al revés.
 - **Diferencias de forma:** punto y mayúscula en vez de coma antes de cada respuesta.
-- **Texto en la app:** ver `lib/data/oraciones.dart` (tipo `cordero`).
+- **Texto en la app:** ver `lib/data/oraciones.dart` (tipo `cordero`). Después sigue "Ruega por nosotros… promesas".
 
 ### Te pedimos, Señor, nos concedas
 
@@ -294,7 +294,7 @@ La fuente principal es el Compendio del Catecismo de la Iglesia Católica (© 20
 - **URL:** https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_sp.html
 - **Consultada:** 28 de diciembre de 2026.
 - **Ajustes de forma:** Mismas palabras. "A Ti… a Ti" / "A ti… a ti"; "llorando, en este valle" / "llorando en este valle"; "destierro muéstranos" / "destierro, muéstranos"; "¡Oh clementísima" / "¡Oh, clementísima".
-- **Texto en la app:** ver `lib/data/oraciones.dart` (tipo `salve`).
+- **Texto en la app:** ver `lib/data/oraciones.dart` (tipo `salve`). Después sigue "Ruega por nosotros… promesas".
 
 ### Ave María Purísima
 

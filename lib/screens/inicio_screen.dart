@@ -199,14 +199,16 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
   }
 }
 
-/// En horizontal y con menos alto que siete botones, contando la letra grande y "Botones grandes".
+/// En horizontal y con poco alto: menos de 480, que es un teléfono acostado, o de siete botones si la letra o los
+/// botones son grandes.
 bool _pantallaBaja(BuildContext context) {
   final conLetra = MediaQuery.textScalerOf(context).scale(AppTokens.textoBoton) * 1.2 + AppTokens.espacioM;
   return MediaQuery.orientationOf(context) == Orientation.landscape &&
-      MediaQuery.sizeOf(context).height < max(AppTheme.altoBoton(context), conLetra) * 7;
+      MediaQuery.sizeOf(context).height < max(480, max(AppTheme.altoBoton(context), conLetra) * 7);
 }
 
-/// El dibujo del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y [AppTokens.imagenInicioMaxima].
+/// El dibujo del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y
+/// [AppTokens.imagenInicioMaxima].
 class _Ilustracion extends StatelessWidget {
   const _Ilustracion();
 

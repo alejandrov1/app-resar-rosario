@@ -25,9 +25,10 @@ aparece aquí.
 | `assets/fonts/Lora-Variable.ttf`, `assets/fonts/Lora-Italic-Variable.ttf` | The Lora Project Authors | SIL Open Font License 1.1, incluida en `assets/fonts/OFL.txt` |
 | `assets/voces/muestras/*.mp3` (10 muestras de voz) | Audio generado en este proyecto con las voces de Supertonic 3, de Supertone | El modelo usa BigScience Open RAIL-M, incluida en `assets/licencias/openrail-m-supertonic.txt`. |
 | Modelo de voces con IA (se descarga, no viene en la app) | Supertone (Supertonic 3) | BigScience Open RAIL-M, la misma |
+| `ios/Runner/Assets.xcassets/LaunchImage.imageset/` (3 PNG vacíos de 1 × 1) | Plantilla de Flutter | BSD de 3 cláusulas; vienen con Flutter |
 | Íconos de la interfaz (Material Icons) | Google | Apache 2.0; vienen con Flutter |
 
-Las licencias se pueden leer en la app, en Configuración → Acerca de.
+Las licencias de la letra Lora y de las voces se pueden leer en la app, en Configuración → Acerca de.
 
 ## Lo que se quitó
 
