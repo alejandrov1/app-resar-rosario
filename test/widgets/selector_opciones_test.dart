@@ -77,9 +77,11 @@ void main() {
       await _mostrar(tester, grandes: grandes);
       expect(_direccion(tester), Axis.horizontal);
       expect(opcion().height, closeTo(alto, .5));
+      expect(opcion().width * 3, closeTo(296, 2));
       await _mostrar(tester, grandes: grandes, ancho: 200);
       expect(_direccion(tester), Axis.vertical);
       expect(opcion().height, closeTo(alto, .5));
+      expect(opcion().width, closeTo(200, 2));
     });
   }
 

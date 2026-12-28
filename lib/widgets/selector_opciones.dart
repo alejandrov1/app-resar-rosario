@@ -34,7 +34,7 @@ class SelectorOpciones<T> extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, limites) {
         final enFila = cabeEnFila(context, opciones.values, limites.maxWidth);
-        return SegmentedButton<T>(
+        final selector = SegmentedButton<T>(
           direction: enFila ? Axis.horizontal : Axis.vertical,
           // La marca se dibuja en la etiqueta: con el ícono propio de Flutter el margen es fijo (28) y no cabrían.
           showSelectedIcon: false,
@@ -57,6 +57,8 @@ class SelectorOpciones<T> extends StatelessWidget {
           selected: {seleccion},
           onSelectionChanged: (elegidas) => onCambio(elegidas.first),
         );
+        // Llena el ancho disponible, igual en todas las pantallas.
+        return SizedBox(width: limites.hasBoundedWidth ? limites.maxWidth : null, child: selector);
       },
     );
   }
