@@ -6,6 +6,7 @@ import 'package:app_resar_rosario/screens/mis_rosarios_screen.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/widgets/boton_destructivo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,7 +137,7 @@ void main() {
     await tocar(tester, find.byTooltip('Opciones de Mío'));
     await tocar(tester, find.text('Eliminar'));
     expect(find.text('Eliminar rosario'), findsOneWidget);
-    await tocar(tester, find.widgetWithText(FilledButton, 'Eliminar'));
+    await tocar(tester, find.widgetWithText(BotonDestructivo, 'Eliminar'));
     expect(biblioteca.rosariosPropios.map((r) => r.nombre), ['Mío (copia)']);
   });
 
@@ -237,7 +238,7 @@ void main() {
       final p = await mostrar(tester, preferencias: {'pref_rosario_inicio': r.id});
       await tocar(tester, find.byTooltip('Opciones de De mi familia'));
       await tocar(tester, find.text('Eliminar'));
-      await tocar(tester, find.widgetWithText(FilledButton, 'Eliminar'));
+      await tocar(tester, find.widgetWithText(BotonDestructivo, 'Eliminar'));
       expect(enLaTarjeta('Rosario tradicional', find.text(marca)), findsOneWidget);
       expect(find.text(usar), findsNothing);
       expect(p.rosarioDeInicio, r.id);

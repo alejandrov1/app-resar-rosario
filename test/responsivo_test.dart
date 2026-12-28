@@ -181,4 +181,27 @@ void main() {
       expect(tester.getRect(find.widgetWithText(Card, 'Rezar el Santo Rosario')).bottom, lessThanOrEqualTo(640 - 48));
     });
   });
+
+  // "Botones grandes" agranda también los de texto, los flotantes, los de ícono y los segmentados.
+  for (final recorrido in recorridos) {
+    testWidgets('botones grandes · 360×640 · texto 200 % · ${recorrido.nombre}', (tester) async {
+      tester.view.physicalSize = const Size(360, 640) * 3;
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        await appDePrueba(
+          preferencias: {'pref_text_scale': 2.0, 'pref_large_buttons': true},
+          gateway: recorrido.gateway?.call(),
+          biblioteca: recorrido.biblioteca?.call(),
+          servicios: recorrido.servicios?.call(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await recorrido.recorrer(tester, (pantalla) async {
+        expect(tester.takeException(), isNull, reason: pantalla);
+        _etiquetasEnUnaLinea(tester, pantalla);
+      });
+    });
+  }
 }

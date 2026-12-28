@@ -10,6 +10,7 @@ import '../services/biblioteca_service.dart';
 import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/boton_destructivo.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
 import '../widgets/preguntar_anuncio.dart';
@@ -230,7 +231,7 @@ class _TarjetaRosarioState extends State<_TarjetaRosario> {
             content: Text('¿Quieres eliminar "${widget.rosario.nombre}"?'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
+              BotonDestructivo(texto: 'Eliminar', onPressed: () => Navigator.pop(dialogo, true)),
             ],
           ),
         );

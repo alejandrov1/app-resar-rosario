@@ -44,6 +44,11 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
       );
 
+  /// Alto de los botones del tema: 48, o 64 con "Botones grandes".
+  static double altoBoton(BuildContext context) =>
+      Theme.of(context).filledButtonTheme.style?.minimumSize?.resolve(const <WidgetState>{})?.height ??
+      AppTokens.botonNormal;
+
   static ThemeData _crear(Brightness brillo, {required bool altoContraste, required bool botonesGrandes}) {
     final deSemilla = ColorScheme.fromSeed(
       seedColor: semilla,
@@ -54,11 +59,18 @@ abstract final class AppTheme {
         brillo == Brightness.light && !altoContraste ? deSemilla.copyWith(primary: azul, surfaceTint: azul) : deSemilla;
     final alto = botonesGrandes ? AppTokens.botonGrande : AppTokens.botonNormal;
     final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioM));
-    const textoBoton = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
     final base = ThemeData(colorScheme: esquema);
     // Tamaños de la escala M3 con los colores del tema, en el mismo orden que ThemeData.localize.
     // Al revés (base.merge(englishLike)) se pierde el color: esos estilos tienen inherit: false.
     final textos = Typography.englishLike2021.merge(base.textTheme);
+
+    // Un solo estilo para todos los botones de acción. Parte de labelLarge para conservar la letra del sistema.
+    // El interlineado es menor que el suyo (1.43): son etiquetas de una línea y con letra al 300 % crecían de más.
+    final textoBoton = textos.labelLarge!.copyWith(
+      fontSize: AppTokens.textoBoton,
+      fontWeight: FontWeight.w600,
+      height: 1.2,
+    );
 
     return base.copyWith(
       // El texto normal de la interfaz: 17 puntos con interlineado de 1.4.
@@ -72,7 +84,21 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(minimumSize: Size(64, alto), shape: forma, textStyle: textoBoton),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(minimumSize: Size(64, alto), shape: forma),
+        style: ElevatedButton.styleFrom(minimumSize: Size(64, alto), shape: forma, textStyle: textoBoton),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(minimumSize: Size(64, alto), shape: forma, textStyle: textoBoton),
+      ),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: Size.square(alto))),
+      // Los selectores conservan su letra: sus opciones ya van justas en 360 dp.
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(minimumSize: Size(AppTokens.botonNormal, alto)),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        extendedTextStyle: textoBoton,
+        extendedSizeConstraints: BoxConstraints.tightFor(
+          height: botonesGrandes ? AppTokens.botonGrande : AppTokens.botonFlotante,
+        ),
       ),
       // Todas las tarjetas comparten el mismo borde y la misma sombra.
       cardTheme: CardThemeData(

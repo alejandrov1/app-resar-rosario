@@ -30,6 +30,12 @@ abstract final class AppTokens {
   /// Margen a cada lado que deja el contenido de una lista en [anchoMaximo], sin quitarle el desplazamiento al borde.
   static double margenLateral(double anchoPantalla) => anchoPantalla > anchoMaximo ? (anchoPantalla - anchoMaximo) / 2 : 0;
 
+  /// Botón flotante sin "Botones grandes": el alto de Material.
+  static const double botonFlotante = 56;
+
+  /// Letra de todos los botones de acción, en seminegrita.
+  static const double textoBoton = 17;
+
   /// Letra normal de la interfaz y su interlineado.
   static const double textoNormal = 17;
   static const double interlineado = 1.4;

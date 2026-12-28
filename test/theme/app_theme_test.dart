@@ -24,6 +24,39 @@ void main() {
     expect(altoMinimo(tema.outlinedButtonTheme.style), 64);
   });
 
+  group('todos los botones comparten letra y alto', () {
+    for (final (grandes, alto) in [(false, 48.0), (true, 64.0)]) {
+      test(grandes ? 'botones grandes' : 'tamaño normal', () {
+        for (final tema in [
+          AppTheme.claro(botonesGrandes: grandes),
+          AppTheme.oscuro(botonesGrandes: grandes),
+          AppTheme.claro(altoContraste: true, botonesGrandes: grandes),
+          AppTheme.oscuro(altoContraste: true, botonesGrandes: grandes),
+        ]) {
+          final estilos = {
+            'relleno': tema.filledButtonTheme.style,
+            'con borde': tema.outlinedButtonTheme.style,
+            'elevado': tema.elevatedButtonTheme.style,
+            'de texto': tema.textButtonTheme.style,
+          };
+          for (final MapEntry(key: nombre, value: estilo) in estilos.entries) {
+            final letra = estilo!.textStyle!.resolve(<WidgetState>{})!;
+            expect(altoMinimo(estilo), alto, reason: nombre);
+            expect(letra.fontSize, AppTokens.textoBoton, reason: nombre);
+            expect(letra.fontWeight, FontWeight.w600, reason: nombre);
+            expect(letra.fontFamily, tema.textTheme.labelLarge!.fontFamily, reason: nombre);
+          }
+          expect(altoMinimo(tema.iconButtonTheme.style), alto);
+          expect(altoMinimo(tema.segmentedButtonTheme.style), alto);
+          final flotante = tema.floatingActionButtonTheme;
+          expect(flotante.extendedTextStyle!.fontSize, AppTokens.textoBoton);
+          expect(flotante.extendedTextStyle!.fontFamily, tema.textTheme.labelLarge!.fontFamily);
+          expect(flotante.extendedSizeConstraints!.minHeight, grandes ? 64 : 56);
+        }
+      });
+    }
+  });
+
   test('claro y oscuro', () {
     expect(AppTheme.claro().brightness, Brightness.light);
     expect(AppTheme.oscuro().brightness, Brightness.dark);

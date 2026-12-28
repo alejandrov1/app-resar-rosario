@@ -6,6 +6,7 @@ import 'package:app_resar_rosario/screens/leer_oracion_screen.dart';
 import 'package:app_resar_rosario/screens/mis_oraciones_screen.dart';
 import 'package:app_resar_rosario/screens/oracion_form_screen.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/widgets/boton_destructivo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -101,7 +102,7 @@ void main() {
     await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
     expect(find.textContaining('De mi familia'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+    await tester.tap(find.widgetWithText(BotonDestructivo, 'Eliminar'));
     await tester.pumpAndSettle();
     expect(biblioteca.oracionesPropias, isEmpty);
   });

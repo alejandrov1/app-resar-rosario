@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
 import '../models/rosario.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import 'etiqueta_boton.dart';
@@ -62,7 +63,7 @@ class BarraRezo extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               padding: EdgeInsets.zero,
               style: IconButton.styleFrom(
-                minimumSize: const Size.square(AppTokens.botonNormal),
+                minimumSize: Size.square(AppTheme.altoBoton(context)),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
@@ -84,7 +85,7 @@ class BarraRezo extends StatelessWidget {
                 alignment: AlignmentDirectional.centerEnd,
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppTokens.botonNormal),
+                  minimumSize: Size.square(AppTheme.altoBoton(context)),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/reminder_model.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/titulo_seccion.dart';
 
@@ -192,21 +193,6 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
     );
   }
 
-  Future<bool> _confirmarDescarte() async {
-    final descartar = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        scrollable: true,
-        title: const Text('¿Descartar los cambios?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Seguir editando')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Descartar')),
-        ],
-      ),
-    );
-    return descartar ?? false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
@@ -218,7 +204,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final navegador = Navigator.of(context);
-        final descartar = await _confirmarDescarte();
+        final descartar = await confirmarDescarte(context);
         if (!mounted) return;
         if (descartar) {
           _cerrando = true;

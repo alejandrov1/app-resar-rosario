@@ -14,6 +14,7 @@ import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
+import '../widgets/boton_destructivo.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/titulo_seccion.dart';
@@ -378,7 +379,7 @@ class _OracionDetalleScreenState extends State<OracionDetalleScreen> {
                 : 'También se quitará de estos rosarios: ${enUso.join(', ')}.'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
+              BotonDestructivo(texto: 'Eliminar', onPressed: () => Navigator.pop(dialogo, true)),
             ],
           ),
         );

@@ -54,6 +54,22 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
     final secciones = context.secciones;
     final colores = secciones.iniciales;
     final textos = Theme.of(context).textTheme;
+    final estiloSecundario = TextButton.styleFrom(foregroundColor: secciones.tituloInicio);
+    // Qué rosario empieza; toda la línea abre la hoja para elegir otro.
+    final cambiar = TextButton(
+      onPressed: () => mostrarElegirRosarioDeInicio(context),
+      style: estiloSecundario,
+      child: Semantics(
+        label: 'Rosario que empieza: ${rosario.nombre}. Cambiar',
+        excludeSemantics: true,
+        child: EtiquetaBoton('${rosario.nombre} · Cambiar'),
+      ),
+    );
+    final misRosarios = TextButton(
+      onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MisRosariosScreen())),
+      style: estiloSecundario,
+      child: const EtiquetaBoton('Mis rosarios'),
+    );
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -158,24 +174,16 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                             ),
                           ),
                         ),
-                        // Qué rosario empieza; toda la línea abre la hoja para elegir otro.
-                        TextButton(
-                          onPressed: () => mostrarElegirRosarioDeInicio(context),
-                          style: TextButton.styleFrom(foregroundColor: secciones.tituloInicio),
-                          child: Semantics(
-                            label: 'Rosario que empieza: ${rosario.nombre}. Cambiar',
-                            excludeSemantics: true,
-                            child: EtiquetaBoton('${rosario.nombre} · Cambiar'),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(builder: (_) => const MisRosariosScreen()),
-                          ),
-                          style: TextButton.styleFrom(foregroundColor: secciones.tituloInicio),
-                          child: const EtiquetaBoton('Mis rosarios'),
-                        ),
+                        // En horizontal van lado a lado: apilados, con letra grande no dejarían ver el contenido.
+                        if (MediaQuery.orientationOf(context) == Orientation.landscape)
+                          Row(
+                            children: [
+                              Expanded(child: cambiar),
+                              const SizedBox(width: AppTokens.espacioS),
+                              Expanded(child: misRosarios),
+                            ],
+                          )
+                        else ...[cambiar, misRosarios],
                       ],
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
@@ -156,7 +157,7 @@ class _TiraVoz extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = TextButton.styleFrom(
       foregroundColor: colores.acento,
-      minimumSize: const Size(AppTokens.botonNormal, AppTokens.botonNormal),
+      minimumSize: Size.square(AppTheme.altoBoton(context)),
     );
     final fila = Row(
       // Con clave: al aparecer o desaparecer el aviso, estos botones son los mismos y el lector de pantalla no pierde
@@ -239,9 +240,7 @@ class _Botones extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alto =
-        Theme.of(context).filledButtonTheme.style?.minimumSize?.resolve(const <WidgetState>{})?.height ??
-            AppTokens.botonNormal;
+    final alto = AppTheme.altoBoton(context);
     final cuadrado = IconButton.styleFrom(
       minimumSize: Size.square(alto),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radioM)),

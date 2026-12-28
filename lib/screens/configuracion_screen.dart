@@ -5,6 +5,7 @@ import '../logic/voces_naturales.dart';
 import '../services/descarga_voces.dart';
 import '../services/preferences_service.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/boton_destructivo.dart';
 import '../widgets/control_tamano_texto.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/tarjeta_acerca_de.dart';
@@ -109,7 +110,7 @@ class ConfiguracionScreen extends StatelessWidget {
         content: const Text('El tamaño del texto, el contraste, los botones, el tema y la voz vuelven a sus valores iniciales.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Restablecer')),
+          BotonDestructivo(texto: 'Restablecer', onPressed: () => Navigator.pop(dialogo, true)),
         ],
       ),
     );

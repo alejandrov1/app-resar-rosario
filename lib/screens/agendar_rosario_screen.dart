@@ -6,6 +6,7 @@ import '../models/reminder_model.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/boton_destructivo.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/titulo_tarjeta.dart';
 import 'recordatorio_form_screen.dart';
@@ -77,7 +78,7 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
         content: Text('¿Quieres eliminar "${recordatorio.title}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Eliminar')),
+          BotonDestructivo(texto: 'Eliminar', onPressed: () => Navigator.pop(dialogo, true)),
         ],
       ),
     );

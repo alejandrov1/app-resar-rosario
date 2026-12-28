@@ -14,6 +14,7 @@ import '../services/preferences_service.dart';
 import '../services/servicios_dispositivo.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'boton_destructivo.dart';
 import 'etiqueta_boton.dart';
 
 /// Clave de "La del teléfono" en el grupo de opciones.
@@ -177,7 +178,7 @@ class _TarjetaVozState extends State<TarjetaVoz> {
           content: Text('Se liberarán $total MB. Podrás descargarlas otra vez.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Borrar')),
+            BotonDestructivo(texto: 'Borrar', onPressed: () => Navigator.pop(dialogo, true)),
           ],
         ),
       );
