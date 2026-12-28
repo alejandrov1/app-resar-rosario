@@ -290,3 +290,10 @@ extension SeccionesDelContexto on BuildContext {
 
   SeccionColores coloresDe(SeccionRosario seccion) => secciones.de(seccion);
 }
+
+/// Colores del ícono de la app: no cambian con el tema.
+abstract final class ColoresIcono {
+  static const Color fondo = Color(0xFF1E3A8A);
+  static const Color claro = Color(0xFFFFFFFF);
+  static const Color dorado = Color(0xFFFBBF24);
+}
