@@ -42,7 +42,10 @@ class _Pantalla extends StatelessWidget {
               child: Row(children: [
                 TextButton(onPressed: onOtro, child: const Text('Otro')),
                 TextButton(
-                  onPressed: () => showDialog<void>(context: context, builder: (_) => const AlertDialog(title: Text('Diálogo'))),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const AlertDialog(title: Text('Diálogo')),
+                  ),
                   child: const Text('Preguntar'),
                 ),
                 TextButton(
@@ -109,7 +112,7 @@ void main() {
   void sinTapar(WidgetTester tester, List<String> controles) {
     final rect = tester.getRect(globo);
     final pantalla = Offset.zero & tester.view.physicalSize;
-    expect(pantalla.contains(rect.topLeft) && pantalla.contains(rect.bottomRight - const Offset(1, 1)), isTrue, reason: '$rect');
+    expect(pantalla.expandToInclude(rect), pantalla, reason: '$rect');
     for (final c in controles) {
       expect(rect.overlaps(tester.getRect(_boton(c))), isFalse, reason: '$rect tapa $c');
     }
@@ -132,6 +135,29 @@ void main() {
     await tester.pumpWidget(envolver(const SizedBox(), preferencias: prefs));
     await tester.pumpAndSettle();
     expect(prefs.consejosVistos, isEmpty);
+  });
+
+  testWidgets('sin animaciones la espera dura lo mismo', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final prefs = await preferenciasDePrueba(sinConsejosVistos);
+    await tester.pumpWidget(envolver(const _Pantalla(), preferencias: prefs));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    soloSale(null);
+    expect(prefs.consejosVistos, isEmpty);
+  });
+
+  testWidgets('usar el control antes de que salga su consejo lo da por visto', (tester) async {
+    final prefs = await preferenciasDePrueba(sinConsejosVistos);
+    await tester.pumpWidget(envolver(const _Pantalla(), preferencias: prefs));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('A'));
+    await tester.pumpAndSettle();
+    soloSale(null);
+    expect(prefs.consejosVistos, {_a});
   });
 
   testWidgets('Entendido lo cierra y en esa visita no sale otro', (tester) async {
@@ -316,7 +342,8 @@ void main() {
     for (var i = 0; i < 60 && globo.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 10));
     }
-    expect(tester.widget<FadeTransition>(find.ancestor(of: globo, matching: find.byType(FadeTransition)).first).opacity.value, 1);
+    final desvanecido = find.ancestor(of: globo, matching: find.byType(FadeTransition)).first;
+    expect(tester.widget<FadeTransition>(desvanecido).opacity.value, 1);
   });
 
   testWidgets('sin ConsejosPantalla arriba, el ancla solo muestra su control', (tester) async {

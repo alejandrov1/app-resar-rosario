@@ -46,7 +46,7 @@ class NotificationService extends ChangeNotifier {
   NotificationPermissions get permissions => _permissions;
   bool get isAvailable => _isAvailable;
 
-  /// Si esta vez la app se abrió al tocar un aviso: entonces no se muestra la guía de la primera vez.
+  /// Si esta vez la app se abrió al tocar un aviso: entonces no se muestra la bienvenida de la primera vez.
   bool get launchedByNotification => _launchedByNotification;
   String? get initError => _initError;
 

@@ -16,7 +16,10 @@ void main() {
         builder: (context) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const BienvenidaScreen())),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const BienvenidaScreen()),
+              ),
               child: const Text('Abrir'),
             ),
           ),

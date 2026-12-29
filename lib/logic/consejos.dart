@@ -56,6 +56,7 @@ enum Consejo {
     'constructor_orden',
     control: 'Mover una parte',
     texto: 'Arrastra desde aquí para cambiar el orden.',
+    paraLector: 'Para cambiar el orden, abre las opciones de una parte y elige Mover arriba o Mover abajo.',
   ),
   oracionesCrear(
     'oraciones_crear',
@@ -73,13 +74,16 @@ enum Consejo {
     texto: 'Mueve este control para agrandar la letra de toda la app.',
   );
 
-  const Consejo(this.id, {required this.control, required this.texto});
+  const Consejo(this.id, {required this.control, required this.texto, this.paraLector});
 
   final String id;
 
   /// El nombre del control que explica, para cuando el consejo no cabe a su lado y no lo puede señalar.
   final String control;
   final String texto;
+
+  /// Lo que dice el lector de pantalla cuando el [texto] pide un gesto que con él no se puede hacer.
+  final String? paraLector;
 
   /// El consejo de [id]; `null` si no existe (lo guardó otra versión de la app).
   static Consejo? deId(String id) {

@@ -25,6 +25,11 @@ void main() {
     expect(Consejo.values.every((c) => c.control.isNotEmpty), isTrue);
   });
 
+  test('el lector de pantalla no puede arrastrar: ahí se le dice cómo cambiar el orden', () {
+    expect(Consejo.constructorOrden.paraLector, contains('Mover arriba'));
+    expect(Consejo.values.where((c) => c.paraLector != null), [Consejo.constructorOrden]);
+  });
+
   test('un id se convierte en su consejo; uno desconocido, en nada', () {
     expect(Consejo.deId('rezo_voz'), Consejo.rezoVoz);
     expect(Consejo.deId('no_existe'), isNull);

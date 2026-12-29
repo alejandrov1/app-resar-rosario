@@ -56,7 +56,8 @@ class BienvenidaScreen extends StatelessWidget {
                             Semantics(header: true, child: const TituloTarjeta('Bienvenido a Santo Rosario')),
                             const SizedBox(height: AppTokens.espacioS),
                             Text(
-                              'Elige el tamaño de la letra. Después, la app te irá explicando cada cosa mientras la usas.',
+                              'Elige el tamaño de la letra. Después, la app te irá explicando cada cosa '
+                              'mientras la usas.',
                               style: Theme.of(context).textTheme.bodyLarge,
                             ),
                             const SizedBox(height: AppTokens.espacioL),

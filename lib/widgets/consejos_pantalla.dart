@@ -19,11 +19,11 @@ final RouteObserver<PageRoute<dynamic>> observadorPantallas = RouteObserver<Page
 /// Dónde va el consejo: el control que señala, el hueco libre, de qué lado y si cabe con punta.
 typedef _Lugar = ({Rect objetivo, Rect hueco, bool abajo, bool conPunta});
 
-/// Una pantalla con consejos: muestra, uno por visita, el primero de [consejos] que no se ha visto y cuyo control está a
-/// la vista. No bloquea nada: lo que está fuera del globo se toca como siempre.
+/// Una pantalla con consejos: muestra, uno por visita, el primero de [consejos] que no se ha visto y cuyo control está
+/// a la vista. No bloquea nada: lo que está fuera del globo se toca como siempre.
 ///
-/// El control se marca con [AnclaConsejo], y lo que nunca se puede tapar, con [EvitarConsejo]. El consejo queda visto en
-/// cuanto aparece, así que cualquier forma de cerrarlo (también que el teléfono cierre la app) cuenta igual.
+/// El control se marca con [AnclaConsejo], y lo que nunca se puede tapar, con [EvitarConsejo]. El consejo queda visto
+/// en cuanto aparece, así que cualquier forma de cerrarlo (también que el teléfono cierre la app) cuenta igual.
 class ConsejosPantalla extends StatefulWidget {
   const ConsejosPantalla({
     super.key,
@@ -53,8 +53,12 @@ class ConsejosPantalla extends StatefulWidget {
 
 class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProviderStateMixin implements RouteAware {
   /// Antes de aparecer espera un momento: si la persona sigue de largo, el consejo no se gasta.
-  late final AnimationController _espera =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 400))..addStatusListener(_alEsperar);
+  /// Dura lo mismo aunque el teléfono quite las animaciones: no es una, es tiempo para pasar de largo.
+  late final AnimationController _espera = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_alEsperar);
   late final AnimationController _aparecer =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
 
@@ -133,9 +137,16 @@ class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProvider
     _vigilar();
   }
 
-  /// Cierra [consejo] si es el que está abierto.
+  /// Cierra [consejo] si es el que está abierto. Si estaba por salir ya no hace falta: la persona lo acaba de usar.
   void _usar(Consejo consejo) {
-    if (_actual == consejo) setState(() => _actual = null);
+    if (_actual == consejo) {
+      setState(() => _actual = null);
+    } else if (_enEspera == consejo) {
+      _espera.reset();
+      _enEspera = null;
+      _usada = true;
+      _prefs!.marcarConsejoVisto(consejo);
+    }
   }
 
   bool get _sePuede => widget.activo && !widget.escondido && (_ruta?.isCurrent ?? true);
@@ -440,6 +451,7 @@ class TextoConsejo extends StatefulWidget {
     required this.onEntendido,
     this.conNombre = false,
     this.deslizable = false,
+    this.anunciar = true,
   });
 
   final Consejo consejo;
@@ -451,6 +463,9 @@ class TextoConsejo extends StatefulWidget {
   /// Si no cabe, el texto se desliza y "Entendido" queda a la vista. Necesita un alto máximo.
   final bool deslizable;
 
+  /// Si el lector de pantalla lo dice en cuanto aparece.
+  final bool anunciar;
+
   static const double _relleno = AppTokens.espacioM;
 
   /// Lugar a la derecha del texto para la barra de desplazamiento.
@@ -461,16 +476,35 @@ class TextoConsejo extends StatefulWidget {
         MediaQuery.textScalerOf(context).scale(AppTokens.textoBoton) * 1.2 + AppTokens.espacioM,
       );
 
-  /// El alto que pide con [ancho], sin contar la punta.
-  static double alto(BuildContext context, Consejo consejo, double ancho) {
-    final texto = TextPainter(
-      text: TextSpan(text: consejo.texto, style: Theme.of(context).textTheme.bodyLarge),
+  static Size _medirTexto(BuildContext context, String texto, TextStyle? estilo, double ancho) {
+    final pintor = TextPainter(
+      text: TextSpan(text: texto, style: estilo),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: max(0, ancho - _relleno * 2 - _barra));
-    final resultado = texto.height + AppTokens.espacioS + _altoBoton(context) + _relleno * 2;
-    texto.dispose();
-    return resultado;
+    )..layout(maxWidth: max(0, ancho));
+    final medida = pintor.size;
+    pintor.dispose();
+    return medida;
+  }
+
+  /// Lo que queda para el texto si "Entendido" va a su derecha; `null` si no alcanza y va debajo. Ahorra alto con el
+  /// teléfono acostado. El globo, de [anchoMaximoConsejo], siempre lo lleva debajo.
+  static double? _anchoEnFila(BuildContext context, double ancho) {
+    final boton = _medirTexto(context, 'Entendido', Theme.of(context).textTheme.labelLarge, double.infinity).width;
+    // La letra del botón es algo mayor que labelLarge, y lleva 24 dp de relleno a cada lado.
+    final libre = ancho - _relleno * 2 - _barra - (boton * 1.3 + AppTokens.espacioL * 2);
+    return ancho > anchoMaximoConsejo && libre >= 280 ? libre : null;
+  }
+
+  /// El alto que pide con [ancho], sin contar la punta.
+  static double alto(BuildContext context, Consejo consejo, double ancho) {
+    final estilo = Theme.of(context).textTheme.bodyLarge;
+    final enFila = _anchoEnFila(context, ancho);
+    if (enFila != null) {
+      return max(_medirTexto(context, consejo.texto, estilo, enFila).height, _altoBoton(context)) + _relleno * 2;
+    }
+    final texto = _medirTexto(context, consejo.texto, estilo, ancho - _relleno * 2 - _barra);
+    return texto.height + AppTokens.espacioS + _altoBoton(context) + _relleno * 2;
   }
 
   /// Lo mínimo para leerlo deslizando: dos renglones y el botón.
@@ -504,42 +538,59 @@ class _TextoConsejoState extends State<TextoConsejo> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.conNombre) Text(widget.consejo.control, style: estilo?.copyWith(fontWeight: FontWeight.bold)),
-          Semantics(container: true, liveRegion: true, child: Text(widget.consejo.texto, style: estilo)),
+          Semantics(
+            container: true,
+            liveRegion: widget.anunciar,
+            child: Text(widget.consejo.texto, style: estilo, semanticsLabel: widget.consejo.paraLector),
+          ),
         ],
       ),
     );
+    final entendido = FilledButton(
+      onPressed: widget.onEntendido,
+      style: FilledButton.styleFrom(
+        backgroundColor: secciones.sobreConsejo,
+        foregroundColor: secciones.consejo,
+      ),
+      child: const EtiquetaBoton('Entendido'),
+    );
+    if (!widget.deslizable) {
+      return LayoutBuilder(
+        builder: (context, limites) => Padding(
+          padding: const EdgeInsets.all(TextoConsejo._relleno),
+          child: TextoConsejo._anchoEnFila(context, limites.maxWidth) == null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    texto,
+                    const SizedBox(height: AppTokens.espacioS),
+                    Align(alignment: AlignmentDirectional.centerEnd, child: entendido),
+                  ],
+                )
+              : Row(children: [Expanded(child: texto), entendido]),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.all(TextoConsejo._relleno),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.deslizable)
-            Flexible(
-              // La barra se ve sin tocarla: avisa que hay más texto.
-              child: RawScrollbar(
-                controller: _desplazamiento,
-                thumbVisibility: true,
-                thumbColor: secciones.sobreConsejo,
-                thickness: 4,
-                radius: const Radius.circular(2),
-                child: SingleChildScrollView(controller: _desplazamiento, child: texto),
-              ),
-            )
-          else
-            texto,
-          const SizedBox(height: AppTokens.espacioS),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FilledButton(
-              onPressed: widget.onEntendido,
-              style: FilledButton.styleFrom(
-                backgroundColor: secciones.sobreConsejo,
-                foregroundColor: secciones.consejo,
-              ),
-              child: const EtiquetaBoton('Entendido'),
+          Flexible(
+            // La barra se ve sin tocarla: avisa que hay más texto.
+            child: RawScrollbar(
+              controller: _desplazamiento,
+              thumbVisibility: true,
+              thumbColor: secciones.sobreConsejo,
+              thickness: 4,
+              radius: const Radius.circular(2),
+              child: SingleChildScrollView(controller: _desplazamiento, child: texto),
             ),
           ),
+          const SizedBox(height: AppTokens.espacioS),
+          Align(alignment: AlignmentDirectional.centerEnd, child: entendido),
         ],
       ),
     );

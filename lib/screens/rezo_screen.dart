@@ -46,7 +46,10 @@ class _RezoScreenState extends State<RezoScreen> {
   /// Encima de los controles de la voz va el consejo que los explica.
   bool _consejoVoz = false;
 
-  /// El paso en el que salió: ahí ya no sale otro al detener la voz.
+  /// El paso en el que salió: solo ahí lo anuncia el lector de pantalla.
+  int? _pasoInicialVoz;
+
+  /// El paso en el que se cerró: ahí ya no sale otro al detener la voz.
   int? _pasoDelConsejoVoz;
 
   @override
@@ -70,18 +73,23 @@ class _RezoScreenState extends State<RezoScreen> {
   void _alCambiarVoz() {
     if (_voz.activa == _vozActiva) return;
     _vozActiva = _voz.activa;
-    if (!_vozActiva) return _cerrarConsejoVoz();
+    // Si el motor falló, quizá nadie alcanzó a leerlo: volverá a salir.
+    if (!_vozActiva) return _cerrarConsejoVoz(visto: !_voz.fallo);
     final prefs = context.read<PreferencesService>();
     if (!prefs.guiaVista || prefs.consejosVistos.contains(Consejo.vozControles)) return;
     setState(() {
       _consejoVoz = true;
-      _pasoDelConsejoVoz = context.read<RosarioSession>().indice;
+      _pasoInicialVoz = context.read<RosarioSession>().indice;
     });
-    prefs.marcarConsejoVisto(Consejo.vozControles);
   }
 
-  void _cerrarConsejoVoz() {
-    if (_consejoVoz) setState(() => _consejoVoz = false);
+  void _cerrarConsejoVoz({bool visto = true}) {
+    if (!_consejoVoz) return;
+    setState(() {
+      _consejoVoz = false;
+      _pasoDelConsejoVoz = context.read<RosarioSession>().indice;
+    });
+    if (visto) context.read<PreferencesService>().marcarConsejoVisto(Consejo.vozControles);
   }
 
   void _avisarFallo() {
@@ -239,6 +247,7 @@ class _RezoScreenState extends State<RezoScreen> {
               onDetener: voz.detener,
               preparando: voz.preparandoVoz,
               onConsejoEntendido: _consejoVoz ? _cerrarConsejoVoz : null,
+              anunciarConsejo: sesion.indice == _pasoInicialVoz,
             )
           : null,
     );

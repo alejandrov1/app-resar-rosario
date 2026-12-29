@@ -22,6 +22,7 @@ class ControlesVoz {
     required this.onDetener,
     this.preparando = false,
     this.onConsejoEntendido,
+    this.anunciarConsejo = true,
   });
 
   final bool enPausa;
@@ -35,9 +36,12 @@ class ControlesVoz {
   /// La voz se está generando: arriba de la fila aparece "Preparando la voz…".
   final bool preparando;
 
-  /// Si no es `null`, encima de la fila va el consejo que explica estos controles, y "Entendido" llama a esto. No flota:
-  /// ocupa su renglón y no tapa lo que se reza.
+  /// Si no es `null`, encima de la fila va el consejo que explica estos controles, y "Entendido" llama a esto. No
+  /// flota: ocupa su renglón y no tapa lo que se reza.
   final VoidCallback? onConsejoEntendido;
+
+  /// Falso cuando la voz ya avanzó de paso: el lector de pantalla no lo repite encima de cada oración.
+  final bool anunciarConsejo;
 }
 
 /// Estructura de cada paso del rezo: el fondo de la sección y una tarjeta con la [barra] arriba,
@@ -135,10 +139,19 @@ class PasoOracionLayout extends StatelessWidget {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
+                                      // Con el consejo de la voz abierto, él y su fila van primero: más abajo podrían
+                                      // quedar fuera de la vista.
+                                      if (!barraFija && voz?.onConsejoEntendido != null) ...[
+                                        ?tira,
+                                        const SizedBox(height: AppTokens.espacioM),
+                                      ],
                                       if (!barraFija) ...[barra, const SizedBox(height: AppTokens.espacioM)],
                                       // Con poco alto, la fila de la voz se desplaza con el texto para que el botón
                                       // principal siempre quepa.
-                                      if (!barraFija && tira != null) ...[tira, const SizedBox(height: AppTokens.espacioM)],
+                                      if (!barraFija && tira != null && voz?.onConsejoEntendido == null) ...[
+                                        tira,
+                                        const SizedBox(height: AppTokens.espacioM),
+                                      ],
                                       cuerpo,
                                     ],
                                   ),
@@ -224,7 +237,11 @@ class _TiraVoz extends StatelessWidget {
           Material(
             color: context.secciones.consejo,
             shape: FormaConsejo(punta: null, arriba: false, borde: context.secciones.bordeConsejo),
-            child: TextoConsejo(consejo: Consejo.vozControles, onEntendido: entendido),
+            child: TextoConsejo(
+              consejo: Consejo.vozControles,
+              onEntendido: entendido,
+              anunciar: voz.anunciarConsejo,
+            ),
           ),
           const SizedBox(height: AppTokens.espacioS),
         ],

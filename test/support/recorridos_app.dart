@@ -16,7 +16,14 @@ typedef Revisar = Future<void> Function(String pantalla);
 
 /// Un camino por la app, desde el inicio recién abierto, que pasa por varias pantallas.
 class Recorrido {
-  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca, this.servicios, this.preferencias = const {}});
+  const Recorrido(
+    this.nombre,
+    this.recorrer, {
+    this.gateway,
+    this.biblioteca,
+    this.servicios,
+    this.preferencias = const {},
+  });
 
   final String nombre;
   final Future<void> Function(WidgetTester tester, Revisar revisar) recorrer;
@@ -418,10 +425,12 @@ final recorridos =<Recorrido>[
     'consejos en pantalla',
     (tester, revisar) async {
       // Con letra muy grande y poca altura algún consejo no cabe y queda pendiente: se cierra solo si salió.
+      var salieron = 0;
       Future<void> parada(String pantalla) async {
         await revisar(pantalla);
         final entendido = find.text('Entendido');
         if (entendido.evaluate().isEmpty) return;
+        salieron++;
         await tocar(tester, entendido);
         await revisar('$pantalla, cerrado');
       }
@@ -451,6 +460,10 @@ final recorridos =<Recorrido>[
       }
       await tocar(tester, find.byTooltip('Rezar con voz'));
       await tocar(tester, find.text('Rezar ahora'));
+      // En vertical, aun con la letra más grande, caben casi todos.
+      final vertical = tester.view.physicalSize.height > tester.view.physicalSize.width;
+      expect(salieron, greaterThanOrEqualTo(vertical ? 8 : 0));
+      expect(find.text('Entendido'), findsOneWidget);
       await parada('controles de la voz con consejo');
       await tocar(tester, find.text('Detener voz'));
     },

@@ -75,6 +75,7 @@ class RezoConVoz extends ChangeNotifier {
   /// Falso mientras la app no se ve: si la voz termina de prepararse en ese momento, queda en pausa sin hablar.
   bool _enPrimerPlano = true;
   bool _preparandoVoz = false;
+  bool _fallo = false;
 
   /// La frase que viene, ya pedida al motor; si cambia la velocidad, se vuelve a pedir.
   String? _siguiente;
@@ -82,6 +83,9 @@ class RezoConVoz extends ChangeNotifier {
   EstadoVoz get estado => _estado;
   bool get activa => _estado != EstadoVoz.apagada;
   VelocidadVoz get velocidad => _preferencias.velocidadVoz;
+
+  /// Si la última vez la voz se apagó porque el motor falló.
+  bool get fallo => _fallo;
 
   /// Una frase lleva más de medio segundo esperando su voz (la voz natural se está generando).
   bool get preparandoVoz => _preparandoVoz;
@@ -93,6 +97,7 @@ class RezoConVoz extends ChangeNotifier {
   Future<InicioVoz> empezar() async {
     if (activa || _preparando || _sesion.enInicio) return InicioVoz.empezo;
     _preparando = true;
+    _fallo = false;
     try {
       final voces = await _motor.vocesEnEspanol();
       if (voces.isEmpty) return InicioVoz.sinVozEnEspanol;
@@ -275,6 +280,7 @@ class RezoConVoz extends ChangeNotifier {
   }
 
   Future<void> _fallar() async {
+    _fallo = true;
     _estado = EstadoVoz.apagada;
     _turno++;
     _preparandoVoz = false;

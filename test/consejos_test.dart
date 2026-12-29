@@ -111,8 +111,8 @@ void main() {
 
   for (final tamano in const [Size(360, 640), Size(411, 914)]) {
     for (final escala in const [1.0, 1.5, 2.0]) {
-      testWidgets('${tamano.width.round()}×${tamano.height.round()} al ${(escala * 100).round()} %: los de Inicio salen '
-          'uno por visita y los del rezo uno por paso, sin tapar nada', (tester) async {
+      testWidgets('${tamano.width.round()}×${tamano.height.round()} al ${(escala * 100).round()} %: los de Inicio '
+          'salen uno por visita y los del rezo uno por paso, sin tapar nada', (tester) async {
         await abrir(tester, tamano: tamano, escala: escala);
         // Con letra grande la tarjeta del día puede quedar fuera de la vista: sale el siguiente y ella queda pendiente.
         final deInicio = <Consejo>{};
@@ -124,8 +124,11 @@ void main() {
           if (sale.isEmpty) break;
           expect(sale, hasLength(1));
           expect(deInicio.add(sale.single), isTrue);
-          sinTapar(tester, [senalados[sale.single]!, boton('Comenzar a Rezar')]
-            ..removeWhere((_) => sale.single == Consejo.inicioMisterios && escala > 1));
+          sinTapar(tester, [
+            boton('Comenzar a Rezar'),
+            // Con letra grande la tarjeta sigue más abajo de lo que se ve, y ahí su rectángulo cruza los botones.
+            if (sale.single != Consejo.inicioMisterios || escala == 1) senalados[sale.single]!,
+          ]);
           await entendido(tester);
           await irYVolver(tester);
         }
@@ -143,7 +146,16 @@ void main() {
         }
         soloSale(null);
         final vistos = (await SharedPreferences.getInstance()).getStringList('pref_consejos_vistos')!;
-        expect(vistos.toSet().length, vistos.length);
+        expect(vistos.toSet(), {
+          for (final c in {
+            ...deInicio,
+            Consejo.rezoContinuar,
+            Consejo.rezoAnterior,
+            Consejo.rezoVoz,
+            Consejo.rezoAvance,
+          })
+            c.id,
+        });
       });
     }
   }
@@ -261,6 +273,9 @@ void main() {
       return biblioteca;
     }
 
+    List<String> orden(BibliotecaService biblioteca) =>
+        [for (final p in biblioteca.rosariosPropios.last.partes) p.id];
+
     testWidgets('con una parte no sale; con dos, señala el asa sin taparla ni a «Rezar»', (tester) async {
       await abrir(tester, pendientes: {Consejo.constructorOrden}, biblioteca: await conPartes(1));
       await abrirDelMenu(tester, 'Mis rosarios');
@@ -279,26 +294,35 @@ void main() {
       sinTapar(tester, [find.byIcon(Icons.drag_indicator).first, boton('Rezar')]);
     });
 
-    testWidgets('arrastrar desde el asa con el globo abierto lo cierra y no falla', (tester) async {
-      await abrir(tester, pendientes: {Consejo.constructorOrden}, biblioteca: await conPartes(2));
+    testWidgets('arrastrar desde el asa con el globo abierto lo cierra y cambia el orden', (tester) async {
+      final biblioteca = await conPartes(2);
+      final antes = orden(biblioteca);
+      await abrir(tester, pendientes: {Consejo.constructorOrden}, biblioteca: biblioteca);
       await abrirDelMenu(tester, 'Mis rosarios');
       await tocar(tester, find.text('De mi familia'));
+      soloSale(Consejo.constructorOrden);
       final gesto = await tester.startGesture(tester.getCenter(find.byIcon(Icons.drag_indicator).first));
       await tester.pump(const Duration(milliseconds: 100));
-      for (var i = 0; i < 5; i++) {
-        await gesto.moveBy(const Offset(0, 60));
+      for (var i = 0; i < 12; i++) {
+        await gesto.moveBy(const Offset(0, 50));
         await tester.pump(const Duration(milliseconds: 50));
       }
       await gesto.up();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       soloSale(null);
+      expect(orden(biblioteca), antes.reversed);
     });
   });
 
   group('con la voz', () {
     /// Empieza a rezar y toca la bocina.
-    Future<MotorVozFalso> conVoz(WidgetTester tester, {Set<Consejo>? pendientes, Size? tamano, double escala = 1}) async {
+    Future<MotorVozFalso> conVoz(
+      WidgetTester tester, {
+      Set<Consejo>? pendientes,
+      Size? tamano,
+      double escala = 1,
+    }) async {
       final motor = MotorVozFalso();
       await abrir(tester, pendientes: pendientes, voz: motor, tamano: tamano ?? const Size(411, 914), escala: escala);
       await tester.tap(find.text('Comenzar a Rezar'));
@@ -306,6 +330,17 @@ void main() {
       await tester.tap(find.byTooltip('Rezar con voz'));
       await tester.pumpAndSettle();
       return motor;
+    }
+
+    /// Deja que la voz avance sola hasta [paso] de 3.
+    Future<void> avanzaSola(WidgetTester tester, MotorVozFalso motor, int paso) async {
+      for (var i = 0; i < 60 && find.textContaining('$paso\u00A0de\u00A03').evaluate().isEmpty; i++) {
+        motor.terminar();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(find.textContaining('$paso\u00A0de\u00A03'), findsOneWidget);
     }
 
     testWidgets('sale el de los controles en su renglón, cierra el que había y no flota', (tester) async {
@@ -322,14 +357,7 @@ void main() {
 
     testWidgets('no sale otro mientras reza, aunque la voz avance sola, y el suyo sigue', (tester) async {
       final motor = await conVoz(tester);
-      final antes = find.textContaining('1\u00A0de\u00A03').evaluate().length;
-      expect(antes, 1);
-      while (find.textContaining('2\u00A0de\u00A03').evaluate().isEmpty) {
-        motor.terminar();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await tester.pumpAndSettle();
+      await avanzaSola(tester, motor, 2);
       soloSale(Consejo.vozControles);
     });
 
@@ -356,6 +384,55 @@ void main() {
         }
       });
     }
+
+    testWidgets('detenerla en un paso al que llegó sola tampoco saca otro ahí', (tester) async {
+      final motor = await conVoz(tester);
+      await avanzaSola(tester, motor, 3);
+      soloSale(Consejo.vozControles);
+      await tester.tap(find.text('Detener voz'));
+      await tester.pumpAndSettle();
+      soloSale(null);
+    });
+
+    testWidgets('si la voz falla al empezar, el consejo no se gasta', (tester) async {
+      final motor = await conVoz(tester, pendientes: {Consejo.vozControles});
+      motor.fallar();
+      await tester.pumpAndSettle();
+      soloSale(null);
+      await tester.tap(find.byTooltip('Rezar con voz'));
+      await tester.pumpAndSettle();
+      soloSale(Consejo.vozControles);
+    });
+
+    testWidgets('el lector lo anuncia una vez, no en cada paso que la voz avanza', (tester) async {
+      final semantica = tester.ensureSemantics();
+      final motor = await conVoz(tester, pendientes: {Consejo.vozControles});
+      bool anuncia() =>
+          tester.getSemantics(find.text(Consejo.vozControles.texto)).getSemanticsData().flagsCollection.isLiveRegion;
+      expect(anuncia(), isTrue);
+      await avanzaSola(tester, motor, 2);
+      expect(anuncia(), isFalse);
+      semantica.dispose();
+    });
+
+    testWidgets('acostado, «Entendido» va al lado del texto y los controles de la voz se ven enteros', (tester) async {
+      await conVoz(tester, pendientes: {Consejo.vozControles}, tamano: const Size(640, 360));
+      final texto = tester.getRect(find.text(Consejo.vozControles.texto));
+      expect(tester.getRect(boton('Entendido')).left, greaterThanOrEqualTo(texto.right));
+      final ventana = find.ancestor(of: find.byType(TextoConsejo), matching: find.byType(SingleChildScrollView)).first;
+      final tira = tester.getRect(find.byKey(const ValueKey('tira-voz')));
+      expect(tira.bottom, lessThanOrEqualTo(tester.getRect(ventana).bottom));
+    });
+
+    testWidgets('en horizontal al 300 % su texto empieza a la vista', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await conVoz(tester, pendientes: {Consejo.vozControles}, tamano: const Size(640, 360), escala: 2);
+      final consejo = find.byType(TextoConsejo);
+      final ventana = tester.getRect(find.ancestor(of: consejo, matching: find.byType(SingleChildScrollView)).first);
+      expect(tester.getRect(consejo).top, closeTo(ventana.top, 1));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('al detener la voz no sale otro consejo en el mismo paso', (tester) async {
       await conVoz(tester, pendientes: {Consejo.vozControles, Consejo.rezoAnterior, Consejo.rezoContinuar});
