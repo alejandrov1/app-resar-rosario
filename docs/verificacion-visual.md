@@ -18,7 +18,7 @@
 | Aviso «¿Salir del rosario?»: lo destacado es «Seguir rezando» | ✅ | ✅ | ✅ |
 | Menú, Configuración y Recordatorios en claro | ✅ | ✅ | — |
 | Menú, Configuración y Recordatorios en oscuro | ⚠️ falta Configuración | ✅ | — |
-| Configuración y Recordatorios en alto contraste | ✅ | ✅ | — |
+| Configuración y Recordatorios en alto contraste | ✅ | ⚠️ Configuración solo en claro | — |
 | Selectores con todas las opciones del mismo tamaño | ✅ | ✅ | — |
 | «Botones grandes» y letra al 200 %: Inicio y rezo | ✅ | ✅ | ✅ |
 | «Botones grandes» y letra al 200 %: Configuración, Recordatorios y selector de hora | ✅ | ✅ | — |
@@ -47,7 +47,7 @@
   Android cerró la app por falta de respuesta mientras la PC compilaba. Repetido sin carga, no volvió a pasar.
 - **La pantalla de arranque sigue el modo del teléfono**, no el de la app: con el teléfono en claro y la app en oscuro se
   ve blanca un momento. Es una limitación de Android; no se cambió.
-- **La tecla Atrás no cerró ninguno de los tres emuladores**, a diferencia de lo anotado en verificaciones anteriores.
+- **La tecla Atrás no cerró el Pixel 9 ni el S24**, a diferencia de lo anotado en verificaciones anteriores.
 
 ## Pendiente
 
