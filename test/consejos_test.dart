@@ -160,6 +160,20 @@ void main() {
     }
   }
 
+  testWidgets('acostado, los del rezo se leen completos sin deslizar', (tester) async {
+    await abrir(tester, tamano: const Size(923, 411));
+    await tester.tap(find.text('Comenzar a Rezar'));
+    await tester.pumpAndSettle();
+    for (final c in [Consejo.rezoContinuar, Consejo.rezoAnterior, Consejo.rezoVoz, Consejo.rezoAvance]) {
+      soloSale(c);
+      sinTapar(tester, [senalados[c]!, boton('Continuar')]);
+      final texto = find.descendant(of: find.byType(GloboConsejo), matching: find.byType(Scrollable));
+      expect(tester.state<ScrollableState>(texto).position.maxScrollExtent, 0, reason: '${c.id} queda cortado');
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('volver de rezar cuenta como otra visita a Inicio', (tester) async {
     await abrir(tester);
     soloSale(Consejo.inicioComenzar);
@@ -252,10 +266,22 @@ void main() {
     }
   });
 
+  for (final (tamano, escala) in const [(Size(360, 640), 1.0), (Size(360, 640), 2.0), (Size(923, 411), 1.0)]) {
+    testWidgets('el de la letra también sale en ${tamano.width.round()}×${tamano.height.round()} al '
+        '${(escala * 100).round()} %, sin tapar el deslizador', (tester) async {
+      await abrir(tester, pendientes: {Consejo.configuracionLetra}, tamano: tamano, escala: escala);
+      await abrirDelMenu(tester, 'Configuración');
+      soloSale(Consejo.configuracionLetra);
+      sinTapar(tester, [find.byType(Slider).first]);
+    });
+  }
+
   testWidgets('mover el control de la letra cierra su consejo', (tester) async {
     await abrir(tester, pendientes: {Consejo.configuracionLetra});
     await abrirDelMenu(tester, 'Configuración');
     soloSale(Consejo.configuracionLetra);
+    // La frase de muestra enseña el tamaño que se elige: tampoco se tapa.
+    sinTapar(tester, [find.byType(Slider).first, find.textContaining('Padre nuestro, que')]);
     await tester.drag(find.byType(Slider).first, const Offset(60, 0));
     await tester.pumpAndSettle();
     soloSale(null);

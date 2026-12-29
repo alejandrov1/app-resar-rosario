@@ -28,6 +28,8 @@ class ControlTamanoTexto extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioS),
           child: AnclaConsejo(
             consejo: Consejo.configuracionLetra,
+            // Con su vista previa, para no taparla si hay lugar.
+            conjunto: context,
             builder: (_, usar) => Slider(
               value: prefs.textScaleFactor,
               min: PreferencesService.minTextScale,

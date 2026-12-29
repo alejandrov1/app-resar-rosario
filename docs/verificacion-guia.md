@@ -1,5 +1,10 @@
 # Verificación en el emulador: guía de primera vez y rosario de inicio
 
+> **Documento histórico.** La guía de 7 pasos se quitó el 29 de diciembre de 2026. La reemplazan una bienvenida de una
+> pantalla y 14 consejos que salen junto a cada control; su verificación está en
+> [verificacion-visual.md](verificacion-visual.md). Las pruebas 1 a 7 y 12 describen una pantalla que ya no existe. Las del
+> rosario de inicio (8 a 11) siguen valiendo.
+
 - **Versión:** rama `constructor-rosarios`. Las pruebas 1 a 4, 6, 7 y 12 usaron la variante de depuración
   `com.alejandrovaldez.santorosario.prueba` (`3a27189`). Las pruebas 5 y 8 a 11 usaron la variante de producción
   `com.alejandrovaldez.santorosario` de `efceb12` (x86_64).

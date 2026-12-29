@@ -17,7 +17,7 @@ import 'etiqueta_boton.dart';
 final RouteObserver<PageRoute<dynamic>> observadorPantallas = RouteObserver<PageRoute<dynamic>>();
 
 /// Dónde va el consejo: el control que señala, el hueco libre, de qué lado y si cabe con punta.
-typedef _Lugar = ({Rect objetivo, Rect hueco, bool abajo, bool conPunta});
+typedef _Lugar = ({Rect objetivo, Rect hueco, bool abajo, bool conPunta, double ancho});
 
 /// Una pantalla con consejos: muestra, uno por visita, el primero de [consejos] que no se ha visto y cuyo control está
 /// a la vista. No bloquea nada: lo que está fuera del globo se toca como siempre.
@@ -215,9 +215,18 @@ class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProvider
     final caja = context.findRenderObject();
     if (caja is! RenderBox || !caja.hasSize) return null;
     final ancla = _anclas[consejo];
-    final objetivo = ancla == null ? null : _parteVisible(ancla.context, caja);
-    if (objetivo == null) return null;
+    final control = ancla == null ? null : _parteVisible(ancla.context, caja);
+    if (control == null) return null;
+    final conjunto = ancla?.widget.conjunto;
+    if (conjunto != null) {
+      final entero = _parteVisible(conjunto, caja);
+      final lugar = entero == null ? null : _medirJunto(consejo, entero, caja);
+      if (lugar != null && lugar.conPunta) return lugar;
+    }
+    return _medirJunto(consejo, control, caja);
+  }
 
+  _Lugar? _medirJunto(Consejo consejo, Rect objetivo, RenderBox caja) {
     final medios = MediaQuery.of(context);
     final area = Rect.fromLTRB(
       medios.padding.left + AppTokens.espacioM,
@@ -232,10 +241,15 @@ class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProvider
       evitar: [for (final e in _evitar) ?_parteVisible(e.context, caja)],
       minimo: minimo,
     );
-    final ancho = min(anchoMaximoConsejo, area.width);
     if (hueco.height < minimo) return null;
-    final alto = TextoConsejo.alto(context, consejo, ancho) + FormaConsejo.altoPunta;
-    return (objetivo: objetivo, hueco: hueco, abajo: abajo, conPunta: junto && alto <= hueco.height);
+    bool cabe(double ancho) => TextoConsejo.alto(context, consejo, ancho) + FormaConsejo.altoPunta <= hueco.height;
+    var ancho = min(anchoMaximoConsejo, area.width);
+    if (!cabe(ancho)) {
+      // Con el teléfono acostado falta alto y sobra ancho: más ancho, con "Entendido" al lado.
+      final acostado = min(anchoMaximoAcostado, area.width);
+      if (cabe(acostado)) ancho = acostado;
+    }
+    return (objetivo: objetivo, hueco: hueco, abajo: abajo, conPunta: junto && cabe(ancho), ancho: ancho);
   }
 
   /// La parte de [contexto] que se ve en esta pantalla, en sus coordenadas; `null` si se ve muy poco para señalarla.
@@ -276,7 +290,7 @@ class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProvider
                   key: ValueKey(actual),
                   consejo: actual,
                   abajo: lugar.abajo,
-                  punta: lugar.conPunta ? lugar.objetivo.center.dx - _izquierda(lugar, _ancho(lugar)) : null,
+                  punta: lugar.conPunta ? lugar.objetivo.center.dx - _izquierda(lugar, lugar.ancho) : null,
                   onEntendido: () => _usar(actual),
                 ),
               ),
@@ -286,8 +300,6 @@ class _ConsejosPantallaState extends State<ConsejosPantalla> with TickerProvider
     );
   }
 }
-
-double _ancho(_Lugar lugar) => min(anchoMaximoConsejo, lugar.hueco.width);
 
 /// El globo se centra en su control sin salirse de los márgenes.
 double _izquierda(_Lugar lugar, double ancho) =>
@@ -300,7 +312,7 @@ class _LugarDelGlobo extends SingleChildLayoutDelegate {
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.tightFor(width: _ancho(lugar)).copyWith(maxHeight: lugar.hueco.height);
+      BoxConstraints.tightFor(width: lugar.ancho).copyWith(maxHeight: lugar.hueco.height);
 
   @override
   Offset getPositionForChild(Size size, Size childSize) => Offset(
@@ -328,9 +340,13 @@ class _Alcance extends InheritedWidget {
 /// El control que explica [consejo]. Al usarlo hay que llamar a `usar`, que cierra su consejo si está abierto. Sin
 /// [ConsejosPantalla] arriba no hace nada: el mismo control sirve en pantallas sin consejos.
 class AnclaConsejo extends StatefulWidget {
-  const AnclaConsejo({super.key, required this.consejo, required this.builder});
+  const AnclaConsejo({super.key, required this.consejo, required this.builder, this.conjunto});
 
   final Consejo consejo;
+
+  /// El control junto con lo que conviene no tapar, como su vista previa. Si así no cabe el globo, cuenta
+  /// solo el control.
+  final BuildContext? conjunto;
   final Widget Function(BuildContext context, VoidCallback usar) builder;
 
   @override
@@ -406,6 +422,9 @@ class _EvitarConsejoState extends State<EvitarConsejo> {
 
 /// Ancho máximo del globo.
 const double anchoMaximoConsejo = 360;
+
+/// Ancho máximo del globo cuando no cabe a lo alto.
+const double anchoMaximoAcostado = 560;
 
 /// El globo: el texto, "Entendido" y una punta hacia el control. Sin [punta] es una tarjeta que nombra el control.
 class GloboConsejo extends StatelessWidget {
@@ -488,7 +507,7 @@ class TextoConsejo extends StatefulWidget {
   }
 
   /// Lo que queda para el texto si "Entendido" va a su derecha; `null` si no alcanza y va debajo. Ahorra alto con el
-  /// teléfono acostado. El globo, de [anchoMaximoConsejo], siempre lo lleva debajo.
+  /// teléfono acostado. Hasta [anchoMaximoConsejo] siempre va debajo.
   static double? _anchoEnFila(BuildContext context, double ancho) {
     final boton = _medirTexto(context, 'Entendido', Theme.of(context).textTheme.labelLarge, double.infinity).width;
     // La letra del botón es algo mayor que labelLarge, y lleva 24 dp de relleno a cada lado.
@@ -554,44 +573,31 @@ class _TextoConsejoState extends State<TextoConsejo> {
       ),
       child: const EtiquetaBoton('Entendido'),
     );
-    if (!widget.deslizable) {
-      return LayoutBuilder(
-        builder: (context, limites) => Padding(
-          padding: const EdgeInsets.all(TextoConsejo._relleno),
-          child: TextoConsejo._anchoEnFila(context, limites.maxWidth) == null
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    texto,
-                    const SizedBox(height: AppTokens.espacioS),
-                    Align(alignment: AlignmentDirectional.centerEnd, child: entendido),
-                  ],
-                )
-              : Row(children: [Expanded(child: texto), entendido]),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.all(TextoConsejo._relleno),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Flexible(
-            // La barra se ve sin tocarla: avisa que hay más texto.
-            child: RawScrollbar(
-              controller: _desplazamiento,
-              thumbVisibility: true,
-              thumbColor: secciones.sobreConsejo,
-              thickness: 4,
-              radius: const Radius.circular(2),
-              child: SingleChildScrollView(controller: _desplazamiento, child: texto),
-            ),
-          ),
-          const SizedBox(height: AppTokens.espacioS),
-          Align(alignment: AlignmentDirectional.centerEnd, child: entendido),
-        ],
+    final contenido = widget.deslizable
+        // La barra se ve sin tocarla: avisa que hay más texto.
+        ? RawScrollbar(
+            controller: _desplazamiento,
+            thumbVisibility: true,
+            thumbColor: secciones.sobreConsejo,
+            thickness: 4,
+            radius: const Radius.circular(2),
+            child: SingleChildScrollView(controller: _desplazamiento, child: texto),
+          )
+        : texto;
+    return LayoutBuilder(
+      builder: (context, limites) => Padding(
+        padding: const EdgeInsets.all(TextoConsejo._relleno),
+        child: TextoConsejo._anchoEnFila(context, limites.maxWidth) == null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.deslizable) Flexible(child: contenido) else contenido,
+                  const SizedBox(height: AppTokens.espacioS),
+                  Align(alignment: AlignmentDirectional.centerEnd, child: entendido),
+                ],
+              )
+            : Row(children: [Expanded(child: contenido), entendido]),
       ),
     );
   }
