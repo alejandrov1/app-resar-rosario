@@ -206,10 +206,10 @@ void main() {
     test('una frase de menos de 20 letras va con la anterior: "Amén." cierra la frase', () {
       expect(
         frasesParaVozNatural('Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. '
-            'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.'),
+            'En el nombre del Padre y del Hijo y del Espíritu Santo. Amén.'),
         [
           'Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro.',
-          'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.',
+          'En el nombre del Padre y del Hijo y del Espíritu Santo. Amén.',
         ],
       );
       expect(frasesParaVozNatural('Amén.'), ['Amén.']);

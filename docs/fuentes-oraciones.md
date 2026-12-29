@@ -8,8 +8,9 @@ se actualiza aquí su fuente.
 Cada oración lleva su fuente, la URL completa, la fecha de consulta, los ajustes y el texto final tal como está en la app (los saltos de línea se respetan).
 
 Las demás oraciones (Señal de la Cruz, Padre Nuestro, Ave María, Gloria, Acto de contrición y las oraciones iniciales y
-finales del tradicional) son las del Rosario tradicional de la app y no cambian. Sus fuentes están al final, en
-"Rosario tradicional".
+finales del tradicional) son las del Rosario tradicional de la app. Sus fuentes están al final, en "Rosario
+tradicional". El 28 de diciembre de 2026 se corrigieron cuatro textos en tres de ellas para que coincidan con su fuente:
+Señal de la Cruz, Acto de contrición y Dulce Madre.
 
 ### Credo
 
@@ -127,11 +128,11 @@ La fuente principal es el Compendio del Catecismo de la Iglesia Católica (© 20
 - **URL:** https://desdelafe.mx/rosarios/rosario-martes-rosario-viernes-misterios-dolorosos/
 - **Otra fuente:** EWTN, "Oraciones Comunes": https://www.ewtn.com/es/catolicismo/devociones/oraciones-comunes-20480
 - **Consultada:** 28 de diciembre de 2026.
-- **Diferencias de palabras:** falta una "y": "del Padre, del Hijo y del Espíritu Santo" / "del Padre y del Hijo y del Espíritu Santo". Las tres fuentes la llevan.
+- **Diferencias de palabras:** ninguna. **Corregida el 28 de diciembre de 2026:** la app decía "del Padre, del Hijo y del Espíritu Santo"; las tres fuentes dicen "del Padre y del Hijo y del Espíritu Santo".
 - **Diferencias de forma:** "de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro" / "de la santa Cruz, de nuestros enemigos, líbranos, Señor, Dios nuestro". Desde la Fe no pone "Amén" al final; el Compendio y EWTN sí.
 - **Texto en la app:**
 
-> Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.
+> Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. En el nombre del Padre y del Hijo y del Espíritu Santo. Amén.
 
 ### Padre Nuestro
 
@@ -185,9 +186,8 @@ La fuente principal es el Compendio del Catecismo de la Iglesia Católica (© 20
 - **URL:** https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_sp.html
 - **Otra fuente:** EWTN, "Acto de contrición", con trato de "Vos": https://www.ewtn.com/es/oracion/acto-de-contricion
 - **Consultada:** 28 de diciembre de 2026.
-- **Diferencias de palabras:**
-  - "También me pesa que puedes castigarme" / "También me pesa que puedas castigarme". Parece error de la app: "me pesa que" pide "puedas".
-  - "la penitencia que me fuere impuesta" / "la penitencia que me fuera impuesta". No es error: EWTN también dice "fuere".
+- **Diferencias de palabras:** "la penitencia que me fuere impuesta" / "la penitencia que me fuera impuesta". No es error: EWTN también dice "fuere".
+- **Corregida el 28 de diciembre de 2026:** la app decía "me pesa que puedes castigarme"; ahora dice "puedas", como la fuente.
 - **Diferencias de forma:** "Por ser Tú quien eres" / "Por ser tú quien eres".
 - **Texto en la app:** ver `lib/data/oraciones.dart` (tipo `contricion`).
 
@@ -313,16 +313,15 @@ La fuente principal es el Compendio del Catecismo de la Iglesia Católica (© 20
 - **URL:** https://es.catholic.net/op/articulos/15559/dulce-madre.html
 - **Otra fuente:** Evangelización Activa (México), con mínimas variantes: https://evangelizacion.org.mx/oraciones/dulce-madre
 - **Consultada:** 28 de diciembre de 2026.
-- **Diferencias de palabras:**
-  - "y solo/a nunca me dejes" / "y nunca solo me dejes".
-  - "Ya que proteges tanto" / "Ya que me proteges tanto". Falta "me".
-- **Puntuación que cambia el sentido:** "haz que me bendiga. El Padre, el Hijo y el Espíritu Santo" / "Haz que me bendiga el Padre, el Hijo y el Espíritu Santo". El punto de la app deja la frase sin quien bendice: parece error.
+- **Diferencias de palabras:** "y solo/a nunca me dejes" / "y nunca solo me dejes".
+- **Corregida el 28 de diciembre de 2026, como la fuente:**
+  - la app decía "Ya que proteges tanto"; ahora, "Ya que me proteges tanto".
+  - la app decía "haz que me bendiga. El Padre, el Hijo y el Espíritu Santo"; el punto dejaba la frase sin quien bendice. Ahora, "haz que me bendiga el Padre, el Hijo y el Espíritu Santo".
 - **Diferencias de forma:** "verdadera madre" / "verdadera Madre".
 - **Autor:** No se encontró autor conocido. El sitio elpadrenuestrodecadadia.com dice que no se conoce con certeza (https://elpadrenuestrodecadadia.com/oraciones/dulce-madre/).
 - **Texto en la app:**
 
-> Dulce Madre, no te alejes, tu vista de mí no apartes, ven conmigo a todas partes y solo/a nunca me dejes. Ya que proteges tanto como verdadera madre, haz que me bendiga.  
-> El Padre, el Hijo y el Espíritu Santo. Amén.
+> Dulce Madre, no te alejes, tu vista de mí no apartes, ven conmigo a todas partes y solo/a nunca me dejes. Ya que me proteges tanto como verdadera madre, haz que me bendiga el Padre, el Hijo y el Espíritu Santo. Amén.
 
 ### Autores y derechos
 
