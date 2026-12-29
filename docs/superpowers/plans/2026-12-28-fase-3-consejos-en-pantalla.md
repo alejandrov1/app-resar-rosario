@@ -28,7 +28,7 @@
 - **Espera de 400 ms antes de salir.** Si la persona sigue de largo (o llega un texto compartido), el consejo no se gasta.
 - **Un diálogo, una hoja o el menú solo esconden el globo**; al cerrarlos vuelve. Abrir otra pantalla sí lo cierra.
 - **"Visita"** la cuenta un `RouteObserver<PageRoute>`: cerrar un diálogo no es otra visita.
-- **Lado del globo:** el del hueco más alto entre el control y lo que no se puede tapar. Si el texto no cabe en ese hueco, sale como tarjeta sin punta, con el nombre del control y texto deslizable. Si no cabe ni eso, el control cuenta como "no a la vista" y el consejo queda pendiente: tapar el control o el botón principal es una antimeta.
+- **Lado del globo:** el del hueco más alto entre el control y lo que no se puede tapar. Si el texto no cabe ahí, sale como tarjeta sin punta, con el nombre del control y texto deslizable. Si junto al control no hay lugar («Cambiar» está pegado a «Comenzar a Rezar»), la tarjeta va en el hueco libre más alto de la pantalla. Si no cabe ni eso, el control cuenta como "no a la vista" y el consejo queda pendiente: tapar el control o el botón principal es una antimeta.
 - **`voz_controles` no se cierra cuando la voz avanza sola**, solo cuando la persona cambia de paso: la primera oración dura unos 12 segundos y el diseño pide que no tenga límite de tiempo.
 - **`rezo_continuar` no sale si el primer paso es el último**: el botón dice "Terminar Rosario".
 - **Eligiendo una oración para una parte** (`MisOracionesScreen(elegir: true)`) no sale `oraciones_crear`.
@@ -77,12 +77,12 @@
 ### Task 3: El globo y su pantalla
 
 **Files:**
-- Create: `lib/widgets/consejos_pantalla.dart`, `lib/logic/lugar_consejo.dart`, `lib/services/observador_pantallas.dart`, `test/logic/lugar_consejo_test.dart`, `test/widgets/consejos_pantalla_test.dart`
+- Create: `lib/widgets/consejos_pantalla.dart`, `lib/logic/lugar_consejo.dart`, `test/logic/lugar_consejo_test.dart`, `test/widgets/consejos_pantalla_test.dart`
 - Modify: `lib/theme/seccion_colores.dart`, `lib/app.dart`, `test/support/app_harness.dart`, `test/theme/contraste_botones_test.dart`
 
 **Interfaces (Produces):**
 - `SeccionesTema.consejo`, `.sobreConsejo` (`Color`), `.bordeConsejo` (`Color?`, solo en alto contraste).
-- `final observadorPantallas = RouteObserver<PageRoute<dynamic>>()`
+- En `consejos_pantalla.dart`: `final observadorPantallas = RouteObserver<PageRoute<dynamic>>()`
 - `({Rect hueco, bool abajo}) huecoParaConsejo({required Rect area, required Rect objetivo, required List<Rect> evitar})`
 - `ConsejosPantalla({required List<Consejo> consejos, required Widget child, Object? visita, bool activo = true, bool escondido = false})`
 - `AnclaConsejo({required Consejo consejo, required Widget Function(BuildContext, VoidCallback usar) builder})`: `usar` cierra el consejo si es el que está abierto. Sin `ConsejosPantalla` arriba no hace nada.

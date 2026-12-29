@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/consejos.dart';
 import '../logic/rosario_session.dart';
 import '../logic/voces_naturales.dart';
 import '../models/prayer_models.dart';
@@ -17,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/barra_rezo.dart';
+import '../widgets/consejos_pantalla.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/paso_oracion_layout.dart';
@@ -38,18 +40,48 @@ class _RezoScreenState extends State<RezoScreen> {
   /// Evita abrir dos veces el aviso o el diálogo de la velocidad.
   bool _ocupado = false;
 
+  late final RezoConVoz _voz = context.read<RezoConVoz>();
+  bool _vozActiva = false;
+
+  /// Encima de los controles de la voz va el consejo que los explica.
+  bool _consejoVoz = false;
+
+  /// El paso en el que salió: ahí ya no sale otro al detener la voz.
+  int? _pasoDelConsejoVoz;
+
   @override
   void initState() {
     super.initState();
-    _fallos = context.read<RezoConVoz>().fallos.listen((_) => _avisarFallo());
+    _vozActiva = _voz.activa;
+    _voz.addListener(_alCambiarVoz);
+    _fallos = _voz.fallos.listen((_) => _avisarFallo());
     _avisos = context.read<ServiciosDispositivo>().voz.avisos.listen(_mostrarAviso);
   }
 
   @override
   void dispose() {
+    _voz.removeListener(_alCambiarVoz);
     _fallos?.cancel();
     _avisos?.cancel();
     super.dispose();
+  }
+
+  /// Al empezar la voz sale el consejo de sus controles, si no se ha visto; al terminar, se va.
+  void _alCambiarVoz() {
+    if (_voz.activa == _vozActiva) return;
+    _vozActiva = _voz.activa;
+    if (!_vozActiva) return _cerrarConsejoVoz();
+    final prefs = context.read<PreferencesService>();
+    if (!prefs.guiaVista || prefs.consejosVistos.contains(Consejo.vozControles)) return;
+    setState(() {
+      _consejoVoz = true;
+      _pasoDelConsejoVoz = context.read<RosarioSession>().indice;
+    });
+    prefs.marcarConsejoVisto(Consejo.vozControles);
+  }
+
+  void _cerrarConsejoVoz() {
+    if (_consejoVoz) setState(() => _consejoVoz = false);
   }
 
   void _avisarFallo() {
@@ -168,40 +200,54 @@ class _RezoScreenState extends State<RezoScreen> {
     final colores = context.coloresDe(paso.seccion);
     final enPausa = voz.estado == EstadoVoz.enPausa;
 
+    // Solo los cambios de paso de la persona cierran el consejo de la voz: cuando la voz avanza sola, sigue ahí.
+    void anterior() {
+      _cerrarConsejoVoz();
+      sesion.anterior();
+    }
+
+    final sinConsejo = voz.activa || sesion.indice == _pasoDelConsejoVoz;
+    final paraEstePaso = sinConsejo ? null : consejoDelPaso(sesion.indice, esUltimo: sesion.esUltimo);
+    final layout = PasoOracionLayout(
+      colores: colores,
+      barra: BarraRezo(
+        paso: paso,
+        tipo: sesion.tipoMisterio,
+        progreso: sesion.progreso,
+        colores: colores,
+        onSalir: sesion.reiniciar,
+        onRezarConVoz: voz.activa ? null : () => _rezarConVoz(voz),
+      ),
+      cuerpo: _Cuerpo(paso: paso, sesion: sesion, colores: colores),
+      claveCuerpo: ValueKey(sesion.indice),
+      onAnterior: sesion.indice > 0 ? anterior : null,
+      onSiguiente: () {
+        _cerrarConsejoVoz();
+        HapticFeedback.selectionClick();
+        sesion.siguiente();
+      },
+      textoSiguiente: sesion.esUltimo ? 'Terminar Rosario' : 'Continuar',
+      voz: voz.activa
+          ? ControlesVoz(
+              enPausa: enPausa,
+              velocidad: voz.velocidad.nombre,
+              onPausarOReanudar: enPausa ? voz.reanudar : voz.pausar,
+              onVelocidad: () {
+                _cerrarConsejoVoz();
+                _elegirVelocidad(voz);
+              },
+              onDetener: voz.detener,
+              preparando: voz.preparandoVoz,
+              onConsejoEntendido: _consejoVoz ? _cerrarConsejoVoz : null,
+            )
+          : null,
+    );
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) sesion.anterior();
+        if (!didPop) anterior();
       },
-      child: PasoOracionLayout(
-        colores: colores,
-        barra: BarraRezo(
-          paso: paso,
-          tipo: sesion.tipoMisterio,
-          progreso: sesion.progreso,
-          colores: colores,
-          onSalir: sesion.reiniciar,
-          onRezarConVoz: voz.activa ? null : () => _rezarConVoz(voz),
-        ),
-        cuerpo: _Cuerpo(paso: paso, sesion: sesion, colores: colores),
-        claveCuerpo: ValueKey(sesion.indice),
-        onAnterior: sesion.indice > 0 ? sesion.anterior : null,
-        onSiguiente: () {
-          HapticFeedback.selectionClick();
-          sesion.siguiente();
-        },
-        textoSiguiente: sesion.esUltimo ? 'Terminar Rosario' : 'Continuar',
-        voz: voz.activa
-            ? ControlesVoz(
-                enPausa: enPausa,
-                velocidad: voz.velocidad.nombre,
-                onPausarOReanudar: enPausa ? voz.reanudar : voz.pausar,
-                onVelocidad: () => _elegirVelocidad(voz),
-                onDetener: voz.detener,
-                preparando: voz.preparandoVoz,
-              )
-            : null,
-      ),
+      child: ConsejosPantalla(consejos: [?paraEstePaso], visita: sesion.indice, child: layout),
     );
   }
 }

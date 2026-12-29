@@ -41,6 +41,11 @@ void main() {
         expect(contraste(esquema.onPrimary, esquema.primary), greaterThanOrEqualTo(4.5));
       });
 
+      test('los consejos se leen', () {
+        expect(contraste(secciones.sobreConsejo, secciones.consejo), greaterThanOrEqualTo(4.5));
+        expect(secciones.bordeConsejo != null, nombre.contains('contraste'));
+      });
+
       test('la cabecera del menú se lee', () {
         expect(contraste(secciones.sobreCabecera, secciones.cabecera), greaterThanOrEqualTo(4.5));
       });

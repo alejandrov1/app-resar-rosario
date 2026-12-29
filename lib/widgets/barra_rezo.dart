@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../logic/consejos.dart';
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
 import '../models/rosario.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
+import 'consejos_pantalla.dart';
 import 'etiqueta_boton.dart';
 
 /// Nombre de la parte: "Oraciones iniciales", "Misterios Gozosos" o el que eligió el usuario.
@@ -74,19 +76,25 @@ class BarraRezo extends StatelessWidget {
                 style: textos.titleSmall?.copyWith(color: colores.acento, fontWeight: FontWeight.w600),
               ),
             ),
-            if (onRezarConVoz != null) ...[
+            if (onRezarConVoz case final rezar?) ...[
               const SizedBox(width: AppTokens.espacioXS),
-              IconButton(
-                onPressed: onRezarConVoz,
-                icon: const Icon(Icons.volume_up_outlined),
-                tooltip: 'Rezar con voz',
-                color: colores.acento,
-                // En espejo con la casita: al ras del borde derecho, con 48 dp de área de toque.
-                alignment: AlignmentDirectional.centerEnd,
-                padding: EdgeInsets.zero,
-                style: IconButton.styleFrom(
-                  minimumSize: Size.square(AppTheme.altoBoton(context)),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              AnclaConsejo(
+                consejo: Consejo.rezoVoz,
+                builder: (context, usar) => IconButton(
+                  onPressed: () {
+                    usar();
+                    rezar();
+                  },
+                  icon: const Icon(Icons.volume_up_outlined),
+                  tooltip: 'Rezar con voz',
+                  color: colores.acento,
+                  // En espejo con la casita: al ras del borde derecho, con 48 dp de área de toque.
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    minimumSize: Size.square(AppTheme.altoBoton(context)),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
               ),
             ],
@@ -96,12 +104,15 @@ class BarraRezo extends StatelessWidget {
         Semantics(
           label: 'Progreso del rosario: ${(progreso * 100).round()} por ciento',
           excludeSemantics: true,
-          child: LinearProgressIndicator(
-            value: progreso,
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(AppTokens.radioS),
-            color: colores.acento,
-            backgroundColor: colores.suave,
+          child: AnclaConsejo(
+            consejo: Consejo.rezoAvance,
+            builder: (_, _) => LinearProgressIndicator(
+              value: progreso,
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(AppTokens.radioS),
+              color: colores.acento,
+              backgroundColor: colores.suave,
+            ),
           ),
         ),
       ],

@@ -415,6 +415,49 @@ final recorridos =<Recorrido>[
     preferencias: const {'pref_guia_vista': false},
   ),
   Recorrido(
+    'consejos en pantalla',
+    (tester, revisar) async {
+      // Con letra muy grande y poca altura algún consejo no cabe y queda pendiente: se cierra solo si salió.
+      Future<void> parada(String pantalla) async {
+        await revisar(pantalla);
+        final entendido = find.text('Entendido');
+        if (entendido.evaluate().isEmpty) return;
+        await tocar(tester, entendido);
+        await revisar('$pantalla, cerrado');
+      }
+
+      for (final opcion in ['Mis rosarios', 'Mis oraciones', 'Agendar Rosario', 'Configuración']) {
+        await parada('inicio con consejo, antes de $opcion');
+        await _abrirDesdeMenu(tester, opcion);
+        await parada('$opcion con consejo');
+        if (opcion == 'Mis rosarios') {
+          await tester.scrollUntilVisible(
+            find.text('Siete Dolores de María'),
+            200,
+            scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+          );
+          await tocar(tester, find.text('Siete Dolores de María'));
+          await parada('constructor con consejo');
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
+      await tocar(tester, find.text('Comenzar a Rezar'));
+      for (var paso = 1; paso <= 4; paso++) {
+        await parada('paso $paso con consejo');
+        await tocar(tester, find.text('Continuar'));
+      }
+      await tocar(tester, find.byTooltip('Rezar con voz'));
+      await tocar(tester, find.text('Rezar ahora'));
+      await parada('controles de la voz con consejo');
+      await tocar(tester, find.text('Detener voz'));
+    },
+    preferencias: const {'pref_consejos_vistos': <String>[]},
+    biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
+  ),
+  Recorrido(
     'rosario de Comenzar a Rezar',
     (tester, revisar) async {
       await tocar(tester, find.text('Rosario tradicional · Cambiar'));

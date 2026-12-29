@@ -56,6 +56,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     required this.dibujo,
     required this.cuenta,
     required this.bordeCuenta,
+    required this.consejo,
+    required this.sobreConsejo,
+    this.bordeConsejo,
   });
 
   final SeccionColores iniciales;
@@ -78,6 +81,13 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   /// Relleno y borde de las cuentas del rosario ya rezadas.
   final Color cuenta;
   final Color bordeCuenta;
+
+  /// Globo de los consejos en pantalla y lo que va encima.
+  final Color consejo;
+  final Color sobreConsejo;
+
+  /// Borde del globo (solo en alto contraste).
+  final Color? bordeConsejo;
 
   /// Punto de luz de las cuentas dibujadas.
   Color get brilloDibujo => Color.lerp(dibujo, const Color(0xFFFFFFFF), .6)!;
@@ -119,6 +129,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     dibujo: Color(0xFF6D3FC0),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFB45309),
+    consejo: Color(0xFF172554),
+    sobreConsejo: Color(0xFFFFFFFF),
   );
 
   static const oscuro = SeccionesTema(
@@ -151,6 +163,8 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     dibujo: Color(0xFFB6A4F0),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFFDE68A),
+    consejo: Color(0xFFFFF3D1),
+    sobreConsejo: Color(0xFF2A2000),
   );
 
   /// Fondo blanco liso, texto casi negro y bordes marcados.
@@ -186,6 +200,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     dibujo: Color(0xFF172554),
     cuenta: Color(0xFF000000),
     bordeCuenta: Color(0xFF000000),
+    consejo: Color(0xFF000000),
+    sobreConsejo: Color(0xFFFFFFFF),
+    bordeConsejo: Color(0xFFFFFFFF),
   );
 
   /// Fondo negro liso, texto claro y bordes marcados.
@@ -221,6 +238,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     dibujo: Color(0xFFFFFFFF),
     cuenta: Color(0xFFFFFFFF),
     bordeCuenta: Color(0xFFFFFFFF),
+    consejo: Color(0xFFFFFFFF),
+    sobreConsejo: Color(0xFF000000),
+    bordeConsejo: Color(0xFF000000),
   );
 
   /// Variante que corresponde al tema.
@@ -250,6 +270,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     Color? dibujo,
     Color? cuenta,
     Color? bordeCuenta,
+    Color? consejo,
+    Color? sobreConsejo,
+    Color? bordeConsejo,
   }) {
     return SeccionesTema(
       iniciales: iniciales ?? this.iniciales,
@@ -262,6 +285,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
       dibujo: dibujo ?? this.dibujo,
       cuenta: cuenta ?? this.cuenta,
       bordeCuenta: bordeCuenta ?? this.bordeCuenta,
+      consejo: consejo ?? this.consejo,
+      sobreConsejo: sobreConsejo ?? this.sobreConsejo,
+      bordeConsejo: bordeConsejo ?? this.bordeConsejo,
     );
   }
 
@@ -281,6 +307,9 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
       dibujo: Color.lerp(dibujo, other.dibujo, t)!,
       cuenta: Color.lerp(cuenta, other.cuenta, t)!,
       bordeCuenta: Color.lerp(bordeCuenta, other.bordeCuenta, t)!,
+      consejo: Color.lerp(consejo, other.consejo, t)!,
+      sobreConsejo: Color.lerp(sobreConsejo, other.sobreConsejo, t)!,
+      bordeConsejo: Color.lerp(bordeConsejo, other.bordeConsejo, t),
     );
   }
 }

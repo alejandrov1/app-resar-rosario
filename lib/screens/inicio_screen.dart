@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/rosario_tradicional.dart';
+import '../logic/consejos.dart';
 import '../logic/rosario_de_inicio.dart';
 import '../logic/rosario_session.dart';
 import '../models/prayer_models.dart';
@@ -16,6 +17,7 @@ import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/consejos_pantalla.dart';
 import '../widgets/dibujo_rosario.dart';
 import '../widgets/elegir_rosario_de_inicio.dart';
 import '../widgets/etiqueta_boton.dart';
@@ -36,6 +38,9 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
       CurvedAnimation(parent: _animacion, curve: const Interval(0, 0.6, curve: Curves.easeOut));
   late final Animation<Offset> _subir = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero)
       .animate(CurvedAnimation(parent: _animacion, curve: const Interval(0.3, 1, curve: Curves.easeOutCubic)));
+
+  /// Con el menú abierto los consejos se esconden.
+  bool _menuAbierto = false;
 
   @override
   void dispose() {
@@ -58,13 +63,19 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
     final textos = Theme.of(context).textTheme;
     final estiloSecundario = TextButton.styleFrom(foregroundColor: secciones.tituloInicio);
     // Qué rosario empieza; toda la línea abre la hoja para elegir otro.
-    final cambiar = TextButton(
-      onPressed: () => mostrarElegirRosarioDeInicio(context),
-      style: estiloSecundario,
-      child: Semantics(
-        label: 'Rosario que empieza: ${rosario.nombre}. Cambiar',
-        excludeSemantics: true,
-        child: EtiquetaBoton('${rosario.nombre} · Cambiar'),
+    final cambiar = AnclaConsejo(
+      consejo: Consejo.inicioCambiar,
+      builder: (context, usar) => TextButton(
+        onPressed: () {
+          usar();
+          mostrarElegirRosarioDeInicio(context);
+        },
+        style: estiloSecundario,
+        child: Semantics(
+          label: 'Rosario que empieza: ${rosario.nombre}. Cambiar',
+          excludeSemantics: true,
+          child: EtiquetaBoton('${rosario.nombre} · Cambiar'),
+        ),
       ),
     );
     final misRosarios = TextButton(
@@ -73,13 +84,23 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
       child: const EtiquetaBoton('Mis rosarios'),
     );
 
-    return Scaffold(
+    final pantalla = Scaffold(
       extendBodyBehindAppBar: true,
+      onDrawerChanged: (abierto) => setState(() => _menuAbierto = abierto),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         foregroundColor: secciones.tituloInicio,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: AnclaConsejo(
+          consejo: Consejo.inicioMenu,
+          builder: (context, usar) => DrawerButton(
+            onPressed: () {
+              usar();
+              Scaffold.of(context).openDrawer();
+            },
+          ),
+        ),
         // El fondo es un degradado que cambia con el tema: los iconos de la barra de estado también.
         systemOverlayStyle: estiloBarras(iconosParaTema(Theme.of(context).brightness)),
       ),
@@ -149,30 +170,36 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        FilledButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            // El tradicional empieza exactamente como siempre: los mismos 93 pasos.
-                            if (rosario.id == rosarioTradicional.id) {
-                              sesion.comenzar();
-                            } else {
-                              sesion.comenzar(rosario: rosario, oraciones: oraciones);
-                            }
-                          },
-                          style: FilledButton.styleFrom(
-                            backgroundColor: colores.boton,
-                            foregroundColor: colores.sobreBoton,
-                          ),
-                          // La etiqueta no se parte: si no cabe con letra grande, se reduce.
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.favorite_rounded),
-                                SizedBox(width: AppTokens.espacioS),
-                                Text('Comenzar a Rezar', maxLines: 1),
-                              ],
+                        EvitarConsejo(
+                          child: AnclaConsejo(
+                            consejo: Consejo.inicioComenzar,
+                            // Al tocarlo la pantalla cambia al rezo, y eso ya cierra su consejo.
+                            builder: (_, _) => FilledButton(
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                // El tradicional empieza exactamente como siempre: los mismos 93 pasos.
+                                if (rosario.id == rosarioTradicional.id) {
+                                  sesion.comenzar();
+                                } else {
+                                  sesion.comenzar(rosario: rosario, oraciones: oraciones);
+                                }
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: colores.boton,
+                                foregroundColor: colores.sobreBoton,
+                              ),
+                              // La etiqueta no se parte: si no cabe con letra grande, se reduce.
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.favorite_rounded),
+                                    SizedBox(width: AppTokens.espacioS),
+                                    Text('Comenzar a Rezar', maxLines: 1),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -195,6 +222,12 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
           ),
         ),
       ),
+    );
+    return ConsejosPantalla(
+      consejos: const [Consejo.inicioComenzar, Consejo.inicioMisterios, Consejo.inicioCambiar, Consejo.inicioMenu],
+      activo: sesion.enInicio,
+      escondido: _menuAbierto,
+      child: pantalla,
     );
   }
 }
@@ -230,9 +263,16 @@ class _MisterioDelDia extends StatelessWidget {
   final SeccionColores colores;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      AnclaConsejo(consejo: Consejo.inicioMisterios, builder: _tarjeta);
+
+  Widget _tarjeta(BuildContext context, VoidCallback usar) {
     final textos = Theme.of(context).textTheme;
-    void abrir() => showDialog<void>(context: context, builder: (_) => MisteriosDelDiaDialog(tipo: tipo, dia: dia));
+    void abrir() {
+      usar();
+      showDialog<void>(context: context, builder: (_) => MisteriosDelDiaDialog(tipo: tipo, dia: dia));
+    }
+
     return Card(
       margin: EdgeInsets.zero,
       child: Semantics(

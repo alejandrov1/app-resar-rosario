@@ -13,6 +13,7 @@ import 'services/rezo_con_voz.dart';
 import 'services/servicios_dispositivo.dart';
 import 'theme/app_theme.dart';
 import 'theme/barras_sistema.dart';
+import 'widgets/consejos_pantalla.dart';
 
 /// Raíz de la app: proveedores, temas, idioma y escalado de texto.
 class SantoRosarioApp extends StatelessWidget {
@@ -74,6 +75,7 @@ class SantoRosarioApp extends StatelessWidget {
               ),
             );
           },
+          navigatorObservers: [observadorPantallas],
           home: const PrincipalScreen(),
         ),
       ),

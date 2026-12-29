@@ -8,6 +8,7 @@ import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/services/rezo_con_voz.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
+import 'package:app_resar_rosario/widgets/consejos_pantalla.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -106,6 +107,6 @@ Widget envolver(
       ),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
-    child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),
+    child: MaterialApp(theme: tema ?? AppTheme.claro(), navigatorObservers: [observadorPantallas], home: hijo),
   );
 }

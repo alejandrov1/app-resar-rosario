@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/consejos.dart';
 import '../logic/voces_naturales.dart';
 import '../services/descarga_voces.dart';
 import '../services/preferences_service.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/boton_destructivo.dart';
+import '../widgets/consejos_pantalla.dart';
 import '../widgets/control_tamano_texto.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/selector_opciones.dart';
@@ -21,7 +23,7 @@ class ConfiguracionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final prefs = context.watch<PreferencesService>();
 
-    return Scaffold(
+    final pantalla = Scaffold(
       appBar: AppBar(title: const Text('Configuración')),
       body: ListView(
         // El margen centra el contenido en tabletas y el inferior respeta la barra de navegación.
@@ -95,6 +97,7 @@ class ConfiguracionScreen extends StatelessWidget {
         ],
       ),
     );
+    return ConsejosPantalla(consejos: const [Consejo.configuracionLetra], child: pantalla);
   }
 
   Future<void> _confirmarRestablecer(BuildContext context, PreferencesService prefs) async {

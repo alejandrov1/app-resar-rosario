@@ -1,3 +1,4 @@
+import 'package:app_resar_rosario/widgets/consejos_pantalla.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,19 @@ void _etiquetasEnUnaLinea(WidgetTester tester, String pantalla) {
       expect(cajas.map((c) => c.top.round()).toSet(), hasLength(1),
           reason: '$pantalla: la etiqueta "${parrafo.text.toPlainText()}" se parte en varias líneas');
     }
+  }
+}
+
+/// El globo de un consejo queda dentro de [areaUtil] y no tapa el botón principal de la pantalla.
+void _elConsejoNoTapa(WidgetTester tester, String pantalla, Rect areaUtil) {
+  final globo = find.byType(GloboConsejo);
+  if (globo.evaluate().isEmpty) return;
+  final rect = tester.getRect(globo);
+  expect(areaUtil.expandToInclude(rect), areaUtil, reason: '$pantalla: el consejo $rect se sale de $areaUtil');
+  for (final principal in find.byType(EvitarConsejo).evaluate()) {
+    final caja = principal.renderObject! as RenderBox;
+    final control = caja.localToGlobal(Offset.zero) & caja.size;
+    expect(rect.overlaps(control), isFalse, reason: '$pantalla: el consejo $rect tapa $control');
   }
 }
 
@@ -83,6 +97,7 @@ void main() {
             await recorrido.recorrer(tester, (pantalla) async {
               expect(tester.takeException(), isNull, reason: pantalla);
               _etiquetasEnUnaLinea(tester, pantalla);
+              _elConsejoNoTapa(tester, pantalla, areaUtil);
               for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar', 'Empezar']) {
                 final boton = find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
                 if (boton.evaluate().isEmpty) continue;
@@ -201,6 +216,7 @@ void main() {
       await recorrido.recorrer(tester, (pantalla) async {
         expect(tester.takeException(), isNull, reason: pantalla);
         _etiquetasEnUnaLinea(tester, pantalla);
+        _elConsejoNoTapa(tester, pantalla, const Rect.fromLTRB(0, 24, 360, 640 - 48));
       });
     });
   }
