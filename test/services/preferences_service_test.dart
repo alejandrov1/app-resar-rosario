@@ -1,4 +1,5 @@
 import 'package:app_resar_rosario/models/voz.dart';
+import 'package:app_resar_rosario/logic/consejos.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,6 +163,54 @@ void main() {
     test('las pruebas la dan por vista salvo que pidan lo contrario', () async {
       expect((await preferenciasDePrueba()).guiaVista, isTrue);
       expect((await preferenciasDePrueba({'pref_guia_vista': false})).guiaVista, isFalse);
+    });
+  });
+
+  group('consejos vistos', () {
+    Future<PreferencesService> reabrir() async => PreferencesService(await SharedPreferences.getInstance());
+
+    test('se guardan, se recuperan y restablecer no los borra', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await reabrir();
+      expect(p.consejosVistos, isEmpty);
+      p
+        ..marcarConsejoVisto(Consejo.rezoVoz)
+        ..marcarConsejoVisto(Consejo.inicioMenu)
+        ..resetToDefaults();
+      expect(p.consejosVistos, {Consejo.rezoVoz, Consejo.inicioMenu});
+      expect((await reabrir()).consejosVistos, {Consejo.rezoVoz, Consejo.inicioMenu});
+    });
+
+    test('olvidarlos los borra del teléfono', () async {
+      SharedPreferences.setMockInitialValues({'pref_consejos_vistos': ['rezo_voz']});
+      final p = await reabrir();
+      expect(p.consejosVistos, {Consejo.rezoVoz});
+      p.olvidarConsejos();
+      expect(p.consejosVistos, isEmpty);
+      expect((await reabrir()).consejosVistos, isEmpty);
+    });
+
+    test('un id desconocido o un valor que no es una lista se ignora', () async {
+      SharedPreferences.setMockInitialValues({'pref_consejos_vistos': ['otro', 'rezo_voz']});
+      expect((await reabrir()).consejosVistos, {Consejo.rezoVoz});
+      SharedPreferences.setMockInitialValues({'pref_consejos_vistos': 'rezo_voz'});
+      expect((await reabrir()).consejosVistos, isEmpty);
+    });
+
+    test('marcar uno otra vez no avisa de nuevo', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await reabrir();
+      var avisos = 0;
+      p.addListener(() => avisos++);
+      p
+        ..marcarConsejoVisto(Consejo.rezoVoz)
+        ..marcarConsejoVisto(Consejo.rezoVoz);
+      expect(avisos, 1);
+    });
+
+    test('las pruebas los dan por vistos salvo que pidan lo contrario', () async {
+      expect((await preferenciasDePrueba()).consejosVistos, Consejo.values.toSet());
+      expect((await preferenciasDePrueba({'pref_consejos_vistos': <String>[]})).consejosVistos, isEmpty);
     });
   });
 

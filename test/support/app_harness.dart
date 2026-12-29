@@ -1,4 +1,5 @@
 import 'package:app_resar_rosario/app.dart';
+import 'package:app_resar_rosario/logic/consejos.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/descarga_voces.dart';
@@ -19,12 +20,20 @@ import 'servicios_falsos.dart';
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
 final DateTime lunes = DateTime(2026, 11, 9, 8);
 
-/// Preferencias de prueba, vacías o con [valores] ya guardados. La guía de la app se da por vista para que la app
-/// abra en Inicio; una prueba de la guía pasa `{'pref_guia_vista': false}`.
+/// Preferencias de prueba, vacías o con [valores] ya guardados. La bienvenida y los consejos se dan por vistos para que
+/// la app abra en Inicio y nada flote encima. Una prueba de la bienvenida pasa `{'pref_guia_vista': false}`; una de los
+/// consejos, [sinConsejosVistos].
 Future<PreferencesService> preferenciasDePrueba([Map<String, Object> valores = const {}]) async {
-  SharedPreferences.setMockInitialValues({'pref_guia_vista': true, ...valores});
+  SharedPreferences.setMockInitialValues({
+    'pref_guia_vista': true,
+    'pref_consejos_vistos': [for (final c in Consejo.values) c.id],
+    ...valores,
+  });
   return PreferencesService(await SharedPreferences.getInstance());
 }
+
+/// Preferencias de quien todavía no ha visto ningún consejo.
+const Map<String, Object> sinConsejosVistos = {'pref_consejos_vistos': <String>[]};
 
 /// Servicio de recordatorios con el doble del sistema. Usa las preferencias simuladas que ya estén puestas.
 Future<NotificationService> notificacionesDePrueba(
