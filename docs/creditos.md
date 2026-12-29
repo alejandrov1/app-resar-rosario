@@ -9,7 +9,6 @@ aparece aquí.
 | Archivo | Qué es | Cómo se hizo |
 |---|---|---|
 | `lib/widgets/dibujo_rosario.dart` | Rosario de Inicio | Dibujado por código, desde cero. No calca ninguna imagen. |
-| `lib/widgets/ilustracion_guia.dart` | Dibujos de la guía | Dibujados por código, con íconos de Material. |
 | `assets/icons/icono-rosario.png` | Ícono en «Acerca de» | `tool/exportar_icono.dart` lo exporta de `lib/widgets/dibujo_icono.dart`. |
 | `tool/icono/completo.png`, `tool/icono/frente.png`, `tool/icono/monocromo.png` | Originales del ícono | Mismo programa. |
 | `android/app/src/main/ic_launcher-playstore.png` | Ícono de 512 px | Mismo programa. |

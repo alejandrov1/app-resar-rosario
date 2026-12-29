@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
 /// El tamaño del texto de la app: el porcentaje, el deslizador y una vista previa, para ir dentro de una tarjeta.
-/// Lo usan Configuración y el último paso de la guía, con la misma preferencia: al moverlo, toda la app cambia.
+/// Lo usan Configuración y la bienvenida, con la misma preferencia: al moverlo, toda la app cambia.
 class ControlTamanoTexto extends StatelessWidget {
   const ControlTamanoTexto({super.key});
 

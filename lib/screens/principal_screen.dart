@@ -9,13 +9,13 @@ import '../models/oracion.dart';
 import '../services/notification_service.dart';
 import '../services/preferences_service.dart';
 import '../services/servicios_dispositivo.dart';
-import 'guia_screen.dart';
+import 'bienvenida_screen.dart';
 import 'inicio_screen.dart';
 import 'oracion_form_screen.dart';
 import 'rezo_screen.dart';
 
 /// Muestra el inicio o el rezo según la sesión, atiende el texto que comparten otras apps y, la primera vez, abre la
-/// guía de la app.
+/// bienvenida.
 class PrincipalScreen extends StatefulWidget {
   const PrincipalScreen({super.key});
 
@@ -51,21 +51,21 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
       debugPrint('No se pudo leer el texto compartido al abrir: $error');
     }
     if (inicial != null) {
-      // La oración compartida se abre sola: esta vez no sale la guía; saldrá la próxima vez que se abra la app.
+      // La oración compartida se abre sola: esta vez no sale la bienvenida; saldrá la próxima vez que se abra la app.
       await _abrir(inicial);
       return;
     }
-    _abrirGuiaSiFalta();
+    _abrirBienvenidaSiFalta();
   }
 
-  /// La guía sale sola hasta que se ve. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
-  void _abrirGuiaSiFalta() {
+  /// La bienvenida sale sola hasta que se ve. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
+  void _abrirBienvenidaSiFalta() {
     if (!mounted || context.read<PreferencesService>().guiaVista) return;
-    // Si mientras tanto llegó un texto compartido, "Nueva oración" ya está abierta y la guía no la tapa.
+    // Si mientras tanto llegó un texto compartido, "Nueva oración" ya está abierta y la bienvenida no la tapa.
     if (_abrioTextoCompartido) return;
     // En las pruebas de una sola pantalla no hay servicio de recordatorios.
     if (context.read<NotificationService?>()?.launchedByNotification ?? false) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GuiaScreen()));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BienvenidaScreen()));
   }
 
   /// Abre "Nueva oración" con el texto cargado; el usuario decide si la guarda.

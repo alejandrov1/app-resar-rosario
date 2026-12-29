@@ -22,7 +22,7 @@ void main() {
     for (final recorrido in recorridos) {
       testWidgets('$tema · ${recorrido.nombre}: todo texto se lee', (tester) async {
         await tester.pumpWidget(await appDePrueba(
-          preferencias: preferencias,
+          preferencias: {...preferencias, ...recorrido.preferencias},
           gateway: recorrido.gateway?.call(),
           biblioteca: recorrido.biblioteca?.call(),
           servicios: recorrido.servicios?.call(),

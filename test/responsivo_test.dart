@@ -71,7 +71,7 @@ void main() {
           try {
             await tester.pumpWidget(
               await appDePrueba(
-                preferencias: {'pref_text_scale': escalaApp},
+                preferencias: {'pref_text_scale': escalaApp, ...recorrido.preferencias},
                 gateway: recorrido.gateway?.call(),
                 biblioteca: recorrido.biblioteca?.call(),
                 servicios: recorrido.servicios?.call(),
@@ -83,7 +83,7 @@ void main() {
             await recorrido.recorrer(tester, (pantalla) async {
               expect(tester.takeException(), isNull, reason: pantalla);
               _etiquetasEnUnaLinea(tester, pantalla);
-              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar']) {
+              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar', 'Empezar']) {
                 final boton = find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
                 if (boton.evaluate().isEmpty) continue;
                 final rect = tester.getRect(boton.first);
@@ -191,7 +191,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         await appDePrueba(
-          preferencias: {'pref_text_scale': 2.0, 'pref_large_buttons': true},
+          preferencias: {'pref_text_scale': 2.0, 'pref_large_buttons': true, ...recorrido.preferencias},
           gateway: recorrido.gateway?.call(),
           biblioteca: recorrido.biblioteca?.call(),
           servicios: recorrido.servicios?.call(),

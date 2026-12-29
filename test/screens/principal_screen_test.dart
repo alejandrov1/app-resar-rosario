@@ -215,7 +215,7 @@ void main() {
     }
   });
 
-  group('la guía de la primera vez', () {
+  group('la bienvenida de la primera vez', () {
     const bienvenida = 'Bienvenido a Santo Rosario';
 
     Future<void> abrirPorPrimeraVez(
@@ -248,25 +248,15 @@ void main() {
 
     Future<bool?> guardada() async => (await SharedPreferences.getInstance()).getBool('pref_guia_vista');
 
-    testWidgets('sale sola la primera vez; saltarla regresa a Inicio y no vuelve a salir', (tester) async {
+    testWidgets('sale sola la primera vez; Empezar regresa a Inicio y no vuelve a salir', (tester) async {
       await abrirPorPrimeraVez(tester);
       expect(find.text(bienvenida), findsOneWidget);
-      await tocar(tester, find.text('Saltar'));
+      await tocar(tester, find.text('Empezar'));
       expect(find.text('Comenzar a Rezar'), findsOneWidget);
       expect(await guardada(), isTrue);
       await reabrir(tester);
       expect(find.text(bienvenida), findsNothing);
       expect(find.text('Comenzar a Rezar'), findsOneWidget);
-    });
-
-    testWidgets('terminarla con Empezar la deja vista', (tester) async {
-      await abrirPorPrimeraVez(tester);
-      for (var i = 0; i < 6; i++) {
-        await tocar(tester, find.text('Siguiente'));
-      }
-      await tocar(tester, find.text('Empezar'));
-      expect(find.text('Comenzar a Rezar'), findsOneWidget);
-      expect(await guardada(), isTrue);
     });
 
     testWidgets('cerrarla con el botón Atrás del sistema la deja vista', (tester) async {
@@ -286,7 +276,7 @@ void main() {
       expect(find.text(bienvenida), findsOneWidget);
     });
 
-    testWidgets('un texto compartido con la guía abierta abre Nueva oración encima', (tester) async {
+    testWidgets('un texto compartido con la bienvenida abierta abre Nueva oración encima', (tester) async {
       final recibido = TextoRecibidoFalso();
       await abrirPorPrimeraVez(tester, recibido: recibido);
       expect(find.text(bienvenida), findsOneWidget);
@@ -313,11 +303,11 @@ void main() {
       expect(await guardada(), isFalse);
     });
 
-    testWidgets('si no se puede consultar el texto inicial, Inicio sale y la guía se abre', (tester) async {
+    testWidgets('si no se puede consultar el texto inicial, Inicio sale y la bienvenida se abre', (tester) async {
       final recibido = TextoRecibidoFalso()..errorInicial = StateError('sin texto');
       await abrirPorPrimeraVez(tester, recibido: recibido);
       expect(find.text(bienvenida), findsOneWidget);
-      await tocar(tester, find.text('Saltar'));
+      await tocar(tester, find.text('Empezar'));
       expect(find.text('Comenzar a Rezar'), findsOneWidget);
     });
 

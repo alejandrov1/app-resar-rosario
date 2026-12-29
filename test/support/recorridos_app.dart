@@ -16,7 +16,7 @@ typedef Revisar = Future<void> Function(String pantalla);
 
 /// Un camino por la app, desde el inicio recién abierto, que pasa por varias pantallas.
 class Recorrido {
-  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca, this.servicios});
+  const Recorrido(this.nombre, this.recorrer, {this.gateway, this.biblioteca, this.servicios, this.preferencias = const {}});
 
   final String nombre;
   final Future<void> Function(WidgetTester tester, Revisar revisar) recorrer;
@@ -29,6 +29,9 @@ class Recorrido {
 
   /// Servicios del teléfono para este recorrido (p. ej. sin voces en español).
   final ServiciosDispositivo Function()? servicios;
+
+  /// Preferencias guardadas antes de abrir la app (p. ej. sin consejos vistos).
+  final Map<String, Object> preferencias;
 }
 
 /// Las 4 variantes de tema como preferencias guardadas (ThemeMode: 1 claro, 2 oscuro).
@@ -402,13 +405,15 @@ final recorridos =<Recorrido>[
     },
     biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
   ),
-  Recorrido('guía de la app', (tester, revisar) async {
-    await _abrirDesdeMenu(tester, 'Cómo usar la app');
-    for (var paso = 1; paso <= 7; paso++) {
-      await revisar('guía, paso $paso');
-      await tocar(tester, find.text(paso == 7 ? 'Empezar' : 'Siguiente'));
-    }
-  }),
+  Recorrido(
+    'bienvenida',
+    (tester, revisar) async {
+      await revisar('bienvenida');
+      await tocar(tester, find.text('Empezar'));
+      await revisar('inicio tras la bienvenida');
+    },
+    preferencias: const {'pref_guia_vista': false},
+  ),
   Recorrido(
     'rosario de Comenzar a Rezar',
     (tester, revisar) async {
