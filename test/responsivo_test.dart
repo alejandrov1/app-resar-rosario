@@ -113,9 +113,9 @@ void main() {
                     reason: '$pantalla: "$texto" $rect se sale de $areaUtil');
               }
               if (revisarGuias) {
-                // Acostado, con el consejo de la voz abierto, la casita asoma por la orilla de lo que se desliza y la
-                // regla mide solo ese pedazo. Entera se mide en la parada siguiente, con el consejo cerrado.
-                final asoma = tamano.height < 400 && pantalla == 'controles de la voz con consejo';
+                // Acostado, con el consejo de la voz abierto o recién cerrado, la casita asoma por la orilla de lo que
+                // se desliza y la regla mide solo ese pedazo. Entera la mide el recorrido "rezo con voz".
+                final asoma = tamano.height < 400 && pantalla.startsWith('controles de la voz con consejo');
                 if (!asoma) await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: pantalla);
                 await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: pantalla);
               }
