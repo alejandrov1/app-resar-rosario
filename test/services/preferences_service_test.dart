@@ -166,6 +166,29 @@ void main() {
     });
   });
 
+  group('recorrido guiado', () {
+    Future<PreferencesService> reabrir() async => PreferencesService(await SharedPreferences.getInstance());
+
+    test('sin nada guardado no se ha visto; marcado se conserva al reabrir y al restablecer', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await reabrir();
+      expect(p.recorridoVisto, isFalse);
+      p.marcarRecorridoVisto();
+      expect(p.recorridoVisto, isTrue);
+      p.resetToDefaults();
+      expect(p.recorridoVisto, isTrue);
+      expect((await reabrir()).recorridoVisto, isTrue);
+    });
+
+    test('quien viene de los consejos no lo tiene visto y se limpian las claves viejas', () async {
+      SharedPreferences.setMockInitialValues({'pref_guia_vista': true, 'pref_consejos_vistos': ['inicio_menu']});
+      final prefs = await SharedPreferences.getInstance();
+      expect(PreferencesService(prefs).recorridoVisto, isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(prefs.containsKey('pref_guia_vista') || prefs.containsKey('pref_consejos_vistos'), isFalse);
+    }, skip: 'tarea 5');
+  });
+
   group('consejos vistos', () {
     Future<PreferencesService> reabrir() async => PreferencesService(await SharedPreferences.getInstance());
 

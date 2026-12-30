@@ -18,6 +18,7 @@ class PreferencesService extends ChangeNotifier {
         _avisoVocesNaturales = _prefs.get(_kAvisoVocesNaturales) == true,
         _guiaVista = _prefs.get(_kGuiaVista) == true,
         _consejosVistos = _leerConsejosVistos(_prefs),
+        _recorridoVisto = _prefs.get(_kRecorridoVisto) == true,
         _rosarioDeInicio = _leerRosarioDeInicio(_prefs);
 
   static const double minTextScale = 0.8;
@@ -32,6 +33,7 @@ class PreferencesService extends ChangeNotifier {
   static const String _kAvisoVocesNaturales = 'pref_aviso_voces_naturales';
   static const String _kGuiaVista = 'pref_guia_vista';
   static const String _kConsejosVistos = 'pref_consejos_vistos';
+  static const String _kRecorridoVisto = 'pref_recorrido_visto';
   static const String _kRosarioDeInicio = 'pref_rosario_inicio';
 
   final SharedPreferences _prefs;
@@ -44,6 +46,7 @@ class PreferencesService extends ChangeNotifier {
   bool _avisoVocesNaturales;
   bool _guiaVista;
   Set<Consejo> _consejosVistos;
+  bool _recorridoVisto;
   String? _rosarioDeInicio;
 
   double get textScaleFactor => _textScaleFactor;
@@ -80,6 +83,16 @@ class PreferencesService extends ChangeNotifier {
     if (_avisoVocesNaturales) return;
     _avisoVocesNaturales = true;
     unawaited(_prefs.setBool(_kAvisoVocesNaturales, true));
+    notifyListeners();
+  }
+
+  /// Si el recorrido guiado ya salió, aunque no se terminara. "Restablecer configuración" no lo borra.
+  bool get recorridoVisto => _recorridoVisto;
+
+  void marcarRecorridoVisto() {
+    if (_recorridoVisto) return;
+    _recorridoVisto = true;
+    unawaited(_prefs.setBool(_kRecorridoVisto, true));
     notifyListeners();
   }
 
