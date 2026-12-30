@@ -98,7 +98,8 @@ void main() {
     testWidgets('después, usar la app entera no saca ninguna explicación', (tester) async {
       await abrir(tester);
       await tester.tap(find.text('Ahora no'));
-      await tester.pumpAndSettle();
+      await tester.pumpAndSettle(RecorridoGuiado.pausa);
+      await tester.pump(RecorridoGuiado.pausa);
       await tocar(tester, find.text('Comenzar a Rezar'));
       for (var i = 0; i < 5; i++) {
         expect(find.text('Entendido'), findsNothing);
@@ -248,6 +249,48 @@ void main() {
         0,
       );
     }
+  });
+
+  for (final (tamano, letra) in const [(Size(360, 780), 1.0), (Size(411, 914), 1.3)]) {
+    testWidgets('al girar varias veces en ${tamano.width.round()} dp la luz sigue al control y la tarjeta cabe', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = letra;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = tamano;
+      await abrir(tester);
+      await llegarA(tester, PasoRecorrido.inicioMisterios);
+      for (final pantalla in [tamano.flipped, tamano, tamano.flipped, tamano]) {
+        tester.view.physicalSize = pantalla;
+        await tester.pumpAndSettle();
+        final todo = Offset.zero & pantalla;
+        for (final boton in ['Saltar', 'Atrás', 'Siguiente']) {
+          final lugar = tester.getRect(find.text(boton));
+          expect(todo.contains(lugar.topLeft) && todo.contains(lugar.bottomRight), isTrue, reason: '$pantalla $boton $lugar');
+        }
+        final control = tester.getRect(
+          find.byWidgetPredicate((w) => w is AnclaRecorrido && w.paso == PasoRecorrido.inicioMisterios),
+        );
+        expect(hueco(tester).overlaps(control), isTrue, reason: '$pantalla');
+        expect(hueco(tester).height, greaterThan(40), reason: '$pantalla');
+      }
+    });
+  }
+
+  testWidgets('un doble toque al cerrar no llega a la app', (tester) async {
+    await abrir(tester);
+    // El segundo toque cae en el mismo lugar, sobre la tarjeta de los misterios.
+    final lugar = tester.getCenter(find.text('Ver los 5 misterios'));
+    await tester.tap(find.text('Ahora no'));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tapAt(lugar);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    await tester.pump(RecorridoGuiado.pausa);
+    await tester.pump();
+    await tester.tapAt(lugar);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
   });
 
   testWidgets('si el control no aparece, a los 2 segundos sale la tarjeta y se puede seguir', (tester) async {

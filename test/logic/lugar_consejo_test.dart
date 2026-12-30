@@ -18,4 +18,11 @@ void main() {
   test('sin lugar, el hueco no tiene alto negativo', () {
     expect(huecoParaConsejo(area: area, objetivo: const Rect.fromLTRB(0, 0, 360, 640)).hueco.height, 0);
   });
+
+  test('si el control quedó fuera del área, el hueco no se sale de ella', () {
+    for (final fuera in const [Rect.fromLTRB(20, 700, 340, 760), Rect.fromLTRB(20, -90, 340, -20)]) {
+      final hueco = huecoParaConsejo(area: area, objetivo: fuera).hueco;
+      expect(hueco, area, reason: '$fuera');
+    }
+  });
 }

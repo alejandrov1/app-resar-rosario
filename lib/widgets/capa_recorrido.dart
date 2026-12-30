@@ -88,6 +88,12 @@ class _CapaRecorridoState extends State<CapaRecorrido> with TickerProviderStateM
   bool _vigilando = false;
   Timer? _espera;
 
+  /// Tamaño de la pantalla cuando se buscó el control: si cambia, puede haber que deslizar otra vez.
+  Size? _pantalla;
+
+  /// Corre justo después de cerrar: mientras, los toques no pasan, para que un doble toque no abra nada de la app.
+  Timer? _cierre;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -98,6 +104,7 @@ class _CapaRecorridoState extends State<CapaRecorrido> with TickerProviderStateM
   @override
   void dispose() {
     _espera?.cancel();
+    _cierre?.cancel();
     _viaje.dispose();
     _pulso.dispose();
     super.dispose();
@@ -105,6 +112,10 @@ class _CapaRecorridoState extends State<CapaRecorrido> with TickerProviderStateM
 
   void _cambiarA(PasoRecorrido? paso) {
     _desde = _paso == null ? null : _hueco;
+    _cierre?.cancel();
+    _cierre = paso != null || _paso == null
+        ? null
+        : Timer(RecorridoGuiado.pausa, () => setState(() => _cierre = null));
     _paso = paso;
     _hacia = null;
     _seDeslizo = false;
@@ -144,13 +155,26 @@ class _CapaRecorridoState extends State<CapaRecorrido> with TickerProviderStateM
     if (!(ModalRoute.of(ancla)?.isCurrent ?? true)) return;
     final visible = _parteVisible(ancla, caja);
     if (visible == null) return;
+    if (_pantalla != caja.size) {
+      _pantalla = caja.size;
+      _seDeslizo = false;
+    }
     if (!visible.entero && !_seDeslizo && Scrollable.maybeOf(ancla) != null) {
       _seDeslizo = true;
       unawaited(Scrollable.ensureVisible(ancla));
       WidgetsBinding.instance.scheduleFrame();
       return;
     }
-    if (visible.parte.isEmpty) return;
+    if (visible.parte.isEmpty) {
+      // Ya no se ve ni deslizando: mejor la tarjeta al centro que una luz donde no hay nada.
+      if (_hacia != null) {
+        setState(() {
+          _hacia = null;
+          _sinControl = true;
+        });
+      }
+      return;
+    }
     final hueco = visible.parte.inflate(_aire).intersect(Offset.zero & caja.size);
     if (hueco == _hacia) return;
     final primera = _hacia == null;
@@ -201,7 +225,10 @@ class _CapaRecorridoState extends State<CapaRecorrido> with TickerProviderStateM
       children: [
         ExcludeSemantics(
           excluding: paso != null,
-          child: ExcludeFocus(excluding: paso != null, child: widget.child),
+          child: ExcludeFocus(
+            excluding: paso != null,
+            child: AbsorbPointer(absorbing: _cierre != null, child: widget.child),
+          ),
         ),
         if (paso != null) ...[
           GestureDetector(
