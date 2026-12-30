@@ -18,7 +18,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: tema, home: const Scaffold(body: IlustracionRosario())));
       final imagen = tester.widget<Image>(find.byType(Image)).image as AssetImage;
       expect(imagen.assetName, 'assets/images/virgen-$version.webp');
-      expect(find.bySemanticsLabel('La Virgen María rodeada por un rosario'), findsOneWidget);
+      expect(find.bySemanticsLabel('La Virgen María en oración, con un rosario en las manos'), findsOneWidget);
     });
   }
 

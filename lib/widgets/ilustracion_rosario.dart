@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// La Virgen rodeada por el rosario, en Inicio. Sigue el tema: con fondo oscuro las cuentas son más claras. Las imágenes
-/// salen de `tool/virgen_del_rosario.py`.
+/// La Virgen en oración, con el rosario en las manos, en Inicio. Sigue el tema: con fondo oscuro el manto es más
+/// claro. Las imágenes salen de `tool/virgen_del_rosario.py`.
 class IlustracionRosario extends StatelessWidget {
   const IlustracionRosario({super.key});
 
@@ -10,7 +10,7 @@ class IlustracionRosario extends StatelessWidget {
     final version = Theme.of(context).brightness == Brightness.dark ? 'oscuro' : 'claro';
     return Image.asset(
       'assets/images/virgen-$version.webp',
-      semanticLabel: 'La Virgen María rodeada por un rosario',
+      semanticLabel: 'La Virgen María en oración, con un rosario en las manos',
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       // Al cambiar de tema se queda la anterior hasta que la nueva está lista: no parpadea.

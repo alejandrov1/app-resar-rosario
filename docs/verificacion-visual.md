@@ -1,6 +1,18 @@
 # Verificación visual en emuladores
 
+## Imagen de Inicio e ícono definitivos
+
+- **Fecha:** 30 de diciembre de 2026, con la variante de prueba en el Pixel 9.
+- **Qué cambió:** la Virgen lleva el rosario completo en las manos, con crucifijo y aureola dorada. El ícono es su rostro, sin
+  cuentas. iPhone tiene además un ícono oscuro y uno con tinte.
+- **Capturas:** `.superpowers/evidencias/portada-bocetos/telefono.png` (fuera de git).
+- **Comprobado:** Inicio en claro y oscuro, el ícono en la pantalla de arranque y en el cajón.
+- **Sin comprobar con esta imagen:** alto contraste, letra grande, teléfono acostado, pantalla chica, el ícono de un solo color
+  dentro de Android y los íconos oscuro y con tinte en un iPhone.
+
 ## Recorrido guiado y la Virgen en Inicio
+
+> Las filas de Inicio y del ícono se probaron con la imagen anterior, donde el rosario rodeaba a la Virgen.
 
 - **Fecha:** 30 de diciembre de 2026.
 - **Versión:** 1.0.0+2. En el Pixel 9, la variante de producción (x86_64). En el S24, la de prueba: el recorrido completo con

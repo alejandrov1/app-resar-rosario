@@ -8,9 +8,9 @@ aparece aquí.
 
 | Archivo | Qué es | Cómo se hizo |
 |---|---|---|
-| `assets/images/virgen-claro.webp`, `assets/images/virgen-oscuro.webp` | La Virgen y el rosario de Inicio | Dibujados por código, desde cero, con `tool/virgen_del_rosario.py`. No calcan ninguna imagen. |
+| `assets/images/virgen-claro.webp`, `assets/images/virgen-oscuro.webp` | La Virgen de Inicio, con el rosario en las manos | Dibujados por código, desde cero, con `tool/virgen_del_rosario.py`. No calcan ninguna imagen. |
 | `assets/icons/icono-rosario.png` | Ícono en «Acerca de» | Mismo programa. |
-| `tool/icono/completo.png`, `tool/icono/frente.png`, `tool/icono/monocromo.png`, `tool/icono/fondo.png` | Originales del ícono | Mismo programa. |
+| `tool/icono/completo.png`, `tool/icono/frente.png`, `tool/icono/monocromo.png`, `tool/icono/fondo.png`, `tool/icono/noche.png`, `tool/icono/tinte.png` | Originales del ícono | Mismo programa. |
 | `android/app/src/main/ic_launcher-playstore.png` | Ícono de 512 px | Mismo programa. |
 | `android/app/src/main/res/mipmap-*` y `drawable-*` (`launcher_icon.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png`, `ic_launcher_background.png`) | Ícono de Android | `flutter_launcher_icons`, a partir de los originales. |
 | `ios/Runner/Assets.xcassets/AppIcon.appiconset/` | Ícono de iPhone | `flutter_launcher_icons`, a partir de los originales. |
