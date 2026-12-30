@@ -7,6 +7,7 @@ import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/services/recorrido_guiado.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:app_resar_rosario/widgets/capa_recorrido.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -276,6 +277,18 @@ void main() {
       }
     });
   }
+
+  testWidgets('acostado se leen el título y dos renglones completos', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(780, 360);
+    addTearDown(tester.view.reset);
+    await abrir(tester);
+    await llegarA(tester, PasoRecorrido.inicioMisterios);
+    final titulo = tester.getSize(find.text(PasoRecorrido.inicioMisterios.titulo)).height;
+    final texto = find.descendant(of: tarjeta, matching: find.byType(SingleChildScrollView));
+    final renglon = AppTokens.textoNormal * AppTokens.interlineado;
+    expect(tester.getSize(texto).height, greaterThanOrEqualTo(titulo + AppTokens.espacioXS + renglon * 2 - 1));
+  });
 
   testWidgets('un doble toque al cerrar no llega a la app', (tester) async {
     await abrir(tester);

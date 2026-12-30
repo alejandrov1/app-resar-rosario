@@ -1,6 +1,41 @@
 # Verificación visual en emuladores
 
-## Fase 3: bienvenida y consejos
+## Recorrido guiado y la Virgen en Inicio
+
+- **Fecha:** 30 de diciembre de 2026.
+- **Versión:** 1.0.0+2. En el Pixel 9, la variante de producción (x86_64). En el S24, la de prueba: el recorrido completo con
+  `89afabe` y los giros con `6b03ea6`.
+- **Capturas:** `.superpowers/evidencias/recorrido-s24/`, `final-s24/` y `entrega-pixel9/` (fuera de git).
+
+| Prueba | Pixel 9 | S24 |
+|---|---|---|
+| Los 13 pasos, de principio a fin | — hasta el 6 | ✅ |
+| Cerrar y abrir 5 veces después: no sale nada | — | ✅ |
+| Forzar el cierre en el paso 6 y abrir: no sale nada | ✅ | — |
+| Instalar encima de la versión anterior: sale una vez y se conservan los rosarios | — | ✅ |
+| Atrás en el saludo cierra el recorrido; en los pasos 4 y 10 retrocede; la app no se cierra | — | ✅ |
+| Girar tres veces en el paso 1: la luz sigue al control y los botones se ven | ✅ | ✅ |
+| Inicio en claro, oscuro y los dos altos contrastes | ✅ | — |
+| Inicio con letra al 200 % y acostado | ✅ | — |
+| Ícono en el cajón | ✅ | — |
+| Ícono en la pantalla de arranque | — | ✅ |
+
+### Hallazgos
+
+- **Corregido: al girar varias veces, la luz señalaba un lugar vacío.**
+- **Corregido: un doble toque al cerrar abría la ventana de los misterios.**
+- **Corregido: acostado, el texto de la tarjeta se veía a la mitad.** Ahora caben el título y dos renglones.
+- **El S24 emulado se trabó** al abrir la app muchas veces seguidas; también dejó de responder su propia pantalla de inicio. En
+  el Pixel 9 se comparó el arranque con la versión anterior, cinco veces cada una: tarda lo mismo.
+
+### Sin comprobar
+
+- El recorrido con TalkBack o VoiceOver. Una prueba automática comprueba el texto que se anuncia y que lo de atrás queda oculto.
+- El ícono de un solo color dentro de Android, el gesto Atrás (se probó la tecla) y el emulador de pantalla chica.
+
+## Fase 3: bienvenida y consejos (histórico)
+
+> La bienvenida y los consejos se quitaron el 30 de diciembre de 2026. Los reemplaza el recorrido guiado.
 
 - **Fecha:** 29 de diciembre de 2026.
 - **Versión:** `ef5e66c`, variante de prueba (x86_64, depuración). El primer recorrido del Pixel 9, los dos altos contrastes del
@@ -91,5 +126,5 @@
 ## Pendiente en un teléfono
 
 - Escuchar la campana.
-- Con TalkBack, oír un consejo y cerrarlo con doble toque.
-- Rezar con voz con el consejo de los controles a la vista.
+- Con TalkBack, hacer el recorrido guiado y avanzar con doble toque.
+- Rezar un rosario con voz.

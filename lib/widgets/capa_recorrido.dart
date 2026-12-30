@@ -348,9 +348,11 @@ class TarjetaRecorrido extends StatefulWidget {
         MediaQuery.textScalerOf(context).scale(AppTokens.textoBoton) * 1.2 + AppTokens.espacioM,
       );
 
-  /// Los dos renglones de botones y dos renglones de texto.
+  /// Los dos renglones de botones, el título y dos renglones de texto.
   static double altoMinimo(BuildContext context) =>
       _altoBoton(context) * 2 +
+      MediaQuery.textScalerOf(context).scale(Theme.of(context).textTheme.titleLarge!.fontSize!) * 1.3 +
+      AppTokens.espacioXS +
       MediaQuery.textScalerOf(context).scale(AppTokens.textoNormal) * AppTokens.interlineado * 2 +
       AppTokens.espacioM * 2 +
       AppTokens.espacioS;
