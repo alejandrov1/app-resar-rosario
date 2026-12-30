@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/rosario_tradicional.dart';
-import '../logic/consejos.dart';
+import '../logic/recorrido.dart';
 import '../models/oracion.dart';
 import '../models/voz.dart';
 import '../services/biblioteca_service.dart';
@@ -16,7 +16,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/boton_destructivo.dart';
-import '../widgets/consejos_pantalla.dart';
+import '../widgets/capa_recorrido.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/letanias_widget.dart';
 import '../widgets/selector_opciones.dart';
@@ -197,15 +197,12 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
       ...tarjetas(oraciones),
     ];
 
-    final pantalla = Scaffold(
+    return Scaffold(
       appBar: AppBar(title: Text(widget.jaculatoria ? 'Elegir jaculatoria' : widget.elegir ? 'Elegir oración' : 'Mis oraciones')),
-      floatingActionButton: AnclaConsejo(
-        consejo: Consejo.oracionesCrear,
-        builder: (_, usar) => FloatingActionButton.extended(
-          onPressed: () {
-            usar();
-            _nuevaOracion();
-          },
+      floatingActionButton: AnclaRecorrido(
+        paso: PasoRecorrido.oracionesCrear,
+        child: FloatingActionButton.extended(
+          onPressed: _nuevaOracion,
           icon: const Icon(Icons.add),
           label: const EtiquetaBoton('Crear oración'),
         ),
@@ -247,8 +244,6 @@ class _MisOracionesScreenState extends State<MisOracionesScreen> {
         },
       ),
     );
-    // Eligiendo una oración para una parte no se explica cómo crear otra.
-    return ConsejosPantalla(consejos: [if (!widget.elegir) Consejo.oracionesCrear], child: pantalla);
   }
 }
 

@@ -89,6 +89,10 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   /// Borde del globo (solo en alto contraste).
   final Color? bordeConsejo;
 
+  /// Lo que oscurece la app durante el recorrido guiado, y el anillo del control iluminado.
+  Color get veloRecorrido => const Color(0xB8000000);
+  Color get anilloRecorrido => bordeConsejo == null ? const Color(0xFFFBBF24) : const Color(0xFFFFFFFF);
+
   /// Punto de luz de las cuentas dibujadas.
   Color get brilloDibujo => Color.lerp(dibujo, const Color(0xFFFFFFFF), .6)!;
 

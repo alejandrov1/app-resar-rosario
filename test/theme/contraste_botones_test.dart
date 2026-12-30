@@ -41,9 +41,13 @@ void main() {
         expect(contraste(esquema.onPrimary, esquema.primary), greaterThanOrEqualTo(4.5));
       });
 
-      test('los consejos se leen', () {
+      test('el recorrido se lee y su anillo se distingue del velo', () {
         expect(contraste(secciones.sobreConsejo, secciones.consejo), greaterThanOrEqualTo(4.5));
         expect(secciones.bordeConsejo != null, nombre.contains('contraste'));
+        for (final fondo in [esquema.surface, ...secciones.fondoInicio]) {
+          final velo = Color.alphaBlend(secciones.veloRecorrido, fondo);
+          expect(contraste(secciones.anilloRecorrido, velo), greaterThanOrEqualTo(3), reason: '$fondo');
+        }
       });
 
       test('la cabecera del menú se lee', () {

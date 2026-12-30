@@ -1,4 +1,7 @@
-import 'package:app_resar_rosario/widgets/consejos_pantalla.dart';
+import 'dart:math';
+
+import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/capa_recorrido.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,24 +43,28 @@ void _etiquetasEnUnaLinea(WidgetTester tester, String pantalla) {
   }
 }
 
-/// El globo de un consejo queda dentro de [areaUtil] y no tapa el botón principal de la pantalla.
-void _elConsejoNoTapa(WidgetTester tester, String pantalla, Rect areaUtil) {
-  final globo = find.byType(GloboConsejo);
-  if (globo.evaluate().isEmpty) return;
-  final rect = tester.getRect(globo);
-  expect(areaUtil.expandToInclude(rect), areaUtil, reason: '$pantalla: el consejo $rect se sale de $areaUtil');
-  for (final principal in find.byType(EvitarConsejo).evaluate()) {
-    final caja = principal.renderObject! as RenderBox;
-    final control = caja.localToGlobal(Offset.zero) & caja.size;
-    expect(rect.overlaps(control), isFalse, reason: '$pantalla: el consejo $rect tapa $control');
+/// La tarjeta del recorrido queda dentro de [areaUtil], con sus botones enteros, y si hay lugar no tapa el control que
+/// ilumina.
+void _laTarjetaCabe(WidgetTester tester, String pantalla, Rect areaUtil) {
+  final tarjeta = find.byType(TarjetaRecorrido);
+  if (tarjeta.evaluate().isEmpty) return;
+  final rect = tester.getRect(tarjeta);
+  expect(areaUtil.expandToInclude(rect), areaUtil, reason: '$pantalla: la tarjeta $rect se sale de $areaUtil');
+  final botones = find.descendant(of: tarjeta, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+  for (final boton in botones.evaluate()) {
+    final caja = boton.renderObject! as RenderBox;
+    final entero = caja.localToGlobal(Offset.zero) & caja.size;
+    expect(rect.expandToInclude(entero), rect, reason: '$pantalla: un botón $entero se sale de la tarjeta $rect');
+    expect(entero.height, greaterThanOrEqualTo(47.9), reason: pantalla);
   }
-  final consejo = tester.widget<GloboConsejo>(globo).consejo;
-  final ancla = find.byWidgetPredicate((w) => w is AnclaConsejo && w.consejo == consejo);
-  var control = tester.getRect(ancla);
-  // En una lista solo cuenta la parte del control que se ve.
-  final lista = find.ancestor(of: ancla, matching: find.byType(Scrollable));
-  if (lista.evaluate().isNotEmpty) control = control.intersect(tester.getRect(lista.first));
-  expect(rect.overlaps(control), isFalse, reason: '$pantalla: el consejo $rect tapa su control $control');
+  final velo = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is PintorVelo);
+  final hueco = (tester.widget<CustomPaint>(velo).painter! as PintorVelo).hueco;
+  final numero = tester.widget<TarjetaRecorrido>(tarjeta).paso.numero;
+  expect(hueco == null, numero == null, reason: '$pantalla: no encontró su control');
+  if (hueco == null) return;
+  final libre = max(hueco.top - areaUtil.top, areaUtil.bottom - hueco.bottom) - 2 * AppTokens.espacioS;
+  if (libre < TarjetaRecorrido.altoMinimo(tester.element(tarjeta))) return;
+  expect(rect.overlaps(hueco), isFalse, reason: '$pantalla: la tarjeta $rect tapa el control $hueco');
 }
 
 void main() {
@@ -104,7 +111,7 @@ void main() {
             await recorrido.recorrer(tester, (pantalla) async {
               expect(tester.takeException(), isNull, reason: pantalla);
               _etiquetasEnUnaLinea(tester, pantalla);
-              _elConsejoNoTapa(tester, pantalla, areaUtil);
+              _laTarjetaCabe(tester, pantalla, areaUtil);
               for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar', 'Empezar']) {
                 final boton = find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
                 if (boton.evaluate().isEmpty) continue;
@@ -113,10 +120,7 @@ void main() {
                     reason: '$pantalla: "$texto" $rect se sale de $areaUtil');
               }
               if (revisarGuias) {
-                // Acostado, con el consejo de la voz abierto o recién cerrado, la casita asoma por la orilla de lo que
-                // se desliza y la regla mide solo ese pedazo. Entera la mide el recorrido "rezo con voz".
-                final asoma = tamano.height < 400 && pantalla.startsWith('controles de la voz con consejo');
-                if (!asoma) await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: pantalla);
+                await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: pantalla);
                 await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: pantalla);
               }
             });
@@ -226,7 +230,7 @@ void main() {
       await recorrido.recorrer(tester, (pantalla) async {
         expect(tester.takeException(), isNull, reason: pantalla);
         _etiquetasEnUnaLinea(tester, pantalla);
-        _elConsejoNoTapa(tester, pantalla, const Rect.fromLTRB(0, 24, 360, 640 - 48));
+        _laTarjetaCabe(tester, pantalla, const Rect.fromLTRB(0, 24, 360, 640 - 48));
       });
     });
   }

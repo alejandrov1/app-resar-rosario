@@ -1,8 +1,11 @@
+import 'package:app_resar_rosario/logic/recorrido.dart';
 import 'package:app_resar_rosario/logic/voces_naturales.dart';
 import 'package:app_resar_rosario/services/almacen_rosarios.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/notifications_gateway.dart';
+import 'package:app_resar_rosario/services/recorrido_guiado.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
+import 'package:app_resar_rosario/widgets/capa_recorrido.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,7 +40,7 @@ class Recorrido {
   /// Servicios del teléfono para este recorrido (p. ej. sin voces en español).
   final ServiciosDispositivo Function()? servicios;
 
-  /// Preferencias guardadas antes de abrir la app (p. ej. sin consejos vistos).
+  /// Preferencias guardadas antes de abrir la app (p. ej. sin haber visto el recorrido guiado).
   final Map<String, Object> preferencias;
 }
 
@@ -55,6 +58,14 @@ Future<void> tocar(WidgetTester tester, Finder objetivo) async {
   await tester.pumpAndSettle();
   await tester.tap(objetivo);
   await tester.pumpAndSettle();
+}
+
+/// Toca el botón principal de la tarjeta del recorrido: Empezar, Siguiente o Entendido.
+Future<void> avanzarRecorrido(WidgetTester tester) async {
+  await tester.pump(RecorridoGuiado.pausa);
+  await tester.tap(find.descendant(of: find.byType(TarjetaRecorrido), matching: find.byType(FilledButton)));
+  await tester.pumpAndSettle();
+  await tester.pump(RecorridoGuiado.pausa);
 }
 
 Future<void> _abrirDesdeMenu(WidgetTester tester, String opcion) async {
@@ -413,62 +424,17 @@ final recorridos =<Recorrido>[
     biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
   ),
   Recorrido(
-    'bienvenida',
+    'recorrido guiado',
     (tester, revisar) async {
-      await revisar('bienvenida');
-      await tocar(tester, find.text('Empezar'));
-      await revisar('inicio tras la bienvenida');
+      for (final paso in PasoRecorrido.values) {
+        expect(find.text(paso.titulo), findsOneWidget, reason: paso.id);
+        await revisar('recorrido, ${paso.id}');
+        await avanzarRecorrido(tester);
+      }
+      expect(find.byType(TarjetaRecorrido), findsNothing);
+      await revisar('inicio tras el recorrido');
     },
-    preferencias: const {'pref_guia_vista': false},
-  ),
-  Recorrido(
-    'consejos en pantalla',
-    (tester, revisar) async {
-      // Con letra muy grande y poca altura algún consejo no cabe y queda pendiente: se cierra solo si salió.
-      var salieron = 0;
-      Future<void> parada(String pantalla) async {
-        await revisar(pantalla);
-        final entendido = find.text('Entendido');
-        if (entendido.evaluate().isEmpty) return;
-        salieron++;
-        await tocar(tester, entendido);
-        await revisar('$pantalla, cerrado');
-      }
-
-      for (final opcion in ['Mis rosarios', 'Mis oraciones', 'Agendar Rosario', 'Configuración']) {
-        await parada('inicio con consejo, antes de $opcion');
-        await _abrirDesdeMenu(tester, opcion);
-        await parada('$opcion con consejo');
-        if (opcion == 'Mis rosarios') {
-          await tester.scrollUntilVisible(
-            find.text('Siete Dolores de María'),
-            200,
-            scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
-          );
-          await tocar(tester, find.text('Siete Dolores de María'));
-          await parada('constructor con consejo');
-          await tester.tap(find.byType(BackButton));
-          await tester.pumpAndSettle();
-        }
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-      }
-      await tocar(tester, find.text('Comenzar a Rezar'));
-      for (var paso = 1; paso <= 4; paso++) {
-        await parada('paso $paso con consejo');
-        await tocar(tester, find.text('Continuar'));
-      }
-      await tocar(tester, find.byTooltip('Rezar con voz'));
-      await tocar(tester, find.text('Rezar ahora'));
-      // En vertical, aun con la letra más grande, caben casi todos.
-      final vertical = tester.view.physicalSize.height > tester.view.physicalSize.width;
-      expect(salieron, greaterThanOrEqualTo(vertical ? 8 : 0));
-      expect(find.text('Entendido'), findsOneWidget);
-      await parada('controles de la voz con consejo');
-      await tocar(tester, find.text('Detener voz'));
-    },
-    preferencias: const {'pref_consejos_vistos': <String>[]},
-    biblioteca: () => BibliotecaService(almacen: AlmacenEnMemoria(inicial: const DatosUsuario())),
+    preferencias: const {'pref_recorrido_visto': false},
   ),
   Recorrido(
     'rosario de Comenzar a Rezar',

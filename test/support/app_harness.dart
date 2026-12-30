@@ -1,5 +1,4 @@
 import 'package:app_resar_rosario/app.dart';
-import 'package:app_resar_rosario/logic/consejos.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
 import 'package:app_resar_rosario/services/biblioteca_service.dart';
 import 'package:app_resar_rosario/services/descarga_voces.dart';
@@ -8,7 +7,6 @@ import 'package:app_resar_rosario/services/preferences_service.dart';
 import 'package:app_resar_rosario/services/rezo_con_voz.dart';
 import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
-import 'package:app_resar_rosario/widgets/consejos_pantalla.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,20 +19,18 @@ import 'servicios_falsos.dart';
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
 final DateTime lunes = DateTime(2026, 11, 9, 8);
 
-/// Preferencias de prueba, vacías o con [valores] ya guardados. La bienvenida y los consejos se dan por vistos para que
-/// la app abra en Inicio y nada flote encima. Una prueba de la bienvenida pasa `{'pref_guia_vista': false}`; una de los
-/// consejos, [sinConsejosVistos].
+/// Preferencias de prueba, vacías o con [valores] ya guardados. El recorrido guiado se da por visto para que la app
+/// abra en Inicio y nada flote encima. Una prueba del recorrido pasa [sinRecorrido].
 Future<PreferencesService> preferenciasDePrueba([Map<String, Object> valores = const {}]) async {
   SharedPreferences.setMockInitialValues({
-    'pref_guia_vista': true,
-    'pref_consejos_vistos': [for (final c in Consejo.values) c.id],
+    'pref_recorrido_visto': true,
     ...valores,
   });
   return PreferencesService(await SharedPreferences.getInstance());
 }
 
-/// Preferencias de quien todavía no ha visto ningún consejo.
-const Map<String, Object> sinConsejosVistos = {'pref_consejos_vistos': <String>[]};
+/// Preferencias de quien abre la app por primera vez.
+const Map<String, Object> sinRecorrido = {'pref_recorrido_visto': false};
 
 /// Servicio de recordatorios con el doble del sistema. Usa las preferencias simuladas que ya estén puestas.
 Future<NotificationService> notificacionesDePrueba(
@@ -107,6 +103,6 @@ Widget envolver(
       ),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
-    child: MaterialApp(theme: tema ?? AppTheme.claro(), navigatorObservers: [observadorPantallas], home: hijo),
+    child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),
   );
 }

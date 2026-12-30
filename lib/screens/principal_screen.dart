@@ -8,14 +8,14 @@ import '../logic/rosario_session.dart';
 import '../models/oracion.dart';
 import '../services/notification_service.dart';
 import '../services/preferences_service.dart';
+import '../services/recorrido_guiado.dart';
 import '../services/servicios_dispositivo.dart';
-import 'bienvenida_screen.dart';
 import 'inicio_screen.dart';
 import 'oracion_form_screen.dart';
 import 'rezo_screen.dart';
 
-/// Muestra el inicio o el rezo según la sesión, atiende el texto que comparten otras apps y, la primera vez, abre la
-/// bienvenida.
+/// Muestra el inicio o el rezo según la sesión, atiende el texto que comparten otras apps y, la primera vez, empieza el
+/// recorrido guiado.
 class PrincipalScreen extends StatefulWidget {
   const PrincipalScreen({super.key});
 
@@ -51,27 +51,29 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
       debugPrint('No se pudo leer el texto compartido al abrir: $error');
     }
     if (inicial != null) {
-      // La oración compartida se abre sola: esta vez no sale la bienvenida; saldrá la próxima vez que se abra la app.
+      // La oración compartida se abre sola: esta vez no sale el recorrido; saldrá la próxima vez que se abra la app.
       await _abrir(inicial);
       return;
     }
-    _abrirBienvenidaSiFalta();
+    _empezarRecorridoSiFalta();
   }
 
-  /// La bienvenida sale sola hasta que se ve. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
-  void _abrirBienvenidaSiFalta() {
-    if (!mounted || context.read<PreferencesService>().guiaVista) return;
-    // Si mientras tanto llegó un texto compartido, "Nueva oración" ya está abierta y la bienvenida no la tapa.
+  /// El recorrido sale solo una vez. Tampoco sale si la app la abrió un aviso: quien lo tocó viene a rezar.
+  void _empezarRecorridoSiFalta() {
+    if (!mounted || context.read<PreferencesService>().recorridoVisto) return;
+    // Si mientras tanto llegó un texto compartido, "Nueva oración" ya está abierta y el recorrido no la tapa.
     if (_abrioTextoCompartido) return;
     // En las pruebas de una sola pantalla no hay servicio de recordatorios.
     if (context.read<NotificationService?>()?.launchedByNotification ?? false) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BienvenidaScreen()));
+    context.read<RecorridoGuiado?>()?.empezar();
   }
 
   /// Abre "Nueva oración" con el texto cargado; el usuario decide si la guarda.
   Future<void> _abrir(String texto) async {
     if (!mounted) return;
     final recibido = context.read<ServiciosDispositivo>().textoRecibido;
+    // Con el recorrido a la mitad, la oración que acaba de llegar es lo primero.
+    context.read<RecorridoGuiado?>()?.saltar();
     final limpio = texto.trim();
     if (limpio.isNotEmpty) _abrioTextoCompartido = true;
     await recibido.limpiar();

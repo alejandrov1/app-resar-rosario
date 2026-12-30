@@ -59,19 +59,19 @@ void main() {
 
   testWidgets('"Cómo usar la app" está antes de "Acerca de", con su subtítulo', (tester) async {
     await abrirMenu(tester);
-    expect(find.text('Volver a ver los consejos'), findsOneWidget);
+    expect(find.text('Ver el recorrido otra vez'), findsOneWidget);
     final guia = tester.getRect(find.text('Cómo usar la app'));
     expect(guia.top, lessThan(tester.getRect(find.text('Acerca de')).top));
   });
 
-  testWidgets('"Cómo usar la app" olvida los consejos vistos, regresa a Inicio y lo avisa', (tester) async {
+  testWidgets('"Cómo usar la app" cierra el menú y empieza el recorrido', (tester) async {
     await tester.pumpWidget(await appDePrueba());
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tocar(tester, find.text('Cómo usar la app'));
     expect(find.byType(AppDrawer), findsNothing);
-    expect(find.text('Los consejos volverán a aparecer.'), findsOneWidget);
+    expect(find.text('1 de 13'), findsOneWidget);
     expect(find.text('Comenzar a Rezar'), findsOneWidget);
   });
 }

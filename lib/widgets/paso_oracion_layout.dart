@@ -1,14 +1,12 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../logic/consejos.dart';
+import '../logic/recorrido.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
-import 'consejos_pantalla.dart';
+import 'capa_recorrido.dart';
 import 'etiqueta_boton.dart';
 
 /// Los controles de abajo mientras la voz reza o está en pausa.
@@ -21,8 +19,6 @@ class ControlesVoz {
     required this.onVelocidad,
     required this.onDetener,
     this.preparando = false,
-    this.onConsejoEntendido,
-    this.anunciarConsejo = true,
   });
 
   final bool enPausa;
@@ -35,13 +31,6 @@ class ControlesVoz {
 
   /// La voz se está generando: arriba de la fila aparece "Preparando la voz…".
   final bool preparando;
-
-  /// Si no es `null`, encima de la fila va el consejo que explica estos controles, y "Entendido" llama a esto. No
-  /// flota: ocupa su renglón y no tapa lo que se reza.
-  final VoidCallback? onConsejoEntendido;
-
-  /// Falso cuando la voz ya avanzó de paso: el lector de pantalla no lo repite encima de cada oración.
-  final bool anunciarConsejo;
 }
 
 /// Estructura de cada paso del rezo: el fondo de la sección y una tarjeta con la [barra] arriba,
@@ -66,9 +55,6 @@ class PasoOracionLayout extends StatelessWidget {
   /// Hasta esta escala de letra el mínimo es [altoMinimoBarraFija]. Por encima crece en proporción a la letra,
   /// porque la barra (con su contador sin partir) ocupa más líneas.
   static const double escalaSinAjusteBarra = 2;
-
-  /// De los 200 dp que [altoMinimoBarraFija] deja al texto, lo que puede tomar el consejo de la voz.
-  static const double cedidoAlConsejo = 96;
 
   final SeccionColores colores;
   final Widget barra;
@@ -118,16 +104,7 @@ class PasoOracionLayout extends StatelessWidget {
                           // Con "Botones grandes" crecen la barra, los botones de abajo y la fila de la voz.
                           final extraBotones =
                               (AppTheme.altoBoton(context) - AppTokens.botonNormal) * (voz == null ? 2 : 3);
-                          final extraConsejo = voz?.onConsejoEntendido == null
-                              ? 0.0
-                              : max(
-                                  0.0,
-                                  TextoConsejo.alto(context, Consejo.vozControles, limites.maxWidth) +
-                                      AppTokens.espacioS -
-                                      cedidoAlConsejo,
-                                );
-                          final barraFija =
-                              limites.maxHeight >= altoMinimoBarraFija * factor + extraBotones + extraConsejo;
+                          final barraFija = limites.maxHeight >= altoMinimoBarraFija * factor + extraBotones;
                           final tira = voz == null ? null : _TiraVoz(colores: colores, voz: voz);
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,16 +116,10 @@ class PasoOracionLayout extends StatelessWidget {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      // Con el consejo de la voz abierto, él y su fila van primero: más abajo podrían
-                                      // quedar fuera de la vista.
-                                      if (!barraFija && voz?.onConsejoEntendido != null) ...[
-                                        ?tira,
-                                        const SizedBox(height: AppTokens.espacioM),
-                                      ],
                                       if (!barraFija) ...[barra, const SizedBox(height: AppTokens.espacioM)],
                                       // Con poco alto, la fila de la voz se desplaza con el texto para que el botón
                                       // principal siempre quepa.
-                                      if (!barraFija && tira != null && voz?.onConsejoEntendido == null) ...[
+                                      if (!barraFija && tira != null) ...[
                                         tira,
                                         const SizedBox(height: AppTokens.espacioM),
                                       ],
@@ -233,18 +204,6 @@ class _TiraVoz extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (voz.onConsejoEntendido case final entendido?) ...[
-          Material(
-            color: context.secciones.consejo,
-            shape: FormaConsejo(punta: null, arriba: false, borde: context.secciones.bordeConsejo),
-            child: TextoConsejo(
-              consejo: Consejo.vozControles,
-              onEntendido: entendido,
-              anunciar: voz.anunciarConsejo,
-            ),
-          ),
-          const SizedBox(height: AppTokens.espacioS),
-        ],
         if (voz.preparando) ...[
           Semantics(
             liveRegion: true,
@@ -299,9 +258,9 @@ class _Botones extends StatelessWidget {
     return Row(
       children: [
         if (onAnterior != null) ...[
-          AnclaConsejo(
-            consejo: Consejo.rezoAnterior,
-            builder: (_, _) => IconButton.outlined(
+          AnclaRecorrido(
+            paso: PasoRecorrido.rezoAnterior,
+            child: IconButton.outlined(
               onPressed: onAnterior,
               tooltip: 'Paso anterior',
               icon: const Icon(Icons.chevron_left),
@@ -311,33 +270,31 @@ class _Botones extends StatelessWidget {
           const SizedBox(width: AppTokens.espacioM),
         ],
         Expanded(
-          child: EvitarConsejo(
-            child: voz == null
-                ? AnclaConsejo(
-                    consejo: Consejo.rezoContinuar,
-                    builder: (_, _) => FilledButton(
-                      onPressed: onSiguiente,
-                      style: colorPrincipal,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(texto, maxLines: 1),
-                            const SizedBox(width: AppTokens.espacioS),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
+          child: voz == null
+              ? AnclaRecorrido(
+                  paso: PasoRecorrido.rezoContinuar,
+                  child: FilledButton(
+                    onPressed: onSiguiente,
+                    style: colorPrincipal,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(texto, maxLines: 1),
+                          const SizedBox(width: AppTokens.espacioS),
+                          const Icon(Icons.chevron_right),
+                        ],
                       ),
                     ),
-                  )
-                : FilledButton.icon(
-                    onPressed: voz.onPausarOReanudar,
-                    style: colorPrincipal,
-                    icon: Icon(voz.enPausa ? Icons.play_arrow : Icons.pause),
-                    label: EtiquetaBoton(voz.enPausa ? 'Reanudar' : 'Pausar'),
                   ),
-          ),
+                )
+              : FilledButton.icon(
+                  onPressed: voz.onPausarOReanudar,
+                  style: colorPrincipal,
+                  icon: Icon(voz.enPausa ? Icons.play_arrow : Icons.pause),
+                  label: EtiquetaBoton(voz.enPausa ? 'Reanudar' : 'Pausar'),
+                ),
         ),
         if (voz != null) ...[
           const SizedBox(width: AppTokens.espacioM),

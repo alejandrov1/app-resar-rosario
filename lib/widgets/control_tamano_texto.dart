@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../logic/consejos.dart';
+import '../logic/recorrido.dart';
 import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
-import 'consejos_pantalla.dart';
+import 'capa_recorrido.dart';
 
 /// El tamaño del texto de la app: el porcentaje, el deslizador y una vista previa, para ir dentro de una tarjeta.
-/// Lo usan Configuración y la bienvenida, con la misma preferencia: al moverlo, toda la app cambia.
+/// Al moverlo, toda la app cambia.
 class ControlTamanoTexto extends StatelessWidget {
   const ControlTamanoTexto({super.key});
 
@@ -16,7 +16,7 @@ class ControlTamanoTexto extends StatelessWidget {
   Widget build(BuildContext context) {
     final prefs = context.watch<PreferencesService>();
     final porcentaje = '${(prefs.textScaleFactor * 100).round()} %';
-    return Column(
+    final control = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(
@@ -26,22 +26,14 @@ class ControlTamanoTexto extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioS),
-          child: AnclaConsejo(
-            consejo: Consejo.configuracionLetra,
-            // Con su vista previa, para no taparla si hay lugar.
-            conjunto: context,
-            builder: (_, usar) => Slider(
-              value: prefs.textScaleFactor,
-              min: PreferencesService.minTextScale,
-              max: PreferencesService.maxTextScale,
-              divisions: 12,
-              label: porcentaje,
-              semanticFormatterCallback: (v) => '${(v * 100).round()} por ciento',
-              onChanged: (valor) {
-                usar();
-                prefs.updateTextScaleFactor(valor);
-              },
-            ),
+          child: Slider(
+            value: prefs.textScaleFactor,
+            min: PreferencesService.minTextScale,
+            max: PreferencesService.maxTextScale,
+            divisions: 12,
+            label: porcentaje,
+            semanticFormatterCallback: (v) => '${(v * 100).round()} por ciento',
+            onChanged: prefs.updateTextScaleFactor,
           ),
         ),
         // La vista previa va directo sobre la tarjeta, sin otra tarjeta dentro.
@@ -56,5 +48,6 @@ class ControlTamanoTexto extends StatelessWidget {
         ),
       ],
     );
+    return AnclaRecorrido(paso: PasoRecorrido.configuracionLetra, child: control);
   }
 }

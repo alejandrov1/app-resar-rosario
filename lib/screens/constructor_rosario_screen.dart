@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../logic/consejos.dart';
 import '../logic/edicion_rosario.dart';
 import '../logic/rosario_session.dart';
 import '../models/oracion.dart';
@@ -10,7 +9,6 @@ import '../services/biblioteca_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/camino_cuentas.dart';
-import '../widgets/consejos_pantalla.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_meditacion.dart';
 import '../widgets/pedir_nombre.dart';
@@ -299,7 +297,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
             child: Text(motivo, textAlign: TextAlign.center, style: AppTheme.resumen(context)),
           );
 
-    final pantalla = Scaffold(
+    return Scaffold(
       appBar: AppBar(
         title: editable ? _TituloEditable(nombre: rosario.nombre, onTap: _renombrar) : Text(rosario.nombre),
       ),
@@ -323,7 +321,7 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
                 ),
                 const SizedBox(width: AppTokens.espacioS),
               ],
-              Expanded(child: EvitarConsejo(child: _botonRezar(context, rosario, motivo))),
+              Expanded(child: _botonRezar(context, rosario, motivo)),
             ],
           ),
         ),
@@ -355,10 +353,6 @@ class _ConstructorRosarioScreenState extends State<ConstructorRosarioScreen> {
                 for (var i = 0; i < partes.length; i++) tarjeta(i),
               ],
             ),
-    );
-    return ConsejosPantalla(
-      consejos: [if (editable && partes.length >= 2) Consejo.constructorOrden],
-      child: pantalla,
     );
   }
 }
@@ -450,7 +444,7 @@ class _TarjetaParte extends StatelessWidget {
                 if (editable)
                   ReorderableDragStartListener(
                     index: indice,
-                    child: ExcludeSemantics(child: indice == 0 ? const _AsaConConsejo() : const _Asa()),
+                    child: ExcludeSemantics(child: const _Asa()),
                   ),
                 Expanded(
                   child: TituloTarjeta(parte.nombre, semanticsLabel: '$posicion: ${parte.nombre}'),
@@ -532,17 +526,6 @@ class _Asa extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       const SizedBox.square(dimension: AppTokens.botonNormal, child: Icon(Icons.drag_indicator));
-}
-
-/// El asa de la primera parte, que es la que explica el consejo. Se cierra al empezar a arrastrar.
-class _AsaConConsejo extends StatelessWidget {
-  const _AsaConConsejo();
-
-  @override
-  Widget build(BuildContext context) => AnclaConsejo(
-        consejo: Consejo.constructorOrden,
-        builder: (_, usar) => Listener(onPointerDown: (_) => usar(), child: const _Asa()),
-      );
 }
 
 /// Al final de la lista: agregar oraciones y, si el rosario no tiene misterios, un conjunto de misterios.

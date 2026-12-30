@@ -11,14 +11,11 @@ import 'preferences_service.dart';
 /// No guarda, programa ni enciende nada: solo abre pantallas y mueve un rezo de prueba, que al salir se descarta.
 class RecorridoGuiado extends ChangeNotifier {
   RecorridoGuiado({
-    required PreferencesService preferencias,
-    required RosarioSession sesion,
-    required GlobalKey<NavigatorState> navegador,
-    required Map<LugarRecorrido, Route<void> Function()> pantallas,
-  })  : _preferencias = preferencias,
-        _sesion = sesion,
-        _navegador = navegador,
-        _pantallas = pantallas;
+    required this._preferencias,
+    required this._sesion,
+    required this._navegador,
+    required this._pantallas,
+  });
 
   /// Lo que tarda en aceptar otro avance: el segundo toque de un doble toque no se salta un paso.
   static const Duration pausa = Duration(milliseconds: 400);

@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../logic/consejos.dart';
+import '../logic/recorrido.dart';
 import '../models/reminder_model.dart';
 import '../services/notification_service.dart';
+import '../services/recorrido_guiado.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/boton_destructivo.dart';
-import '../widgets/consejos_pantalla.dart';
+import '../widgets/capa_recorrido.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/titulo_tarjeta.dart';
 import 'recordatorio_form_screen.dart';
@@ -44,6 +45,8 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
   }
 
   Future<void> _pedirPermisoSiFalta() async {
+    // El recorrido solo enseña la pantalla: el permiso se pide cuando la persona entra por su cuenta.
+    if (context.read<RecorridoGuiado?>()?.activo ?? false) return;
     final servicio = context.read<NotificationService>();
     if (servicio.isAvailable && !servicio.permissions.notifications) {
       await servicio.requestPermissions();
@@ -92,15 +95,12 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
     final servicio = context.watch<NotificationService>();
     final recordatorios = servicio.reminders;
 
-    final pantalla = Scaffold(
+    return Scaffold(
       appBar: AppBar(title: const Text('Mis recordatorios')),
-      floatingActionButton: AnclaConsejo(
-        consejo: Consejo.recordatoriosNuevo,
-        builder: (_, usar) => FloatingActionButton.extended(
-          onPressed: () {
-            usar();
-            _abrirFormulario();
-          },
+      floatingActionButton: AnclaRecorrido(
+        paso: PasoRecorrido.recordatoriosNuevo,
+        child: FloatingActionButton.extended(
+          onPressed: _abrirFormulario,
           icon: const Icon(Icons.add),
           label: const EtiquetaBoton('Nuevo'),
         ),
@@ -132,7 +132,6 @@ class _AgendarRosarioScreenState extends State<AgendarRosarioScreen> with Widget
         ],
       ),
     );
-    return ConsejosPantalla(consejos: const [Consejo.recordatoriosNuevo], child: pantalla);
   }
 }
 

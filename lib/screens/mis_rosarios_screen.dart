@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/rosario_tradicional.dart';
-import '../logic/consejos.dart';
+import '../logic/recorrido.dart';
 import '../logic/edicion_rosario.dart';
 import '../logic/rosario_de_inicio.dart';
 import '../logic/rosario_session.dart';
@@ -12,7 +12,7 @@ import '../services/preferences_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/boton_destructivo.dart';
-import '../widgets/consejos_pantalla.dart';
+import '../widgets/capa_recorrido.dart';
 import '../widgets/etiqueta_boton.dart';
 import '../widgets/pedir_nombre.dart';
 import '../widgets/preguntar_anuncio.dart';
@@ -127,15 +127,12 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
           ],
         ];
 
-    final pantalla = Scaffold(
+    return Scaffold(
       appBar: AppBar(title: const Text('Mis rosarios')),
-      floatingActionButton: AnclaConsejo(
-        consejo: Consejo.rosariosCrear,
-        builder: (_, usar) => FloatingActionButton.extended(
-          onPressed: () {
-            usar();
-            _crear();
-          },
+      floatingActionButton: AnclaRecorrido(
+        paso: PasoRecorrido.rosariosCrear,
+        child: FloatingActionButton.extended(
+          onPressed: _crear,
           icon: const Icon(Icons.add),
           label: const EtiquetaBoton('Crear rosario'),
         ),
@@ -164,7 +161,6 @@ class _MisRosariosScreenState extends State<MisRosariosScreen> {
         ],
       ),
     );
-    return ConsejosPantalla(consejos: const [Consejo.rosariosCrear], child: pantalla);
   }
 }
 

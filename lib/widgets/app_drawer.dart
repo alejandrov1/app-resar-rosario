@@ -8,7 +8,7 @@ import '../screens/configuracion_screen.dart';
 import '../screens/mis_oraciones_screen.dart';
 import '../screens/mis_rosarios_screen.dart';
 import '../screens/misterios_semana_screen.dart';
-import '../services/preferences_service.dart';
+import '../services/recorrido_guiado.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
@@ -104,8 +104,8 @@ class AppDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.help_outline),
               title: const Text('Cómo usar la app'),
-              subtitle: const Text('Volver a ver los consejos'),
-              onTap: () => _repetirConsejos(context),
+              subtitle: const Text('Ver el recorrido otra vez'),
+              onTap: () => _repetirRecorrido(context),
             ),
             ListTile(
               leading: const Icon(Icons.info_outline),
@@ -125,12 +125,11 @@ class AppDrawer extends StatelessWidget {
   }
 }
 
-/// Cierra el menú, que está en Inicio, y hace que los consejos en pantalla vuelvan a salir.
-void _repetirConsejos(BuildContext context) {
-  final mensajero = ScaffoldMessenger.of(context);
-  context.read<PreferencesService>().olvidarConsejos();
+/// Cierra el menú, que está en Inicio, y empieza el recorrido guiado sin el saludo.
+void _repetirRecorrido(BuildContext context) {
+  final recorrido = context.read<RecorridoGuiado>();
   Navigator.pop(context);
-  mensajero.showSnackBar(const SnackBar(persist: false, content: Text('Los consejos volverán a aparecer.')));
+  recorrido.empezar(conSaludo: false);
 }
 
 /// Cierra el menú y abre [pantalla].

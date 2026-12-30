@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../logic/consejos.dart';
 import '../models/voz.dart';
 
 /// Preferencias de accesibilidad, apariencia y voz, guardadas en el teléfono.
@@ -16,10 +15,13 @@ class PreferencesService extends ChangeNotifier {
         _voz = _leerVoz(_prefs),
         _velocidadVoz = _leerVelocidad(_prefs),
         _avisoVocesNaturales = _prefs.get(_kAvisoVocesNaturales) == true,
-        _guiaVista = _prefs.get(_kGuiaVista) == true,
-        _consejosVistos = _leerConsejosVistos(_prefs),
         _recorridoVisto = _prefs.get(_kRecorridoVisto) == true,
-        _rosarioDeInicio = _leerRosarioDeInicio(_prefs);
+        _rosarioDeInicio = _leerRosarioDeInicio(_prefs) {
+    // Lo que guardaban la guía y los consejos anteriores al recorrido.
+    for (final clave in _clavesViejas) {
+      if (_prefs.containsKey(clave)) unawaited(_prefs.remove(clave));
+    }
+  }
 
   static const double minTextScale = 0.8;
   static const double maxTextScale = 2.0;
@@ -31,8 +33,7 @@ class PreferencesService extends ChangeNotifier {
   static const String _kVoz = 'pref_voz';
   static const String _kVelocidadVoz = 'pref_voz_velocidad';
   static const String _kAvisoVocesNaturales = 'pref_aviso_voces_naturales';
-  static const String _kGuiaVista = 'pref_guia_vista';
-  static const String _kConsejosVistos = 'pref_consejos_vistos';
+  static const List<String> _clavesViejas = ['pref_guia_vista', 'pref_consejos_vistos'];
   static const String _kRecorridoVisto = 'pref_recorrido_visto';
   static const String _kRosarioDeInicio = 'pref_rosario_inicio';
 
@@ -44,8 +45,6 @@ class PreferencesService extends ChangeNotifier {
   ({String nombre, String idioma})? _voz;
   VelocidadVoz _velocidadVoz;
   bool _avisoVocesNaturales;
-  bool _guiaVista;
-  Set<Consejo> _consejosVistos;
   bool _recorridoVisto;
   String? _rosarioDeInicio;
 
@@ -93,33 +92,6 @@ class PreferencesService extends ChangeNotifier {
     if (_recorridoVisto) return;
     _recorridoVisto = true;
     unawaited(_prefs.setBool(_kRecorridoVisto, true));
-    notifyListeners();
-  }
-
-  /// Si ya se vio la bienvenida (con Empezar o cerrada con Atrás). "Restablecer configuración" no lo borra.
-  bool get guiaVista => _guiaVista;
-
-  void marcarGuiaVista() {
-    if (_guiaVista) return;
-    _guiaVista = true;
-    unawaited(_prefs.setBool(_kGuiaVista, true));
-    notifyListeners();
-  }
-
-  /// Los consejos en pantalla que ya salieron. "Restablecer configuración" no los borra.
-  Set<Consejo> get consejosVistos => Set.unmodifiable(_consejosVistos);
-
-  void marcarConsejoVisto(Consejo consejo) {
-    if (_consejosVistos.contains(consejo)) return;
-    _consejosVistos = {..._consejosVistos, consejo};
-    unawaited(_prefs.setStringList(_kConsejosVistos, [for (final c in _consejosVistos) c.id]));
-    notifyListeners();
-  }
-
-  /// Los consejos vuelven a salir, desde el primero.
-  void olvidarConsejos() {
-    _consejosVistos = const {};
-    unawaited(_prefs.remove(_kConsejosVistos));
     notifyListeners();
   }
 
@@ -191,12 +163,6 @@ class PreferencesService extends ChangeNotifier {
   }
 
   /// Lo que no sea una lista, o un id que esta versión no conoce, se ignora.
-  static Set<Consejo> _leerConsejosVistos(SharedPreferences prefs) {
-    final valor = prefs.get(_kConsejosVistos);
-    if (valor is! List) return const {};
-    return {for (final id in valor.whereType<String>()) ?Consejo.deId(id)};
-  }
-
   /// "nombre|idioma". Lo que no tenga esa forma se ignora: se usa la del teléfono.
   static ({String nombre, String idioma})? _leerVoz(SharedPreferences prefs) {
     final valor = prefs.get(_kVoz);
