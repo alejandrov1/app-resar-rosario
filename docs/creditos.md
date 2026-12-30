@@ -8,11 +8,11 @@ aparece aquí.
 
 | Archivo | Qué es | Cómo se hizo |
 |---|---|---|
-| `lib/widgets/dibujo_rosario.dart` | Rosario de Inicio | Dibujado por código, desde cero. No calca ninguna imagen. |
-| `assets/icons/icono-rosario.png` | Ícono en «Acerca de» | `tool/exportar_icono.dart` lo exporta de `lib/widgets/dibujo_icono.dart`. |
-| `tool/icono/completo.png`, `tool/icono/frente.png`, `tool/icono/monocromo.png` | Originales del ícono | Mismo programa. |
+| `assets/images/virgen-claro.webp`, `assets/images/virgen-oscuro.webp` | La Virgen y el rosario de Inicio | Dibujados por código, desde cero, con `tool/virgen_del_rosario.py`. No calcan ninguna imagen. |
+| `assets/icons/icono-rosario.png` | Ícono en «Acerca de» | Mismo programa. |
+| `tool/icono/completo.png`, `tool/icono/frente.png`, `tool/icono/monocromo.png`, `tool/icono/fondo.png` | Originales del ícono | Mismo programa. |
 | `android/app/src/main/ic_launcher-playstore.png` | Ícono de 512 px | Mismo programa. |
-| `android/app/src/main/res/mipmap-*` y `drawable-*` (`launcher_icon.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png`) | Ícono de Android | `flutter_launcher_icons`, a partir de los originales. |
+| `android/app/src/main/res/mipmap-*` y `drawable-*` (`launcher_icon.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png`, `ic_launcher_background.png`) | Ícono de Android | `flutter_launcher_icons`, a partir de los originales. |
 | `ios/Runner/Assets.xcassets/AppIcon.appiconset/` | Ícono de iPhone | `flutter_launcher_icons`, a partir de los originales. |
 | `android/app/src/main/res/drawable/ic_notification.xml` | Cruz de las notificaciones | Trazo simple hecho a mano. |
 | `android/app/src/main/res/raw/alarm_sound.mp3` | Campana de la alarma | Sintetizada por `tool/campana.dart` y convertida a MP3 con ffmpeg. Sin grabaciones. |

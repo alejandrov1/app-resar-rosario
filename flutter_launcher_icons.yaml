@@ -1,10 +1,10 @@
-# Las imágenes salen de tool/exportar_icono.dart.
+# Las imágenes salen de tool/virgen_del_rosario.py.
 flutter_launcher_icons:
   image_path: "tool/icono/completo.png"
 
   android: "launcher_icon"
   min_sdk_android: 24
-  adaptive_icon_background: "#1E3A8A"
+  adaptive_icon_background: "tool/icono/fondo.png"
   adaptive_icon_foreground: "tool/icono/frente.png"
   adaptive_icon_monochrome: "tool/icono/monocromo.png"
   # El dibujo ya deja libre la orilla que Android recorta.

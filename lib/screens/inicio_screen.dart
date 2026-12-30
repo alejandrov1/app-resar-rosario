@@ -18,9 +18,9 @@ import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/capa_recorrido.dart';
-import '../widgets/dibujo_rosario.dart';
 import '../widgets/elegir_rosario_de_inicio.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/ilustracion_rosario.dart';
 import '../widgets/misterios_del_dia_modal.dart';
 import 'mis_rosarios_screen.dart';
 
@@ -216,7 +216,7 @@ bool _pantallaBaja(BuildContext context) {
       MediaQuery.sizeOf(context).height < max(480, max(AppTheme.altoBoton(context), conLetra) * 7);
 }
 
-/// El dibujo del rosario ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y
+/// La ilustración ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y
 /// [AppTokens.imagenInicioMaxima].
 class _Ilustracion extends StatelessWidget {
   const _Ilustracion();
@@ -225,8 +225,8 @@ class _Ilustracion extends StatelessWidget {
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: AppTokens.imagenInicioMinima, maxHeight: AppTokens.imagenInicioMaxima),
-      // Un Stack sin hijos fuera de Positioned no pide alto propio: así el dibujo no empuja a lo demás al medir.
-      child: const Stack(children: [Positioned.fill(child: DibujoRosario())]),
+      // Un Stack sin hijos fuera de Positioned no pide alto propio: así la imagen no empuja a lo demás al medir.
+      child: const Stack(children: [Positioned.fill(child: IlustracionRosario())]),
     );
   }
 }

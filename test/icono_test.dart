@@ -55,6 +55,14 @@ void main() {
     });
   }
 
+  test('la capa monocroma es de un solo color', () async {
+    final (_, rgba) = await _pixeles('tool/icono/monocromo.png');
+    for (var i = 0; i < rgba.length; i += 4) {
+      // Los colores vienen multiplicados por su transparencia.
+      if ({rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]}.length > 1) fail('píxel ${i ~/ 4} no es blanco');
+    }
+  });
+
   test('Android tiene la capa monocroma y iPhone no lleva transparencia', () async {
     final adaptable = File('android/app/src/main/res/mipmap-anydpi-v26/launcher_icon.xml').readAsStringSync();
     expect(adaptable, contains('<monochrome'));

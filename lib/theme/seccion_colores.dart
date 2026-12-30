@@ -53,7 +53,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     required this.tituloInicio,
     required this.cabecera,
     required this.sobreCabecera,
-    required this.dibujo,
     required this.cuenta,
     required this.bordeCuenta,
     required this.consejo,
@@ -75,9 +74,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   final Color cabecera;
   final Color sobreCabecera;
 
-  /// Trazo y cuentas chicas del rosario dibujado sobre [fondoInicio].
-  final Color dibujo;
-
   /// Relleno y borde de las cuentas del rosario ya rezadas.
   final Color cuenta;
   final Color bordeCuenta;
@@ -92,15 +88,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
   /// Lo que oscurece la app durante el recorrido guiado, y el anillo del control iluminado.
   Color get veloRecorrido => const Color(0xB8000000);
   Color get anilloRecorrido => bordeConsejo == null ? const Color(0xFFFBBF24) : const Color(0xFFFFFFFF);
-
-  /// Punto de luz de las cuentas dibujadas.
-  Color get brilloDibujo => Color.lerp(dibujo, const Color(0xFFFFFFFF), .6)!;
-
-  /// Lo que va dibujado sobre [cuenta]: de los dos colores de Inicio, el que más se distingue.
-  Color get sobreCuenta {
-    double distancia(Color color) => (color.computeLuminance() - cuenta.computeLuminance()).abs();
-    return distancia(tituloInicio) > distancia(fondoInicio.first) ? tituloInicio : fondoInicio.first;
-  }
 
   /// Estilo actual de la app: azul (iniciales), morado (misterios), verde (finales).
   static const claro = SeccionesTema(
@@ -130,7 +117,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     tituloInicio: Color(0xFF1E3A8A),
     cabecera: Color(0xFF1D4ED8),
     sobreCabecera: Color(0xFFFFFFFF),
-    dibujo: Color(0xFF6D3FC0),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFB45309),
     consejo: Color(0xFF172554),
@@ -164,7 +150,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     tituloInicio: Color(0xFFBFDBFE),
     cabecera: Color(0xFF1E2B4D),
     sobreCabecera: Color(0xFFBFDBFE),
-    dibujo: Color(0xFFB6A4F0),
     cuenta: Color(0xFFFBBF24),
     bordeCuenta: Color(0xFFFDE68A),
     consejo: Color(0xFFFFF3D1),
@@ -201,7 +186,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     tituloInicio: Color(0xFF172554),
     cabecera: Color(0xFF172554),
     sobreCabecera: Color(0xFFFFFFFF),
-    dibujo: Color(0xFF172554),
     cuenta: Color(0xFF000000),
     bordeCuenta: Color(0xFF000000),
     consejo: Color(0xFF000000),
@@ -239,7 +223,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     tituloInicio: Color(0xFFFFFFFF),
     cabecera: Color(0xFFBFDBFE),
     sobreCabecera: Color(0xFF000000),
-    dibujo: Color(0xFFFFFFFF),
     cuenta: Color(0xFFFFFFFF),
     bordeCuenta: Color(0xFFFFFFFF),
     consejo: Color(0xFFFFFFFF),
@@ -271,7 +254,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
     Color? tituloInicio,
     Color? cabecera,
     Color? sobreCabecera,
-    Color? dibujo,
     Color? cuenta,
     Color? bordeCuenta,
     Color? consejo,
@@ -286,7 +268,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
       tituloInicio: tituloInicio ?? this.tituloInicio,
       cabecera: cabecera ?? this.cabecera,
       sobreCabecera: sobreCabecera ?? this.sobreCabecera,
-      dibujo: dibujo ?? this.dibujo,
       cuenta: cuenta ?? this.cuenta,
       bordeCuenta: bordeCuenta ?? this.bordeCuenta,
       consejo: consejo ?? this.consejo,
@@ -308,7 +289,6 @@ class SeccionesTema extends ThemeExtension<SeccionesTema> {
       tituloInicio: Color.lerp(tituloInicio, other.tituloInicio, t)!,
       cabecera: Color.lerp(cabecera, other.cabecera, t)!,
       sobreCabecera: Color.lerp(sobreCabecera, other.sobreCabecera, t)!,
-      dibujo: Color.lerp(dibujo, other.dibujo, t)!,
       cuenta: Color.lerp(cuenta, other.cuenta, t)!,
       bordeCuenta: Color.lerp(bordeCuenta, other.bordeCuenta, t)!,
       consejo: Color.lerp(consejo, other.consejo, t)!,
@@ -322,11 +302,4 @@ extension SeccionesDelContexto on BuildContext {
   SeccionesTema get secciones => Theme.of(this).extension<SeccionesTema>() ?? SeccionesTema.claro;
 
   SeccionColores coloresDe(SeccionRosario seccion) => secciones.de(seccion);
-}
-
-/// Colores del ícono de la app: no cambian con el tema.
-abstract final class ColoresIcono {
-  static const Color fondo = Color(0xFF1E3A8A);
-  static const Color claro = Color(0xFFFFFFFF);
-  static const Color dorado = Color(0xFFFBBF24);
 }
