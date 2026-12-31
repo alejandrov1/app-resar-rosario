@@ -1,23 +1,36 @@
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/logic/rosario_session.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/services/descarga_voces.dart';
 import 'package:app_resar_rosario/services/notification_service.dart';
 import 'package:app_resar_rosario/services/preferences_service.dart';
+import 'package:app_resar_rosario/services/rezo_con_voz.dart';
+import 'package:app_resar_rosario/services/servicios_dispositivo.dart';
 import 'package:app_resar_rosario/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'almacen_en_memoria.dart';
 import 'fake_notifications_gateway.dart';
+import 'servicios_falsos.dart';
 
 /// Lunes 9 de noviembre de 2026, 8:00: tocan los misterios Gozosos.
 final DateTime lunes = DateTime(2026, 11, 9, 8);
 
-/// Preferencias de prueba, vacías o con [valores] ya guardados.
+/// Preferencias de prueba, vacías o con [valores] ya guardados. El recorrido guiado se da por visto para que la app
+/// abra en Inicio y nada flote encima. Una prueba del recorrido pasa [sinRecorrido].
 Future<PreferencesService> preferenciasDePrueba([Map<String, Object> valores = const {}]) async {
-  SharedPreferences.setMockInitialValues(valores);
+  SharedPreferences.setMockInitialValues({
+    'pref_recorrido_visto': true,
+    ...valores,
+  });
   return PreferencesService(await SharedPreferences.getInstance());
 }
+
+/// Preferencias de quien abre la app por primera vez.
+const Map<String, Object> sinRecorrido = {'pref_recorrido_visto': false};
 
 /// Servicio de recordatorios con el doble del sistema. Usa las preferencias simuladas que ya estén puestas.
 Future<NotificationService> notificacionesDePrueba(
@@ -33,17 +46,30 @@ Future<NotificationService> notificacionesDePrueba(
 }
 
 /// Todo lo que necesita la app completa, con dobles.
-Future<({PreferencesService preferencias, NotificationService notificaciones, FakeNotificationsGateway gateway})>
-    dependenciasDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway}) async {
+Future<({PreferencesService preferencias, NotificationService notificaciones, FakeNotificationsGateway gateway, BibliotecaService biblioteca})>
+    dependenciasDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway, BibliotecaService? biblioteca}) async {
   final prefs = await preferenciasDePrueba(preferencias);
   final g = gateway ?? FakeNotificationsGateway();
-  return (preferencias: prefs, notificaciones: await notificacionesDePrueba(g), gateway: g);
+  final b = biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria());
+  await b.cargar();
+  return (preferencias: prefs, notificaciones: await notificacionesDePrueba(g), gateway: g, biblioteca: b);
 }
 
 /// La app completa, lista para `pumpWidget`.
-Future<Widget> appDePrueba({Map<String, Object> preferencias = const {}, FakeNotificationsGateway? gateway}) async {
-  final d = await dependenciasDePrueba(preferencias: preferencias, gateway: gateway);
-  return SantoRosarioApp(preferencias: d.preferencias, notificaciones: d.notificaciones, reloj: () => lunes);
+Future<Widget> appDePrueba({
+  Map<String, Object> preferencias = const {},
+  FakeNotificationsGateway? gateway,
+  BibliotecaService? biblioteca,
+  ServiciosDispositivo? servicios,
+}) async {
+  final d = await dependenciasDePrueba(preferencias: preferencias, gateway: gateway, biblioteca: biblioteca);
+  return SantoRosarioApp(
+    preferencias: d.preferencias,
+    notificaciones: d.notificaciones,
+    biblioteca: d.biblioteca,
+    servicios: servicios ?? serviciosDePrueba(),
+    reloj: () => lunes,
+  );
 }
 
 /// Pone [hijo] dentro de una MaterialApp con los proveedores que usan las pantallas.
@@ -52,12 +78,29 @@ Widget envolver(
   required PreferencesService preferencias,
   RosarioSession? sesion,
   NotificationService? notificaciones,
+  BibliotecaService? biblioteca,
+  ServiciosDispositivo? servicios,
   ThemeData? tema,
 }) {
+  final laSesion = sesion ?? RosarioSession(reloj: () => lunes);
+  final dispositivo = servicios ?? serviciosDePrueba();
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<PreferencesService>.value(value: preferencias),
-      ChangeNotifierProvider<RosarioSession>.value(value: sesion ?? RosarioSession(reloj: () => lunes)),
+      ChangeNotifierProvider<RosarioSession>.value(value: laSesion),
+      ChangeNotifierProvider<BibliotecaService>.value(
+        value: biblioteca ?? BibliotecaService(almacen: AlmacenEnMemoria()),
+      ),
+      Provider<ServiciosDispositivo>.value(value: dispositivo),
+      ChangeNotifierProvider<DescargaVoces>.value(value: dispositivo.descargaVoces),
+      ChangeNotifierProvider<RezoConVoz>(
+        create: (_) => RezoConVoz(
+          sesion: laSesion,
+          motor: dispositivo.voz,
+          pantalla: dispositivo.pantalla,
+          preferencias: preferencias,
+        ),
+      ),
       if (notificaciones != null) ChangeNotifierProvider<NotificationService>.value(value: notificaciones),
     ],
     child: MaterialApp(theme: tema ?? AppTheme.claro(), home: hijo),

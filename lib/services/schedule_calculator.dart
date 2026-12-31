@@ -28,5 +28,29 @@ int notificationIdFor(int reminderId, int weekday) {
   return reminderId * 10 + weekday;
 }
 
+/// Siguiente fecha, estrictamente posterior a [now], a la hora indicada. Avanza por días de calendario.
+tz.TZDateTime nextDailyDate({required tz.TZDateTime now, required int hour, required int minute}) {
+  var candidata = tz.TZDateTime(now.location, now.year, now.month, now.day, hour, minute);
+  while (!candidata.isAfter(now)) {
+    candidata = tz.TZDateTime(now.location, candidata.year, candidata.month, candidata.day + 1, hour, minute);
+  }
+  return candidata;
+}
+
+/// ID del aviso diario de un recordatorio que se repite todos los días.
+int dailyNotificationIdFor(int reminderId) {
+  RangeError.checkValueInInterval(reminderId, 1, maxReminderId, 'reminderId');
+  return reminderId * 10;
+}
+
+/// Avisos que ocupan los recordatorios activos: 1 si es diario; si no, uno por día elegido.
+int pendingNotificationsFor(Iterable<RosarioReminder> reminders) {
+  var total = 0;
+  for (final r in reminders.where((r) => r.isActive)) {
+    total += r.isEveryDay ? 1 : r.daysOfWeek.toSet().length;
+  }
+  return total;
+}
+
 /// Siguiente ID libre para un recordatorio nuevo.
 int nextReminderId(Iterable<int> existing) => existing.isEmpty ? 1 : existing.reduce(math.max) + 1;

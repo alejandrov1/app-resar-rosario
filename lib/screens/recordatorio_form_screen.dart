@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/reminder_model.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/confirmar_descarte.dart';
 import '../widgets/etiqueta_boton.dart';
+import '../widgets/selector_opciones.dart';
+import '../widgets/titulo_seccion.dart';
 
 const _diasSemana = [
   (1, 'L', 'Lunes'),
@@ -24,14 +28,21 @@ const _atajos = <(String, Set<int>)>[
 
 /// Crear o editar un recordatorio a pantalla completa. Devuelve el recordatorio guardado, o `null` si se cierra.
 class RecordatorioFormScreen extends StatefulWidget {
-  const RecordatorioFormScreen({super.key, this.recordatorio});
+  const RecordatorioFormScreen({super.key, this.recordatorio, this.validar});
 
   final RosarioReminder? recordatorio;
 
-  static Future<RosarioReminder?> abrir(BuildContext context, {RosarioReminder? recordatorio}) {
+  /// Revisa el recordatorio antes de guardarlo: si devuelve un texto, el formulario sigue abierto y lo explica.
+  final String? Function(RosarioReminder)? validar;
+
+  static Future<RosarioReminder?> abrir(
+    BuildContext context, {
+    RosarioReminder? recordatorio,
+    String? Function(RosarioReminder)? validar,
+  }) {
     return Navigator.of(context).push<RosarioReminder>(MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => RecordatorioFormScreen(recordatorio: recordatorio),
+      builder: (_) => RecordatorioFormScreen(recordatorio: recordatorio, validar: validar),
     ));
   }
 
@@ -107,8 +118,10 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
     final hora = await showTimePicker(
       context: context,
       initialTime: _hora,
-      // El selector es de Flutter y su reloj no cabe con letra muy grande: aquí se limita el aumento.
-      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child!),
+      // El texto de Flutter va en mayúsculas y no combina con «Cancelar».
+      confirmText: 'Aceptar',
+      // El selector es de Flutter y los números de su reloj de 24 horas se enciman con letra grande: se limita a 1.2.
+      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: child!),
     );
     if (hora != null) setState(() => _hora = hora);
   }
@@ -134,7 +147,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
         _faltanDias = false;
       });
 
-  void _guardar() {
+  Future<void> _guardar() async {
     final tituloValido = _formulario.currentState!.validate();
     setState(() => _faltanDias = _dias.isEmpty);
     if (_dias.isEmpty || !tituloValido) {
@@ -149,8 +162,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       });
       return;
     }
-    _cerrando = true;
-    Navigator.of(context).pop(RosarioReminder(
+    final recordatorio = RosarioReminder(
       id: widget.recordatorio?.id ?? 0,
       title: _titulo.text.trim(),
       description: _descripcion,
@@ -159,22 +171,29 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       isActive: widget.recordatorio?.isActive ?? true,
       type: _tipo,
       createdAt: widget.recordatorio?.createdAt ?? DateTime.now(),
-    ));
+    );
+    final reparo = widget.validar?.call(recordatorio);
+    if (reparo != null) {
+      HapticFeedback.heavyImpact();
+      await _explicar(reparo);
+      return;
+    }
+    _cerrando = true;
+    Navigator.of(context).pop(recordatorio);
   }
 
-  Future<bool> _confirmarDescarte() async {
-    final descartar = await showDialog<bool>(
+  Future<void> _explicar(String mensaje) {
+    return showDialog<void>(
       context: context,
       builder: (dialogo) => AlertDialog(
         scrollable: true,
-        title: const Text('¿Descartar los cambios?'),
+        title: const Text('No se puede guardar'),
+        content: Text(mensaje),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogo, false), child: const EtiquetaBoton('Seguir editando')),
-          FilledButton(onPressed: () => Navigator.pop(dialogo, true), child: const EtiquetaBoton('Descartar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogo), child: const EtiquetaBoton('Entendido')),
         ],
       ),
     );
-    return descartar ?? false;
   }
 
   @override
@@ -188,7 +207,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final navegador = Navigator.of(context);
-        final descartar = await _confirmarDescarte();
+        final descartar = await confirmarDescarte(context);
         if (!mounted) return;
         if (descartar) {
           _cerrando = true;
@@ -243,7 +262,7 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (nuevo) ...[
-                        const _Titulo('Plantillas'),
+                        const TituloSeccion('Plantillas'),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -260,11 +279,11 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: AppTokens.espacioL),
+                        const SizedBox(height: AppTokens.entreTarjetas),
                       ],
                       _SelectorHora(hora: _hora, onTap: _elegirHora),
-                      const SizedBox(height: AppTokens.espacioL),
-                      const _Titulo('Repetir'),
+                      const SizedBox(height: AppTokens.entreTarjetas),
+                      const TituloSeccion('Repetir'),
                       _SelectorDias(
                         dias: _dias,
                         onCambio: (dia, marcado) => _cambiarDias(marcado ? {..._dias, dia} : ({..._dias}..remove(dia))),
@@ -286,23 +305,17 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
                         const SizedBox(height: AppTokens.espacioS),
                         Text('Elige al menos un día', key: _claveErrorDias, style: textos.bodyMedium?.copyWith(color: esquema.error)),
                       ],
-                      const SizedBox(height: AppTokens.espacioL),
-                      const _Titulo('Tipo'),
-                      SegmentedButton<ReminderType>(
-                        segments: [
-                          for (final tipo in ReminderType.values)
-                            ButtonSegment(
-                              value: tipo,
-                              icon: Icon(tipo.icon),
-                              label: EtiquetaBoton(tipo.displayName),
-                            ),
-                        ],
-                        selected: {_tipo},
-                        onSelectionChanged: (seleccion) => setState(() => _tipo = seleccion.first),
+                      const SizedBox(height: AppTokens.entreTarjetas),
+                      const TituloSeccion('Tipo'),
+                      SelectorOpciones<ReminderType>(
+                        opciones: {for (final tipo in ReminderType.values) tipo: tipo.displayName},
+                        iconos: {for (final tipo in ReminderType.values) tipo: tipo.icon},
+                        seleccion: _tipo,
+                        onCambio: (tipo) => setState(() => _tipo = tipo),
                       ),
                       const SizedBox(height: AppTokens.espacioS),
-                      Text(_tipo.description, style: textos.bodyMedium?.copyWith(color: esquema.onSurfaceVariant)),
-                      const SizedBox(height: AppTokens.espacioL),
+                      Text(_tipo.description, style: AppTheme.resumen(context)),
+                      const SizedBox(height: AppTokens.entreTarjetas),
                       TextFormField(
                         key: _claveTitulo,
                         controller: _titulo,
@@ -323,23 +336,6 @@ class _RecordatorioFormScreenState extends State<RecordatorioFormScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Titulo extends StatelessWidget {
-  const _Titulo(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.espacioS),
-      child: Text(
-        texto,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -367,16 +363,16 @@ class _SelectorHora extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppTokens.espacioM),
+            padding: const EdgeInsets.all(AppTokens.dentroDeTarjeta),
             child: Column(
               children: [
-                Text('Hora', style: textos.titleSmall?.copyWith(color: esquema.primary)),
+                Text('Hora', style: AppTheme.encabezado(context)),
                 const SizedBox(height: AppTokens.espacioXS),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(texto, maxLines: 1, style: textos.displayMedium?.copyWith(color: esquema.onSurface)),
                 ),
-                Text('Toca para cambiarla', style: textos.bodySmall?.copyWith(color: esquema.onSurfaceVariant)),
+                Text('Toca para cambiarla', style: AppTheme.resumen(context)),
               ],
             ),
           ),

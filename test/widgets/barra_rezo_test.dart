@@ -86,4 +86,32 @@ void main() {
     expect(find.ancestor(of: find.text('Salir'), matching: find.byType(FilledButton)), findsNothing);
     expect(tester.getTopLeft(find.text('Salir')).dx, lessThan(tester.getTopLeft(find.text('Seguir rezando')).dx));
   });
+
+  testWidgets('la bocina "Rezar con voz" va al final de la barra, mide 48 y avisa al tocarla', (tester) async {
+    var toques = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.claro(),
+      home: Scaffold(
+        body: BarraRezo(
+          paso: pasos[3],
+          tipo: TipoMisterio.gozosos,
+          progreso: 0.25,
+          colores: SeccionesTema.claro.misterio,
+          onSalir: () {},
+          onRezarConVoz: () => toques++,
+        ),
+      ),
+    ));
+    final bocina = find.byTooltip('Rezar con voz');
+    expect(bocina, findsOneWidget);
+    expect(tester.getSize(bocina), const Size(48, 48));
+    expect(tester.getRect(bocina).left, greaterThan(tester.getRect(find.byTooltip('Volver al inicio')).right));
+    await tester.tap(bocina);
+    expect(toques, 1);
+  });
+
+  testWidgets('sin onRezarConVoz no hay bocina', (tester) async {
+    await mostrar(tester);
+    expect(find.byTooltip('Rezar con voz'), findsNothing);
+  });
 }

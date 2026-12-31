@@ -42,6 +42,30 @@ void main() {
       test('borde de las cuentas rezadas visible (3:1)', () {
         expect(contraste(secciones.bordeCuenta, tarjeta), greaterThanOrEqualTo(3));
       });
+
+      // Los estilos del tema se usan sobre el fondo de la pantalla y sobre las tarjetas.
+      final fondos = {'fondo': tema.colorScheme.surface, 'tarjeta': tarjeta};
+      final estilos = <String, (TextStyle Function(BuildContext), double)>{
+        // Texto normal (17 pt): 4.5:1.
+        'resumen': (AppTheme.resumen, 4.5),
+        'encabezado': (AppTheme.encabezado, 4.5),
+        // 20 pt en seminegrita cuenta como texto grande (18.66 px o más en negrita): 3:1.
+        'tituloTarjeta': (AppTheme.tituloTarjeta, 3.0),
+      };
+      for (final MapEntry(key: estilo, value: (crear, minimo)) in estilos.entries) {
+        for (final MapEntry(key: lugar, value: fondo) in fondos.entries) {
+          testWidgets('$estilo sobre el $lugar', (tester) async {
+            late TextStyle texto;
+            await tester.pumpWidget(
+              MaterialApp(theme: tema, home: Builder(builder: (contexto) {
+                texto = crear(contexto);
+                return const SizedBox();
+              })),
+            );
+            expect(contraste(texto.color!, fondo), greaterThanOrEqualTo(minimo));
+          });
+        }
+      }
     });
   }
 

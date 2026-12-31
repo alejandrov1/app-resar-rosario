@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 
 import '../screens/agendar_rosario_screen.dart';
 import '../screens/configuracion_screen.dart';
+import '../screens/mis_oraciones_screen.dart';
+import '../screens/mis_rosarios_screen.dart';
+import '../screens/misterios_semana_screen.dart';
+import '../services/recorrido_guiado.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 import '../theme/barras_sistema.dart';
 import '../theme/seccion_colores.dart';
@@ -14,7 +20,7 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colores = context.secciones.iniciales;
+    final secciones = context.secciones;
     final textos = Theme.of(context).textTheme;
 
     // Todo el menú se desplaza junto: con letra grande o en horizontal la cabecera, las opciones y la versión
@@ -25,9 +31,9 @@ class AppDrawer extends StatelessWidget {
           children: [
             // Los iconos de la barra de estado se leen sobre la cabecera, no sobre la barra de la pantalla de abajo.
             AnnotatedRegion<SystemUiOverlayStyle>(
-              value: estiloBarras(iconosSobre(colores.boton)),
+              value: estiloBarras(iconosSobre(secciones.cabecera)),
               child: ColoredBox(
-                color: colores.boton,
+                color: secciones.cabecera,
                 child: SizedBox(
                   width: double.infinity,
                   child: SafeArea(
@@ -36,7 +42,7 @@ class AppDrawer extends StatelessWidget {
                       padding: const EdgeInsets.all(AppTokens.espacioL),
                       child: Row(
                         children: [
-                          Icon(Icons.favorite, size: 32, color: colores.sobreBoton),
+                          Icon(Icons.favorite, size: 32, color: secciones.sobreCabecera),
                           const SizedBox(width: AppTokens.espacioM),
                           Expanded(
                             child: Column(
@@ -45,11 +51,15 @@ class AppDrawer extends StatelessWidget {
                                 Text(
                                   'Santo Rosario',
                                   style: textos.titleLarge?.copyWith(
-                                    color: colores.sobreBoton,
+                                    fontFamily: AppTheme.letraOraciones,
+                                    color: secciones.sobreCabecera,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text('Menú principal', style: textos.bodyMedium?.copyWith(color: colores.sobreBoton)),
+                                Text(
+                                  'Menú principal',
+                                  style: textos.bodyMedium?.copyWith(color: secciones.sobreCabecera),
+                                ),
                               ],
                             ),
                           ),
@@ -62,6 +72,24 @@ class AppDrawer extends StatelessWidget {
             ),
             const SizedBox(height: AppTokens.espacioS),
             ListTile(
+              leading: const Icon(Icons.auto_awesome_motion_outlined),
+              title: const Text('Mis rosarios'),
+              subtitle: const Text('Crear y personalizar'),
+              onTap: () => abrirDesdeMenu(context, (_) => const MisRosariosScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Mis oraciones'),
+              subtitle: const Text('Crear, copiar y compartir'),
+              onTap: () => abrirDesdeMenu(context, (_) => const MisOracionesScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_view_week_outlined),
+              title: const Text('Misterios de la semana'),
+              subtitle: const Text('Qué se medita cada día'),
+              onTap: () => abrirDesdeMenu(context, (_) => const MisteriosSemanaScreen()),
+            ),
+            ListTile(
               leading: const Icon(Icons.schedule),
               title: const Text('Agendar Rosario'),
               subtitle: const Text('Programar recordatorios'),
@@ -72,6 +100,12 @@ class AppDrawer extends StatelessWidget {
               title: const Text('Configuración'),
               subtitle: const Text('Texto, contraste y tema'),
               onTap: () => abrirDesdeMenu(context, (_) => const ConfiguracionScreen()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: const Text('Cómo usar la app'),
+              subtitle: const Text('Ver el recorrido otra vez'),
+              onTap: () => _repetirRecorrido(context),
             ),
             ListTile(
               leading: const Icon(Icons.info_outline),
@@ -91,6 +125,13 @@ class AppDrawer extends StatelessWidget {
   }
 }
 
+/// Cierra el menú, que está en Inicio, y empieza el recorrido guiado sin el saludo.
+void _repetirRecorrido(BuildContext context) {
+  final recorrido = context.read<RecorridoGuiado>();
+  Navigator.pop(context);
+  recorrido.empezar(conSaludo: false);
+}
+
 /// Cierra el menú y abre [pantalla].
 void abrirDesdeMenu(BuildContext context, WidgetBuilder pantalla) {
   final navegador = Navigator.of(context);
@@ -107,15 +148,28 @@ Future<void> mostrarAcercaDe(BuildContext context) async {
     context: context,
     builder: (_) => MediaQuery.withClampedTextScaling(
       maxScaleFactor: escalaMaximaAcercaDe,
-      child: AboutDialog(
-        applicationName: 'Santo Rosario',
-        applicationVersion: '${info.version} (${info.buildNumber})',
-        applicationIcon: Image.asset('assets/icons/icono-rosario.png', width: 48, height: 48),
-        children: const [
-          Text('Una aplicación para rezar el Santo Rosario de manera guiada.'),
-          SizedBox(height: AppTokens.espacioM),
-          Text('Desarrollada con amor y devoción.'),
-        ],
+      child: Builder(
+        builder: (contexto) {
+          final tema = Theme.of(contexto);
+          // El diálogo de Flutter escribe el nombre de la app con headlineSmall: ahí se pone la letra de las oraciones.
+          return Theme(
+            data: tema.copyWith(
+              textTheme: tema.textTheme.copyWith(
+                headlineSmall: tema.textTheme.headlineSmall?.copyWith(fontFamily: AppTheme.letraOraciones),
+              ),
+            ),
+            child: AboutDialog(
+              applicationName: 'Santo Rosario',
+              applicationVersion: '${info.version} (${info.buildNumber})',
+              applicationIcon: Image.asset('assets/icons/icono-rosario.png', width: 48, height: 48),
+              children: [
+                Text('Una aplicación para rezar el Santo Rosario de manera guiada.', style: tema.textTheme.bodyLarge),
+                const SizedBox(height: AppTokens.espacioM),
+                Text('Desarrollada con amor y devoción.', style: AppTheme.resumen(contexto)),
+              ],
+            ),
+          );
+        },
       ),
     ),
   );

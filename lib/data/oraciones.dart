@@ -3,7 +3,7 @@ import '../models/prayer_models.dart';
 // Textos que se rezan en varias partes del rosario: se escriben una sola vez.
 const String _senalDeLaCruz =
     'Por la señal de la Santa Cruz, de nuestros enemigos líbranos Señor Dios Nuestro. '
-    'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.';
+    'En el nombre del Padre y del Hijo y del Espíritu Santo. Amén.';
 
 const String _padreNuestro =
     'Padre nuestro, que estás en el cielo, santificado sea tu Nombre; venga a nosotros tu reino; '
@@ -144,7 +144,7 @@ const List<Prayer> oracionesIniciales = [
     title: 'Acto de contrición',
     text: 'Señor mío Jesucristo, Dios y hombre verdadero, Creador, Padre y Redentor mío. Por ser Tú quien '
         'eres, Bondad infinita, y porque te amo sobre todas las cosas, me pesa de todo corazón haberte '
-        'ofendido. También me pesa que puedes castigarme con las penas del infierno. Ayudado de tu divina '
+        'ofendido. También me pesa que puedas castigarme con las penas del infierno. Ayudado de tu divina '
         'gracia propongo firmemente nunca más pecar, confesarme y cumplir la penitencia que me fuere '
         'impuesta. Amén.',
   ),
@@ -210,7 +210,7 @@ const List<Prayer> oracionesFinales = [
     type: 'dulce_madre',
     title: 'Dulce Madre',
     text: 'Dulce Madre, no te alejes, tu vista de mí no apartes, ven conmigo a todas partes y solo/a nunca '
-        'me dejes. Ya que proteges tanto como verdadera madre, haz que me bendiga.\n'
-        'El Padre, el Hijo y el Espíritu Santo. Amén.',
+        'me dejes. Ya que me proteges tanto como verdadera madre, haz que me bendiga '
+        'el Padre, el Hijo y el Espíritu Santo. Amén.',
   ),
 ];

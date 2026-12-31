@@ -1,11 +1,16 @@
 import 'package:app_resar_rosario/data/oraciones.dart';
+import 'package:app_resar_rosario/models/oracion.dart';
 import 'package:app_resar_rosario/models/prayer_models.dart';
 import 'package:app_resar_rosario/screens/principal_screen.dart';
-import 'package:app_resar_rosario/widgets/rosary_image_widget.dart';
+import 'package:app_resar_rosario/services/biblioteca_service.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/ilustracion_rosario.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/almacen_en_memoria.dart';
 import '../support/app_harness.dart';
+import '../support/servicios_falsos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,8 +59,7 @@ void main() {
   });
 
   for (final escala in [1.0, 1.5]) {
-    testWidgets('en 360×640 con texto al ${(escala * 100).round()} % "Comenzar a Rezar" se ve sin desplazar',
-        (tester) async {
+    testWidgets('en 360×640 con texto al ${(escala * 100).round()} % los dos botones se ven sin desplazar', (tester) async {
       tester.view.physicalSize = const Size(1080, 1920);
       tester.view.devicePixelRatio = 3.0;
       tester.view.padding = const FakeViewPadding(top: 72, bottom: 144); // barras de estado y de navegación
@@ -63,51 +67,161 @@ void main() {
 
       await tester.pumpWidget(await appDePrueba(preferencias: {'pref_text_scale': escala}));
       await tester.pumpAndSettle();
-      final boton = tester.getRect(find.ancestor(of: find.text('Comenzar a Rezar'), matching: find.byType(FilledButton)));
-      expect(boton.bottom, lessThanOrEqualTo(640 - 48), reason: 'el botón termina en ${boton.bottom}');
+      for (final texto in ['Comenzar a Rezar', 'Mis rosarios']) {
+        final boton = tester.getRect(find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first);
+        expect(boton.top, greaterThanOrEqualTo(24), reason: '$texto empieza en ${boton.top}');
+        expect(boton.bottom, lessThanOrEqualTo(640 - 48), reason: '$texto termina en ${boton.bottom}');
+      }
     });
   }
 
+  testWidgets('un texto recibido con la app cerrada abre Nueva oración sin guardar nada', (tester) async {
+    final recibido = TextoRecibidoFalso()..textoInicial = 'Oración a San José\n\nGlorioso patriarca';
+    final biblioteca = BibliotecaService(almacen: AlmacenEnMemoria());
+    await tester.pumpWidget(await appDePrueba(biblioteca: biblioteca, servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva oración'), findsOneWidget);
+    expect(find.text('Oración a San José'), findsOneWidget);
+    expect(biblioteca.oracionesPropias, isEmpty);
+    expect(recibido.limpiezas, 1);
+  });
+
+  testWidgets('un texto recibido con la app abierta también abre Nueva oración', (tester) async {
+    final recibido = TextoRecibidoFalso();
+    await tester.pumpWidget(await appDePrueba(servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    recibido.controlador.add('Señor, escúchame');
+    await tester.pumpAndSettle();
+    expect(find.text('Nueva oración'), findsOneWidget);
+    expect(find.text('Señor, escúchame'), findsNWidgets(2)); // título sugerido y texto
+  });
+
+  testWidgets('un texto muy largo se recorta al límite', (tester) async {
+    final recibido = TextoRecibidoFalso()..textoInicial = 'a' * (LimitesBiblioteca.textoOracion + 50);
+    await tester.pumpWidget(await appDePrueba(servicios: serviciosDePrueba(textoRecibido: recibido)));
+    await tester.pumpAndSettle();
+    final texto = tester.widget<TextFormField>(find.byType(TextFormField).at(1)).controller!.text;
+    expect(texto.length, LimitesBiblioteca.textoOracion);
+  });
+
+  testWidgets('inicio ofrece Mis rosarios', (tester) async {
+    await tester.pumpWidget(await appDePrueba());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mis rosarios'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rosario tradicional'), findsOneWidget);
+  });
+
   group('imagen y zona de desplazamiento del inicio', () {
-    Future<double> altoDeLaImagen(WidgetTester tester, Size fisico, double escala) async {
-      tester.view.physicalSize = fisico;
+    Future<void> abrirInicio(WidgetTester tester, Size tamano, double escala) async {
+      tester.view.physicalSize = tamano * 3;
       tester.view.devicePixelRatio = 3.0;
       tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(await appDePrueba(preferencias: {'pref_text_scale': escala}));
       await tester.pumpAndSettle();
-      return tester.widget<RosaryImageWidget>(find.byType(RosaryImageWidget)).height;
     }
 
-    const vertical = Size(1080, 1920);
-    const horizontal = Size(1920, 1080);
+    double altoDeLaImagen(WidgetTester tester) => tester.getSize(find.byType(IlustracionRosario)).height;
 
-    testWidgets('la imagen se achica con la letra grande y nunca baja de 96', (tester) async {
-      final a100 = await altoDeLaImagen(tester, vertical, 1.0);
-      final a150 = await altoDeLaImagen(tester, vertical, 1.5);
-      final a200 = await altoDeLaImagen(tester, vertical, 2.0);
-      expect(a150, lessThan(a100));
-      expect(a200, lessThanOrEqualTo(a150));
-      for (final alto in [a100, a150, a200]) {
-        expect(alto, greaterThanOrEqualTo(96));
+    ScrollPosition desplazamiento(WidgetTester tester) => tester
+        .state<ScrollableState>(find.descendant(of: find.byType(SingleChildScrollView).first, matching: find.byType(Scrollable)).first)
+        .position;
+
+    // En 360×640 la fuente de pruebas, el doble de ancha, ya no cabe: ese tamaño se comprueba en el teléfono (R11).
+    for (final tamano in const [Size(411, 914), Size(800, 1280)]) {
+      testWidgets('en ${tamano.width.round()}×${tamano.height.round()} con letra al 100 % todo se ve sin deslizar', (tester) async {
+        await abrirInicio(tester, tamano, 1.0);
+        expect(desplazamiento(tester).maxScrollExtent, 0);
+        final zona = tester.getRect(find.byType(SingleChildScrollView).first);
+        final frase = tester.getRect(find.textContaining('El Rosario es la oración más hermosa'));
+        expect(frase.top, greaterThanOrEqualTo(zona.top));
+        expect(frase.bottom, lessThanOrEqualTo(zona.bottom), reason: '$frase fuera de $zona');
+        for (final texto in ['Comenzar a Rezar', 'Mis rosarios']) {
+          final boton = tester.getRect(find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first);
+          expect(boton.bottom, lessThanOrEqualTo(tamano.height - 48), reason: texto);
+        }
+        expect(altoDeLaImagen(tester), greaterThan(AppTokens.imagenInicioMinima));
+      });
+    }
+
+    const acomodos = [(Size(640, 360), true), (Size(1280, 800), false), (Size(411, 914), false)];
+    for (final (tamano, ladoALado) in acomodos) {
+      testWidgets('en ${tamano.width.round()}×${tamano.height.round()} los dos botones de abajo van '
+          '${ladoALado ? 'lado a lado' : 'uno sobre otro'}', (tester) async {
+        await abrirInicio(tester, tamano, 1.0);
+        final cambiar = tester.getCenter(find.textContaining('Cambiar')).dy;
+        final rosarios = tester.getCenter(find.text('Mis rosarios')).dy;
+        expect((rosarios - cambiar).abs() < 1, ladoALado);
+      });
+    }
+
+    testWidgets('la imagen nunca mide menos de 96 ni más de 320', (tester) async {
+      for (final tamano in const [Size(360, 640), Size(411, 914), Size(640, 360), Size(800, 1280)]) {
+        for (final escala in const [1.0, 2.0]) {
+          await abrirInicio(tester, tamano, escala);
+          expect(
+            altoDeLaImagen(tester),
+            inInclusiveRange(AppTokens.imagenInicioMinima, AppTokens.imagenInicioMaxima),
+            reason: '$tamano al ${(escala * 100).round()} %',
+          );
+        }
       }
     });
 
-    testWidgets('en horizontal la imagen es menor que en vertical y no baja de 96', (tester) async {
-      for (final escala in [1.0, 1.5]) {
-        final enVertical = await altoDeLaImagen(tester, vertical, escala);
-        final enHorizontal = await altoDeLaImagen(tester, horizontal, escala);
-        expect(enHorizontal, greaterThanOrEqualTo(96));
-        expect(enHorizontal, lessThan(enVertical), reason: 'al ${(escala * 100).round()} %');
+    testWidgets('con letra más grande la imagen se achica', (tester) async {
+      await abrirInicio(tester, const Size(411, 914), 1.0);
+      final a100 = altoDeLaImagen(tester);
+      await abrirInicio(tester, const Size(411, 914), 1.5);
+      final a150 = altoDeLaImagen(tester);
+      await abrirInicio(tester, const Size(411, 914), 2.0);
+      final a200 = altoDeLaImagen(tester);
+      expect(a150, lessThan(a100));
+      expect(a200, lessThanOrEqualTo(a150));
+    });
+
+    for (final tamano in const [Size(640, 360), Size(780, 360), Size(914, 411)]) {
+      for (final escala in const [1.0, 2.0]) {
+        testWidgets('acostado en ${tamano.width.round()}×${tamano.height.round()} al ${(escala * 100).round()} % '
+            'la imagen se ve entera, a la izquierda del texto', (tester) async {
+          await abrirInicio(tester, tamano, escala);
+          final imagen = tester.getRect(find.byType(IlustracionRosario));
+          final comenzar = tester.getRect(find.ancestor(of: find.text('Comenzar a Rezar'), matching: find.byType(FilledButton)));
+          expect(imagen.top, greaterThanOrEqualTo(24), reason: 'bajo la barra de estado');
+          expect(imagen.bottom, lessThanOrEqualTo(comenzar.top), reason: 'tapada por los botones');
+          expect(tester.getRect(find.text('Santo Rosario')).left, greaterThanOrEqualTo(imagen.right));
+          // El dibujo ocupa el centro de su recuadro: 1200 × 1530.
+          final dibujo = Rect.fromCenter(center: imagen.center, width: imagen.height * 1200 / 1530, height: imagen.height);
+          expect(dibujo.overlaps(tester.getRect(find.byIcon(Icons.menu))), isFalse, reason: 'encima del menú');
+        });
       }
+    }
+
+    testWidgets('en horizontal la imagen es menor que en vertical', (tester) async {
+      await abrirInicio(tester, const Size(411, 914), 1.0);
+      final vertical = altoDeLaImagen(tester);
+      await abrirInicio(tester, const Size(914, 411), 1.0);
+      expect(altoDeLaImagen(tester), lessThan(vertical));
     });
 
     for (final escala in [1.0, 1.5]) {
       testWidgets('sobre el botón fijo queda zona de desplazamiento al ${(escala * 100).round()} %', (tester) async {
-        await altoDeLaImagen(tester, vertical, escala);
+        await abrirInicio(tester, const Size(360, 640), escala);
         final zona = tester.getSize(find.byType(SingleChildScrollView).first);
         expect(zona.height, greaterThanOrEqualTo(96), reason: 'la zona mide ${zona.height}');
       });
+    }
+  });
+
+  testWidgets('el nombre "Santo Rosario" usa la letra de las oraciones en el inicio y en el menú', (tester) async {
+    await tester.pumpWidget(await appDePrueba());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    final nombres = tester.widgetList<Text>(find.text('Santo Rosario'));
+    expect(nombres, hasLength(2));
+    for (final nombre in nombres) {
+      expect(nombre.style?.fontFamily, 'Lora');
     }
   });
 }

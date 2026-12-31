@@ -1,26 +1,44 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// Estado de los permisos de notificación.
 class NotificationPermissions {
-  const NotificationPermissions({required this.notifications, required this.exactAlarms});
+  const NotificationPermissions({required this.notifications, required this.exactAlarms, this.fullScreen = true});
 
-  static const none = NotificationPermissions(notifications: false, exactAlarms: false);
+  static const none = NotificationPermissions(notifications: false, exactAlarms: false, fullScreen: false);
 
   final bool notifications;
 
   /// Android 12+: permiso de "Alarmas y recordatorios". En iOS siempre es `true`.
   final bool exactAlarms;
+
+  /// Android 14+: permiso para que una alarma aparezca en pantalla completa. En iOS siempre es `true`.
+  final bool fullScreen;
 }
 
 /// Lo mínimo que la app necesita del sistema de notificaciones. En pruebas se usa un doble.
 abstract interface class NotificationsGateway {
   Future<void> initialize();
+
+  /// Si la app se abrió al tocar un aviso (o lo abrió una alarma en pantalla completa). Nunca lanza.
+  Future<bool> didNotificationLaunchApp();
   Future<NotificationPermissions> checkPermissions();
   Future<NotificationPermissions> requestPermissions();
   Future<void> requestExactAlarms();
+  Future<void> requestFullScreen();
   Future<void> openSettings();
   Future<void> scheduleWeekly({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required bool isAlarm,
+    required bool exact,
+    String? payload,
+  });
+  Future<void> scheduleDaily({
     required int id,
     required String title,
     required String body,
@@ -40,6 +58,9 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
+
+  // El plugin solo sabe pedir este permiso, no consultarlo: la consulta la hace MainActivity.
+  static const _canalPantallaCompleta = MethodChannel('santo_rosario/pantalla_completa');
 
   static const String _icono = 'ic_notification';
   static const String _sonidoAlarma = 'alarm_sound';
@@ -89,12 +110,23 @@ class FlutterNotificationsGateway implements NotificationsGateway {
   }
 
   @override
+  Future<bool> didNotificationLaunchApp() async {
+    try {
+      return (await _plugin.getNotificationAppLaunchDetails())?.didNotificationLaunchApp ?? false;
+    } catch (error) {
+      debugPrint('No se pudo saber si un aviso abrió la app: $error');
+      return false;
+    }
+  }
+
+  @override
   Future<NotificationPermissions> checkPermissions() async {
     final android = _android;
     if (android != null) {
       return NotificationPermissions(
         notifications: await android.areNotificationsEnabled() ?? false,
         exactAlarms: await android.canScheduleExactNotifications() ?? false,
+        fullScreen: await _puedeUsarPantallaCompleta(),
       );
     }
     final ios = _ios;
@@ -103,6 +135,16 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       return NotificationPermissions(notifications: opciones?.isEnabled ?? false, exactAlarms: true);
     }
     return NotificationPermissions.none;
+  }
+
+  /// Si no se puede saber, se toma `true`: es mejor no avisar que mostrar un aviso falso.
+  Future<bool> _puedeUsarPantallaCompleta() async {
+    try {
+      return await _canalPantallaCompleta.invokeMethod<bool>('puedeUsar') ?? true;
+    } catch (error) {
+      debugPrint('No se pudo consultar el permiso de pantalla completa: $error');
+      return true;
+    }
   }
 
   @override
@@ -115,6 +157,11 @@ class FlutterNotificationsGateway implements NotificationsGateway {
   @override
   Future<void> requestExactAlarms() async {
     await _android?.requestExactAlarmsPermission();
+  }
+
+  @override
+  Future<void> requestFullScreen() async {
+    await _android?.requestFullScreenIntentPermission();
   }
 
   @override
@@ -132,6 +179,32 @@ class FlutterNotificationsGateway implements NotificationsGateway {
     required bool exact,
     String? payload,
   }) {
+    return _programar(DateTimeComponents.dayOfWeekAndTime, id, title, body, date, isAlarm, exact, payload);
+  }
+
+  @override
+  Future<void> scheduleDaily({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime date,
+    required bool isAlarm,
+    required bool exact,
+    String? payload,
+  }) {
+    return _programar(DateTimeComponents.time, id, title, body, date, isAlarm, exact, payload);
+  }
+
+  Future<void> _programar(
+    DateTimeComponents repite,
+    int id,
+    String title,
+    String body,
+    tz.TZDateTime date,
+    bool isAlarm,
+    bool exact,
+    String? payload,
+  ) {
     return _plugin.zonedSchedule(
       id: id,
       title: title,
@@ -139,7 +212,7 @@ class FlutterNotificationsGateway implements NotificationsGateway {
       scheduledDate: date,
       notificationDetails: _detalles(isAlarm: isAlarm),
       androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      matchDateTimeComponents: repite,
       payload: payload,
     );
   }

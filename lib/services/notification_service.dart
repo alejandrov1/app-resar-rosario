@@ -22,7 +22,8 @@ class ReminderResult {
 
 /// Guarda los recordatorios y los programa como avisos semanales.
 class NotificationService extends ChangeNotifier {
-  NotificationService({required this._gateway, tz.TZDateTime Function()? now})
+  /// [maxPending] es el tope de avisos programados que admite el sistema (iPhone: 64); `null` es sin tope.
+  NotificationService({required this._gateway, tz.TZDateTime Function()? now, this._maxPending})
       : _now = now ?? (() => tz.TZDateTime.now(tz.local));
 
   static const String storageKey = 'rosario_reminders';
@@ -32,15 +33,21 @@ class NotificationService extends ChangeNotifier {
 
   final NotificationsGateway _gateway;
   final tz.TZDateTime Function() _now;
+  final int? _maxPending;
 
   List<RosarioReminder> _reminders = const [];
   NotificationPermissions _permissions = NotificationPermissions.none;
   bool _isAvailable = false;
+  bool _launchedByNotification = false;
   String? _initError;
+  Future<void> _queue = Future.value();
 
   List<RosarioReminder> get reminders => List.unmodifiable(_reminders);
   NotificationPermissions get permissions => _permissions;
   bool get isAvailable => _isAvailable;
+
+  /// Si esta vez la app se abrió al tocar un aviso: entonces no sale el recorrido guiado.
+  bool get launchedByNotification => _launchedByNotification;
   String? get initError => _initError;
 
   /// Prepara el plugin, carga lo guardado y reprograma. Nunca lanza: si algo falla, queda "no disponible".
@@ -48,6 +55,7 @@ class NotificationService extends ChangeNotifier {
     try {
       await _gateway.initialize();
       _isAvailable = true;
+      _launchedByNotification = await _gateway.didNotificationLaunchApp();
     } catch (e) {
       _initError = 'Las notificaciones no están disponibles en este dispositivo.';
       debugPrint('$_initError Detalle: $e');
@@ -63,7 +71,7 @@ class NotificationService extends ChangeNotifier {
   Future<NotificationPermissions> requestPermissions() async {
     if (!_isAvailable) return _permissions;
     _permissions = await _gateway.requestPermissions();
-    await _rescheduleAll();
+    await _inOrder(_rescheduleAll);
     notifyListeners();
     return _permissions;
   }
@@ -74,48 +82,90 @@ class NotificationService extends ChangeNotifier {
     await refreshPermissions();
   }
 
+  Future<void> requestFullScreen() async {
+    if (!_isAvailable) return;
+    await _gateway.requestFullScreen();
+    await refreshPermissions();
+  }
+
   /// Se llama al volver a la app (por ejemplo, desde los ajustes del sistema).
   Future<void> refreshPermissions() async {
     if (!_isAvailable) return;
     final antes = _permissions;
     _permissions = await _gateway.checkPermissions();
     if (antes.exactAlarms != _permissions.exactAlarms || antes.notifications != _permissions.notifications) {
-      await _rescheduleAll();
+      await _inOrder(_rescheduleAll);
     }
     notifyListeners();
   }
 
   Future<void> openSettings() => _gateway.openSettings();
 
-  Future<ReminderResult> addReminder(RosarioReminder draft) {
-    final creado = draft.copyWith(id: nextReminderId(_reminders.map((r) => r.id)));
-    return _apply([..._reminders, creado], () async {
-      if (creado.isActive) await _schedule(creado);
-    });
+  /// Encadena [operation] detrás de las anteriores: dos cambios seguidos no mezclan lo guardado con lo programado.
+  /// Un error de una operación le llega solo a quien la pidió y no rompe la cola.
+  Future<T> _inOrder<T>(Future<T> Function() operation) {
+    final resultado = _queue.then((_) => operation());
+    _queue = resultado.then((_) {}, onError: (_) {});
+    return resultado;
   }
 
-  Future<ReminderResult> updateReminder(RosarioReminder updated) async {
+  Future<ReminderResult> addReminder(RosarioReminder draft) => _inOrder(() {
+        final creado = draft.copyWith(id: nextReminderId(_reminders.map((r) => r.id)));
+        final siguiente = [..._reminders, creado];
+        final excede = _excedeElLimite(siguiente);
+        if (excede != null) return Future.value(excede);
+        return _apply(siguiente, () async {
+          if (creado.isActive) await _schedule(creado);
+        });
+      });
+
+  /// Dice, sin guardar nada, si [recordatorio] pasaría del tope de avisos (iPhone): reemplaza el que tenga su ID o,
+  /// si no hay, se suma como nuevo. `null` es que cabe.
+  ReminderResult? comprobarLimite(RosarioReminder recordatorio) {
+    final indice = _reminders.indexWhere((r) => r.id == recordatorio.id);
+    final siguiente = indice == -1 ? [..._reminders, recordatorio] : ([..._reminders]..[indice] = recordatorio);
+    return _excedeElLimite(siguiente);
+  }
+
+  Future<ReminderResult> updateReminder(RosarioReminder updated) => _inOrder(() => _update(updated));
+
+  Future<ReminderResult> _update(RosarioReminder updated) async {
     final indice = _reminders.indexWhere((r) => r.id == updated.id);
     if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
     final anterior = _reminders[indice];
-    return _apply([..._reminders]..[indice] = updated, () async {
+    final siguiente = [..._reminders]..[indice] = updated;
+    final excede = _excedeElLimite(siguiente);
+    if (excede != null) return excede;
+    return _apply(siguiente, () async {
       await _cancel(anterior);
       if (updated.isActive) await _schedule(updated);
     });
   }
 
-  Future<ReminderResult> removeReminder(int id) async {
-    final indice = _reminders.indexWhere((r) => r.id == id);
-    if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
-    final eliminado = _reminders[indice];
-    return _apply([..._reminders]..removeAt(indice), () => _cancel(eliminado));
-  }
+  Future<ReminderResult> removeReminder(int id) => _inOrder(() async {
+        final indice = _reminders.indexWhere((r) => r.id == id);
+        if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
+        final eliminado = _reminders[indice];
+        return _apply([..._reminders]..removeAt(indice), () => _cancel(eliminado));
+      });
 
-  Future<ReminderResult> toggleReminder(int id) async {
-    final indice = _reminders.indexWhere((r) => r.id == id);
-    if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
-    final actual = _reminders[indice];
-    return updateReminder(actual.copyWith(isActive: !actual.isActive));
+  Future<ReminderResult> toggleReminder(int id) => _inOrder(() async {
+        final indice = _reminders.indexWhere((r) => r.id == id);
+        if (indice == -1) return const ReminderResult.failure(_errorNoExiste);
+        final actual = _reminders[indice];
+        return _update(actual.copyWith(isActive: !actual.isActive));
+      });
+
+  /// Falla solo si el cambio sube el total de avisos por encima del tope; bajarlo o dejarlo igual siempre se permite.
+  ReminderResult? _excedeElLimite(List<RosarioReminder> siguiente) {
+    final tope = _maxPending;
+    if (tope == null) return null;
+    final total = pendingNotificationsFor(siguiente);
+    if (total <= tope || total <= pendingNotificationsFor(_reminders)) return null;
+    return ReminderResult.failure(
+      'En este iPhone caben hasta $tope avisos programados. '
+      'Desactiva o borra otro recordatorio, o elige menos días.',
+    );
   }
 
   /// Guarda [siguiente]; si no se puede, deja todo como estaba. Después sincroniza los avisos.
@@ -172,6 +222,18 @@ class NotificationService extends ChangeNotifier {
 
   Future<void> _schedule(RosarioReminder reminder) async {
     final ahora = _now();
+    if (reminder.isEveryDay) {
+      await _gateway.scheduleDaily(
+        id: dailyNotificationIdFor(reminder.id),
+        title: reminder.title,
+        body: reminder.description,
+        date: nextDailyDate(now: ahora, hour: reminder.time.hour, minute: reminder.time.minute),
+        isAlarm: reminder.type == ReminderType.alarm,
+        exact: _permissions.exactAlarms,
+        payload: 'reminder_${reminder.id}',
+      );
+      return;
+    }
     for (final dia in reminder.daysOfWeek) {
       await _gateway.scheduleWeekly(
         id: notificationIdFor(reminder.id, dia),
@@ -185,8 +247,9 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
-  /// Cancela los 7 días posibles: cubre los días que se quitaron al editar.
+  /// Cancela el aviso diario y los 7 días posibles: cubre lo que se quitó al editar.
   Future<void> _cancel(RosarioReminder reminder) async {
+    await _gateway.cancel(dailyNotificationIdFor(reminder.id));
     for (var dia = DateTime.monday; dia <= DateTime.sunday; dia++) {
       await _gateway.cancel(notificationIdFor(reminder.id, dia));
     }

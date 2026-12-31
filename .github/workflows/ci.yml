@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, mejora-integral]
+    branches: [main, mejora-integral, constructor-rosarios]
   pull_request:
   workflow_dispatch:
 
@@ -32,9 +32,4 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       # Sin key.properties se firma con la clave de depuración: sirve para verificar, no para publicar.
-      - run: flutter build appbundle --release
-      - uses: actions/upload-artifact@v7
-        with:
-          name: santorosario-android
-          path: build/app/outputs/bundle/release/app-release.aab
-          retention-days: 14
+      - run: flutter build apk --release --split-per-abi

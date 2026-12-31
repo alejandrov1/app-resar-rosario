@@ -1,11 +1,13 @@
-import java.io.FileInputStream
 import java.util.Properties
 
 // Clave de subida a Play. El archivo vive solo en la máquina del desarrollador (está en .gitignore).
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
+
+fun claveDeFirma(nombre: String): String =
+    keystoreProperties.getProperty(nombre) ?: throw GradleException("Falta \"$nombre\" en android/key.properties")
 
 plugins {
     id("com.android.application")
@@ -15,8 +17,8 @@ plugins {
 
 android {
     namespace = "com.alejandrovaldez.santorosario"
-    // flutter_local_notifications 22 exige compileSdk 36 o más.
-    compileSdk = maxOf(flutter.compileSdkVersion, 36)
+    // flutter_local_notifications 22 exige compileSdk 36 y receive_sharing_intent 1.9 exige 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -38,15 +40,19 @@ android {
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = claveDeFirma("keyAlias")
+                keyPassword = claveDeFirma("keyPassword")
+                storeFile = file(claveDeFirma("storeFile"))
+                storePassword = claveDeFirma("storePassword")
             }
         }
     }
 
     buildTypes {
+        // La versión de prueba se instala junto a la de verdad, sin tocarla.
+        debug {
+            applicationIdSuffix = ".prueba"
+        }
         release {
             // Sin key.properties (por ejemplo en CI) se firma con la clave de depuración.
             signingConfig = if (keystorePropertiesFile.exists()) {
@@ -56,6 +62,7 @@ android {
             }
             isMinifyEnabled = true
             isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

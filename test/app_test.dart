@@ -1,10 +1,12 @@
 import 'package:app_resar_rosario/app.dart';
 import 'package:app_resar_rosario/screens/configuracion_screen.dart';
 import 'package:app_resar_rosario/screens/inicio_screen.dart';
+import 'package:app_resar_rosario/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/app_harness.dart';
+import 'support/servicios_falsos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,12 +23,18 @@ void main() {
 
   testWidgets('el tamaño de texto se aplica una sola vez (E4)', (tester) async {
     final d = await dependenciasDePrueba(preferencias: {'pref_text_scale': 1.5});
-    await tester.pumpWidget(SantoRosarioApp(preferencias: d.preferencias, notificaciones: d.notificaciones, reloj: () => lunes));
+    await tester.pumpWidget(SantoRosarioApp(
+      preferencias: d.preferencias,
+      notificaciones: d.notificaciones,
+      biblioteca: d.biblioteca,
+      servicios: serviciosDePrueba(),
+      reloj: () => lunes,
+    ));
     await tester.pumpAndSettle();
 
     final contexto = tester.element(find.byType(InicioScreen));
     expect(MediaQuery.textScalerOf(contexto).scale(10), closeTo(15, 0.01));
-    expect(Theme.of(contexto).textTheme.bodyLarge!.fontSize, 16);
+    expect(Theme.of(contexto).textTheme.bodyLarge!.fontSize, AppTokens.textoNormal);
   });
 
   testWidgets('el menú lateral abre Configuración (E2)', (tester) async {

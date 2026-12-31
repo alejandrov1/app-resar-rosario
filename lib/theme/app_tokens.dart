@@ -1,7 +1,4 @@
-import 'package:flutter/painting.dart';
-
-/// Medidas compartidas de la interfaz. Los colores viven en `app_theme.dart` y `seccion_colores.dart`,
-/// salvo los de la foto del rosario, que no cambian con la variante del tema.
+/// Medidas compartidas de la interfaz. Los colores viven en `app_theme.dart` y `seccion_colores.dart`.
 abstract final class AppTokens {
   static const double espacioXS = 4;
   static const double espacioS = 8;
@@ -17,6 +14,9 @@ abstract final class AppTokens {
   static const double botonNormal = 48;
   static const double botonGrande = 64;
 
+  /// Alto de la barra superior con "Botones grandes".
+  static const double barraGrande = 72;
+
   /// Margen horizontal del formulario: con 12 dp a cada lado, 360 dp de pantalla alcanzan para 7 botones de 48 dp.
   static const double margenFormulario = espacioS + espacioXS;
 
@@ -30,13 +30,27 @@ abstract final class AppTokens {
   /// Margen a cada lado que deja el contenido de una lista en [anchoMaximo], sin quitarle el desplazamiento al borde.
   static double margenLateral(double anchoPantalla) => anchoPantalla > anchoMaximo ? (anchoPantalla - anchoMaximo) / 2 : 0;
 
-  /// Fondo blanco que enmarca la foto del rosario (pertenece a la foto, igual en todas las variantes).
-  static const Color fondoFoto = Color(0xFFFFFFFF);
+  /// Botón flotante sin "Botones grandes": el alto de Material.
+  static const double botonFlotante = 56;
 
-  /// Marco de la foto en los temas oscuros: gris lavanda muy claro, sin el deslumbramiento del blanco,
-  /// que deja bien visible el trazo morado del dibujo.
-  static const Color fondoFotoOscuro = Color(0xFFE4E1EC);
+  /// Letra de todos los botones de acción, en seminegrita.
+  static const double textoBoton = 17;
 
-  /// Sombra bajo la foto del rosario (negro al 20 %).
-  static const Color sombraFoto = Color(0x33000000);
+  /// Letra normal de la interfaz y su interlineado.
+  static const double textoNormal = 17;
+  static const double interlineado = 1.4;
+
+  /// Título de una tarjeta, en seminegrita.
+  static const double tituloTarjeta = 20;
+
+  /// Espacio entre dos tarjetas y relleno dentro de cada una.
+  static const double entreTarjetas = espacioL;
+  static const double dentroDeTarjeta = espacioM;
+
+  /// Sombra de todas las tarjetas.
+  static const double elevacionTarjeta = 1;
+
+  /// Alto de la ilustración de Inicio: toma lo que sobra en la pantalla, entre estos dos valores.
+  static const double imagenInicioMinima = 96;
+  static const double imagenInicioMaxima = 320;
 }

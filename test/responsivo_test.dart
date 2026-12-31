@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'package:app_resar_rosario/theme/app_tokens.dart';
+import 'package:app_resar_rosario/widgets/capa_recorrido.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +43,30 @@ void _etiquetasEnUnaLinea(WidgetTester tester, String pantalla) {
   }
 }
 
+/// La tarjeta del recorrido queda dentro de [areaUtil], con sus botones enteros, y si hay lugar no tapa el control que
+/// ilumina.
+void _laTarjetaCabe(WidgetTester tester, String pantalla, Rect areaUtil) {
+  final tarjeta = find.byType(TarjetaRecorrido);
+  if (tarjeta.evaluate().isEmpty) return;
+  final rect = tester.getRect(tarjeta);
+  expect(areaUtil.expandToInclude(rect), areaUtil, reason: '$pantalla: la tarjeta $rect se sale de $areaUtil');
+  final botones = find.descendant(of: tarjeta, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+  for (final boton in botones.evaluate()) {
+    final caja = boton.renderObject! as RenderBox;
+    final entero = caja.localToGlobal(Offset.zero) & caja.size;
+    expect(rect.expandToInclude(entero), rect, reason: '$pantalla: un botón $entero se sale de la tarjeta $rect');
+    expect(entero.height, greaterThanOrEqualTo(47.9), reason: pantalla);
+  }
+  final velo = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is PintorVelo);
+  final hueco = (tester.widget<CustomPaint>(velo).painter! as PintorVelo).hueco;
+  final numero = tester.widget<TarjetaRecorrido>(tarjeta).paso.numero;
+  expect(hueco == null, numero == null, reason: '$pantalla: no encontró su control');
+  if (hueco == null) return;
+  final libre = max(hueco.top - areaUtil.top, areaUtil.bottom - hueco.bottom) - 2 * AppTokens.espacioS;
+  if (libre < TarjetaRecorrido.altoMinimo(tester.element(tarjeta))) return;
+  expect(rect.overlaps(hueco), isFalse, reason: '$pantalla: la tarjeta $rect tapa el control $hueco');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -70,7 +98,12 @@ void main() {
           // y un manejador pendiente taparía la causa real.
           try {
             await tester.pumpWidget(
-              await appDePrueba(preferencias: {'pref_text_scale': escalaApp}, gateway: recorrido.gateway?.call()),
+              await appDePrueba(
+                preferencias: {'pref_text_scale': escalaApp, ...recorrido.preferencias},
+                gateway: recorrido.gateway?.call(),
+                biblioteca: recorrido.biblioteca?.call(),
+                servicios: recorrido.servicios?.call(),
+              ),
             );
             await tester.pumpAndSettle();
             final areaUtil = Rect.fromLTRB(0, 24, tamano.width, tamano.height - 48);
@@ -78,7 +111,8 @@ void main() {
             await recorrido.recorrer(tester, (pantalla) async {
               expect(tester.takeException(), isNull, reason: pantalla);
               _etiquetasEnUnaLinea(tester, pantalla);
-              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar']) {
+              _laTarjetaCabe(tester, pantalla, areaUtil);
+              for (final texto in ['Continuar', 'Terminar Rosario', 'Guardar', 'Pausar', 'Reanudar', 'Empezar']) {
                 final boton = find.ancestor(of: find.text(texto), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
                 if (boton.evaluate().isEmpty) continue;
                 final rect = tester.getRect(boton.first);
@@ -136,7 +170,34 @@ void main() {
       );
       await tester.drag(find.byType(ListView), const Offset(0, -2000));
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.widgetWithText(ListTile, 'Restablecer configuración')).bottom, lessThanOrEqualTo(640 - 48));
+      expect(tester.getRect(find.widgetWithText(TextButton, 'Restablecer configuración')).bottom, lessThanOrEqualTo(640 - 48));
+    });
+
+    Future<void> abrirMisRosarios(WidgetTester tester, Size tamano) async {
+      tester.view.physicalSize = tamano * 3;
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(await appDePrueba());
+      await tester.pumpAndSettle();
+      await tocar(tester, find.text('Mis rosarios'));
+    }
+
+    testWidgets('Mis rosarios y el constructor miden como máximo 600 dp en tableta', (tester) async {
+      await abrirMisRosarios(tester, const Size(800, 1280));
+      expect(tester.getSize(find.widgetWithText(Card, 'Rosario tradicional')).width, lessThanOrEqualTo(600));
+      await tocar(tester, find.text('Rosario tradicional'));
+      expect(tester.getSize(find.widgetWithText(Card, 'Oraciones iniciales')).width, lessThanOrEqualTo(600));
+    });
+
+    testWidgets('el constructor deja su última tarjeta sobre los botones de abajo', (tester) async {
+      await abrirMisRosarios(tester, const Size(360, 640));
+      await tocar(tester, find.text('Rosario tradicional'));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      final ultima = tester.getRect(find.widgetWithText(Card, 'Oraciones finales'));
+      final rezar = tester.getRect(find.widgetWithText(FilledButton, 'Rezar'));
+      expect(ultima.bottom, lessThanOrEqualTo(rezar.top));
     });
 
     testWidgets('Mis recordatorios deja su último elemento sobre la barra de navegación', (tester) async {
@@ -149,4 +210,28 @@ void main() {
       expect(tester.getRect(find.widgetWithText(Card, 'Rezar el Santo Rosario')).bottom, lessThanOrEqualTo(640 - 48));
     });
   });
+
+  // "Botones grandes" agranda también los de texto, los flotantes, los de ícono y los segmentados.
+  for (final recorrido in recorridos) {
+    testWidgets('botones grandes · 360×640 · texto 200 % · ${recorrido.nombre}', (tester) async {
+      tester.view.physicalSize = const Size(360, 640) * 3;
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 144);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        await appDePrueba(
+          preferencias: {'pref_text_scale': 2.0, 'pref_large_buttons': true, ...recorrido.preferencias},
+          gateway: recorrido.gateway?.call(),
+          biblioteca: recorrido.biblioteca?.call(),
+          servicios: recorrido.servicios?.call(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await recorrido.recorrer(tester, (pantalla) async {
+        expect(tester.takeException(), isNull, reason: pantalla);
+        _etiquetasEnUnaLinea(tester, pantalla);
+        _laTarjetaCabe(tester, pantalla, const Rect.fromLTRB(0, 24, 360, 640 - 48));
+      });
+    });
+  }
 }
