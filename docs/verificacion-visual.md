@@ -2,13 +2,30 @@
 
 ## Imagen de Inicio e ícono definitivos
 
-- **Fecha:** 30 de diciembre de 2026, con la variante de prueba en el Pixel 9.
+- **Fecha:** 30 y 31 de diciembre de 2026, con la variante de prueba. Trae la misma imagen y el mismo código que la 1.0.0+3;
+  solo cambia el número de versión.
 - **Qué cambió:** la Virgen lleva el rosario completo en las manos, con crucifijo y aureola dorada. El ícono es su rostro, sin
   cuentas. iPhone tiene además un ícono oscuro y uno con tinte.
-- **Capturas:** `.superpowers/evidencias/portada-bocetos/telefono.png` (fuera de git).
-- **Comprobado:** Inicio en claro y oscuro, el ícono en la pantalla de arranque y en el cajón.
-- **Sin comprobar con esta imagen:** alto contraste, letra grande, teléfono acostado, pantalla chica, el ícono de un solo color
-  dentro de Android y los íconos oscuro y con tinte en un iPhone.
+- **Capturas:** `.superpowers/evidencias/imagen-definitiva/` y `portada-bocetos/telefono.png` (fuera de git).
+
+✅ pasa · ⚠️ pasa con observación · ❌ defecto · — no se hizo
+
+| Prueba | Pixel 9 (411 × 923) | S24 (360 × 780) | Chico (360 × 640) |
+|---|---|---|---|
+| Inicio en claro y oscuro | ✅ | ✅ | ✅ la imagen queda en su mínimo, 96 dp |
+| Los dos altos contrastes | ✅ | ✅ | ✅ |
+| Letra al 200 % con «Botones grandes», en claro y en alto contraste oscuro | ✅ | ✅ | ✅ |
+| Acostado | ⚠️ faltan 5 dp del pie | ❌ se ven 68 de 96 dp | ❌ se ven 68 de 96 dp |
+| Ícono en la pantalla de arranque y en el cajón | ✅ | — | — |
+| Ícono de un solo color, en claro y oscuro | ⚠️ | — | — |
+
+### Hallazgos de la imagen definitiva
+
+- **Sin corregir: acostado, la imagen se corta.** En el S24 y en la pantalla chica no se ven el crucifijo ni la parte baja del
+  rosario hasta deslizar. No cabe todo, y el contenido se desliza por detrás de los botones fijos.
+- **Sin corregir: en el ícono de un solo color, el rostro es un óvalo sin rasgos.** A tamaño real puede parecer un marcador de
+  mapa. El aro que lo rodea en la barra lo pone Android a las apps sugeridas; no es del dibujo.
+- **Sin comprobar:** los íconos oscuro y con tinte en un iPhone.
 
 ## Recorrido guiado y la Virgen en Inicio
 
@@ -43,7 +60,7 @@
 ### Sin comprobar
 
 - El recorrido con TalkBack o VoiceOver. Una prueba automática comprueba el texto que se anuncia y que lo de atrás queda oculto.
-- El ícono de un solo color dentro de Android, el gesto Atrás (se probó la tecla) y el emulador de pantalla chica.
+- El gesto Atrás (se probó la tecla) y el recorrido en el emulador de pantalla chica.
 
 ## Fase 3: bienvenida y consejos (histórico)
 
