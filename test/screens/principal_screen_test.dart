@@ -180,6 +180,23 @@ void main() {
       expect(a200, lessThanOrEqualTo(a150));
     });
 
+    for (final tamano in const [Size(640, 360), Size(780, 360), Size(914, 411)]) {
+      for (final escala in const [1.0, 2.0]) {
+        testWidgets('acostado en ${tamano.width.round()}×${tamano.height.round()} al ${(escala * 100).round()} % '
+            'la imagen se ve entera, a la izquierda del texto', (tester) async {
+          await abrirInicio(tester, tamano, escala);
+          final imagen = tester.getRect(find.byType(IlustracionRosario));
+          final comenzar = tester.getRect(find.ancestor(of: find.text('Comenzar a Rezar'), matching: find.byType(FilledButton)));
+          expect(imagen.top, greaterThanOrEqualTo(24), reason: 'bajo la barra de estado');
+          expect(imagen.bottom, lessThanOrEqualTo(comenzar.top), reason: 'tapada por los botones');
+          expect(tester.getRect(find.text('Santo Rosario')).left, greaterThanOrEqualTo(imagen.right));
+          // El dibujo ocupa el centro de su recuadro: 1200 × 1530.
+          final dibujo = Rect.fromCenter(center: imagen.center, width: imagen.height * 1200 / 1530, height: imagen.height);
+          expect(dibujo.overlaps(tester.getRect(find.byIcon(Icons.menu))), isFalse, reason: 'encima del menú');
+        });
+      }
+    }
+
     testWidgets('en horizontal la imagen es menor que en vertical', (tester) async {
       await abrirInicio(tester, const Size(411, 914), 1.0);
       final vertical = altoDeLaImagen(tester);

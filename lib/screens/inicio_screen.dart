@@ -77,18 +77,38 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
       style: estiloSecundario,
       child: const EtiquetaBoton('Mis rosarios'),
     );
+    final baja = _pantallaBaja(context);
+    final nombre = Text(
+      'Santo Rosario',
+      textAlign: TextAlign.center,
+      style: AppTheme.nombreApp(context).copyWith(color: secciones.tituloInicio),
+    );
+    final misterio = _MisterioDelDia(dia: nombreDelDia(sesion.hoy), tipo: sesion.tipoMisterio, colores: colores);
+    final frase = Text(
+      'El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María',
+      textAlign: TextAlign.center,
+      style: textos.bodyLarge?.copyWith(fontStyle: FontStyle.italic, color: secciones.tituloInicio),
+    );
+    final ilustracion = SlideTransition(position: _subir, child: const _Ilustracion());
+
+    const menu = AnclaRecorrido(paso: PasoRecorrido.inicioMenu, child: DrawerButton());
+    // El fondo es un degradado que cambia con el tema: los iconos de la barra de estado también.
+    final barras = estiloBarras(iconosParaTema(Theme.of(context).brightness));
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: secciones.tituloInicio,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: const AnclaRecorrido(paso: PasoRecorrido.inicioMenu, child: DrawerButton()),
-        // El fondo es un degradado que cambia con el tema: los iconos de la barra de estado también.
-        systemOverlayStyle: estiloBarras(iconosParaTema(Theme.of(context).brightness)),
-      ),
+      // En una pantalla baja no hay barra, solo el botón en su esquina: la barra, aunque no se ve, ocupa todo el ancho
+      // y se quedaría con los toques del texto que pasa por ahí al deslizar.
+      appBar: baja
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              foregroundColor: secciones.tituloInicio,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: menu,
+              systemOverlayStyle: barras,
+            ),
       drawer: const AppDrawer(),
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -98,7 +118,10 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
             colors: secciones.fondoInicio,
           ),
         ),
-        child: SafeArea(
+        child: _MenuEnLaEsquina(
+          menu: baja ? menu : null,
+          color: secciones.tituloInicio,
+          barras: barras,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppTokens.anchoMaximo),
@@ -106,47 +129,11 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
               child: Column(
                 children: [
                   Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, limites) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          // Si todo cabe, la columna mide lo que la pantalla y la ilustración toma el alto que sobra.
-                          // Si no cabe (letra grande o poca altura), la ilustración queda en su mínimo y se desliza.
-                          constraints: BoxConstraints(minHeight: limites.maxHeight),
-                          child: IntrinsicHeight(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppTokens.espacioL,
-                                AppTokens.espacioM,
-                                AppTokens.espacioL,
-                                AppTokens.espacioM,
-                              ),
-                              child: FadeTransition(
-                                opacity: _aparecer,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'Santo Rosario',
-                                      textAlign: TextAlign.center,
-                                      style: AppTheme.nombreApp(context).copyWith(color: secciones.tituloInicio),
-                                    ),
-                                    const SizedBox(height: AppTokens.espacioM),
-                                    Flexible(child: SlideTransition(position: _subir, child: const _Ilustracion())),
-                                    const SizedBox(height: AppTokens.espacioM),
-                                    _MisterioDelDia(dia: nombreDelDia(sesion.hoy), tipo: sesion.tipoMisterio, colores: colores),
-                                    const SizedBox(height: AppTokens.espacioM),
-                                    Text(
-                                      'El Rosario es la oración más hermosa que podemos ofrecer a la Virgen María',
-                                      textAlign: TextAlign.center,
-                                      style: textos.bodyLarge?.copyWith(fontStyle: FontStyle.italic, color: secciones.tituloInicio),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    child: FadeTransition(
+                      opacity: _aparecer,
+                      child: baja
+                          ? _DosColumnas(ilustracion: ilustracion, textos: [nombre, misterio, frase])
+                          : _UnaColumna(nombre: nombre, ilustracion: ilustracion, textos: [misterio, frase]),
                     ),
                   ),
                   Padding(
@@ -186,7 +173,7 @@ class _InicioScreenState extends State<InicioScreen> with SingleTickerProviderSt
                           ),
                         ),
                         // En una pantalla baja van lado a lado: apilados no dejarían ver el contenido.
-                        if (_pantallaBaja(context))
+                        if (baja)
                           Row(
                             children: [
                               Expanded(child: cambiar),
@@ -214,6 +201,112 @@ bool _pantallaBaja(BuildContext context) {
   final conLetra = MediaQuery.textScalerOf(context).scale(AppTokens.textoBoton) * 1.2 + AppTokens.espacioM;
   return MediaQuery.orientationOf(context) == Orientation.landscape &&
       MediaQuery.sizeOf(context).height < max(480, max(AppTheme.altoBoton(context), conLetra) * 7);
+}
+
+/// Deja libres las orillas del teléfono y, si hay [menu], lo pone arriba a la izquierda, donde lo tendría la barra.
+class _MenuEnLaEsquina extends StatelessWidget {
+  const _MenuEnLaEsquina({required this.menu, required this.color, required this.barras, required this.child});
+
+  final Widget? menu;
+  final Color color;
+  final SystemUiOverlayStyle barras;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final contenido = SafeArea(child: child);
+    final menu = this.menu;
+    if (menu == null) return contenido;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: barras,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          contenido,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SafeArea(
+              child: SizedBox.square(
+                dimension: kToolbarHeight,
+                child: IconTheme.merge(data: IconThemeData(color: color), child: Center(child: menu)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inicio de pie: si todo cabe, la columna mide lo que la pantalla y la ilustración toma el alto que sobra. Si no cabe
+/// (letra grande o poca altura), la ilustración queda en su mínimo y se desliza.
+class _UnaColumna extends StatelessWidget {
+  const _UnaColumna({required this.nombre, required this.ilustracion, required this.textos});
+
+  final Widget nombre;
+  final Widget ilustracion;
+  final List<Widget> textos;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, limites) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: limites.maxHeight),
+            child: IntrinsicHeight(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioL, vertical: AppTokens.espacioM),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: AppTokens.espacioM,
+                  children: [nombre, Flexible(child: ilustracion), ...textos],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Inicio en una pantalla baja: la ilustración se queda entera a la izquierda y solo se desliza el texto.
+class _DosColumnas extends StatelessWidget {
+  const _DosColumnas({required this.ilustracion, required this.textos});
+
+  final Widget ilustracion;
+  final List<Widget> textos;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.espacioL),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppTokens.espacioM,
+          children: [
+            Expanded(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioS),
+                child: Center(child: ilustracion),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: LayoutBuilder(
+                builder: (context, limites) => SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: AppTokens.espacioM),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: max(0, limites.maxHeight - AppTokens.espacioM * 2)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: AppTokens.espacioM,
+                      children: textos,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// La ilustración ocupa el alto que sobra, entre [AppTokens.imagenInicioMinima] y

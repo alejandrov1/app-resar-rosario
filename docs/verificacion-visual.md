@@ -15,14 +15,16 @@
 | Inicio en claro y oscuro | ✅ | ✅ | ✅ la imagen queda en su mínimo, 96 dp |
 | Los dos altos contrastes | ✅ | ✅ | ✅ |
 | Letra al 200 % con «Botones grandes», en claro y en alto contraste oscuro | ✅ | ✅ | ✅ |
-| Acostado | ⚠️ faltan 5 dp del pie | ❌ se ven 68 de 96 dp | ❌ se ven 68 de 96 dp |
+| Acostado, antes del arreglo | ⚠️ faltan 5 dp del pie | ❌ se ven 68 de 96 dp | ❌ se ven 68 de 96 dp |
+| Acostado, con el arreglo | — | ✅ entera, 184 dp | ✅ entera, 184 dp |
 | Ícono en la pantalla de arranque y en el cajón | ✅ | — | — |
 | Ícono de un solo color, en claro y oscuro | ⚠️ | — | — |
 
 ### Hallazgos de la imagen definitiva
 
-- **Sin corregir: acostado, la imagen se corta.** En el S24 y en la pantalla chica no se ven el crucifijo ni la parte baja del
-  rosario hasta deslizar. No cabe todo, y el contenido se desliza por detrás de los botones fijos.
+- **Corregido: acostado, la imagen se cortaba.** No se veían el crucifijo ni la parte baja del rosario hasta deslizar. Ahora la
+  imagen queda entera a la izquierda y solo se desliza el texto, a la derecha. En los dos emuladores se comprobó que la tarjeta
+  de los misterios responde al tocarla arriba y que los primeros pasos del recorrido guiado se ven; el menú, en el chico.
 - **Sin corregir: en el ícono de un solo color, el rostro es un óvalo sin rasgos.** A tamaño real puede parecer un marcador de
   mapa. El aro que lo rodea en la barra lo pone Android a las apps sugeridas; no es del dibujo.
 - **Sin comprobar:** los íconos oscuro y con tinte en un iPhone.
